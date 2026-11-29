@@ -925,4 +925,10 @@ HTML,
         $this->assertCount(1, $crawler->filter('textarea[name="content"]'));
         $this->assertCount(1, $crawler->filter('button[name="add"]'));
     }
+
+    public function testSeePrivateOfMyGroupsRightIsOnlyForTasks(): void
+    {
+        $this->assertArrayNotHasKey(CoreITILFollowup::SEEPRIVATEGROUPS, (new CoreITILFollowup())->getRights());
+        $this->assertArrayHasKey(\TicketTask::SEEPRIVATEGROUPS, (new \TicketTask())->getRights());
+    }
 }
