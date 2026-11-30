@@ -1,0 +1,161 @@
+<?php
+
+/**
+ * -------------------------------------------------------------------------
+ * Custom Branding – plugin GLPI
+ * -------------------------------------------------------------------------
+ *
+ * Personnalisation de l'identité visuelle de GLPI (logos, favicon, page de
+ * connexion, couleurs) sans modifier le cœur de l'application.
+ *
+ * Ce programme est un logiciel libre : vous pouvez le redistribuer et/ou le
+ * modifier selon les termes de la GNU General Public License publiée par la
+ * Free Software Foundation, version 3 de la licence ou (à votre choix) toute
+ * version ultérieure.
+ *
+ * @license   GPLv3+ https://www.gnu.org/licenses/gpl-3.0.html
+ * -------------------------------------------------------------------------
+ */
+
+/** Version du plugin (à incrémenter à chaque publication : sert aussi au cache navigateur). */
+define('PLUGIN_CUSTOMBRANDING_VERSION', '1.0.0');
+
+/**
+ * Version minimale de GLPI.
+ * 10.0.18 est la première version qui expose les hooks « *_anonymous_page »
+ * indispensables pour habiller la page de connexion.
+ */
+define('PLUGIN_CUSTOMBRANDING_MIN_GLPI', '10.0.18');
+
+/**
+ * Version maximale de GLPI (borne exclue) : toutes les versions 11.0.x et 12.0.x
+ * sont acceptées. À relever après vérification sur chaque nouvelle version majeure.
+ */
+define('PLUGIN_CUSTOMBRANDING_MAX_GLPI', '12.0.99');
+
+/**
+ * Initialisation du plugin : déclaration des hooks.
+ *
+ * Appelée par GLPI à chaque requête (web, CLI, cron) pour chaque plugin chargé.
+ * Toute exception levée ici entraîne la désactivation automatique du plugin
+ * par GLPI : la lecture de la configuration est donc protégée.
+ *
+ * @return void
+ */
+function plugin_init_custombranding()
+{
+    /** @var array $PLUGIN_HOOKS */
+    global $PLUGIN_HOOKS;
+
+    // GLPI 10 : le plugin accepte la vérification CSRF automatique des formulaires
+    // (jeton « _glpi_csrf_token » ajouté par Html::closeForm()).
+    // GLPI 11 et 12 ignorent ce hook : la protection CSRF y est systématique
+    // (jeton en 11, en-têtes Sec-Fetch-Site / Origin en 12).
+    $PLUGIN_HOOKS['csrf_compliant']['custombranding'] = true;
+
+    if (!Plugin::isPluginActive('custombranding')) {
+        return;
+    }
+
+    // GLPI 11 et 12 : les scripts « front/ » des plugins exigent par défaut une session
+    // authentifiée. Les images et la feuille de style doivent aussi être servies
+    // sur la page de connexion (visiteur anonyme). Le formulaire de configuration
+    // est réservé aux administrateurs (contrôle doublé dans le script lui-même).
+    // GLPI 10 (>= 10.0.10) laisse ces scripts accessibles par défaut : rien à déclarer.
+    if (method_exists('Glpi\Http\Firewall', 'addPluginStrategyForLegacyScripts')) {
+        \Glpi\Http\Firewall::addPluginStrategyForLegacyScripts(
+            'custombranding',
+            '#^/front/(asset|branding\.css)\.php$#',
+            \Glpi\Http\Firewall::STRATEGY_NO_CHECK
+        );
+        \Glpi\Http\Firewall::addPluginStrategyForLegacyScripts(
+            'custombranding',
+            '#^/front/config\.form\.php$#',
+            \Glpi\Http\Firewall::STRATEGY_ADMIN_ACCESS
+        );
+    }
+
+    // Feuille de style dynamique : pages authentifiées ET pages anonymes (connexion, mot de passe oublié…).
+    // Elle ne référence que les images réellement présentes sur le disque.
+    $PLUGIN_HOOKS['add_css']['custombranding']                = ['front/branding.css.php'];
+    $PLUGIN_HOOKS['add_css_anonymous_page']['custombranding'] = ['front/branding.css.php'];
+
+    // Favicon : balise <link rel="icon"> + petit script qui retire l'icône native de GLPI
+    // (GLPI insère les balises des plugins AVANT son propre favicon).
+    // Rien n'est ajouté tant qu'aucun favicon n'a été déposé.
+    try {
+        $favicon_tags = PluginCustombrandingConfig::getFaviconHeaderTags();
+    } catch (\Throwable $e) {
+        // Ne jamais bloquer l'affichage de GLPI à cause du branding.
+        $favicon_tags = [];
+    }
+    if (count($favicon_tags) > 0) {
+        $PLUGIN_HOOKS['add_header_tag']['custombranding']                = $favicon_tags;
+        $PLUGIN_HOOKS['add_header_tag_anonymous_page']['custombranding'] = $favicon_tags;
+
+        // GLPI 11 et 12 servent le dossier « public/ » du plugin à la racine de son URL ;
+        // GLPI 10 attend un chemin relatif à la racine du plugin.
+        $js_file = PluginCustombrandingToolbox::isGlpi11OrLater() ? 'js/branding.js' : 'public/js/branding.js';
+        $PLUGIN_HOOKS['add_javascript']['custombranding']                = [$js_file];
+        $PLUGIN_HOOKS['add_javascript_anonymous_page']['custombranding'] = [$js_file];
+    }
+
+    // Clé à molette dans « Configuration > Plugins » : uniquement pour les administrateurs.
+    if (Session::haveRight('config', UPDATE)) {
+        $PLUGIN_HOOKS['config_page']['custombranding'] = 'front/config.form.php';
+    }
+}
+
+/**
+ * Métadonnées du plugin, affichées dans « Configuration > Plugins ».
+ * Les bornes de version GLPI/PHP sont contrôlées automatiquement par GLPI.
+ *
+ * @return array
+ */
+function plugin_version_custombranding()
+{
+    return [
+        'name'         => 'Custom Branding',
+        'version'      => PLUGIN_CUSTOMBRANDING_VERSION,
+        'author'       => 'Aptitude Services',
+        'license'      => 'GPLv3+',
+        'homepage'     => '',
+        'requirements' => [
+            'glpi' => [
+                'min' => PLUGIN_CUSTOMBRANDING_MIN_GLPI,
+                'max' => PLUGIN_CUSTOMBRANDING_MAX_GLPI,
+            ],
+            'php'  => [
+                // GLPI 10 fonctionne dès PHP 7.4 : le code du plugin reste compatible.
+                'min' => '7.4',
+            ],
+        ],
+    ];
+}
+
+/**
+ * Prérequis vérifiés avant l'installation (en plus de la clé « requirements »).
+ *
+ * @return boolean
+ */
+function plugin_custombranding_check_prerequisites()
+{
+    // Détection du type réel des fichiers envoyés : extension « fileinfo » obligatoire.
+    if (!class_exists('finfo')) {
+        echo __('The PHP "fileinfo" extension is required.', 'custombranding');
+        return false;
+    }
+    return true;
+}
+
+/**
+ * Vérification de la configuration, appelée par GLPI avant l'activation.
+ *
+ * @param boolean $verbose Afficher les messages d'erreur
+ *
+ * @return boolean
+ */
+function plugin_custombranding_check_config($verbose = false)
+{
+    return true;
+}

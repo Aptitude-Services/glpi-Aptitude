@@ -1,0 +1,234 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: custombranding 1.0.0\n"
+"Language: fr_FR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: inc/image.class.php:147
+msgid "Background image of the login page, resized to cover the whole screen."
+msgstr "Image de fond de la page de connexion, redimensionnée pour couvrir tout l’écran."
+
+#: inc/config.class.php:78
+msgid "Background of the sidebar and top bar (--glpi-mainmenu-bg)."
+msgstr "Fond de la barre latérale et de la barre supérieure (--glpi-mainmenu-bg)."
+
+#: inc/image.class.php:151
+msgid "Browser tab icon. ICO, PNG or SVG, ideally square (32 × 32 px or more)."
+msgstr "Icône de l’onglet du navigateur. ICO, PNG ou SVG, idéalement carrée (32 × 32 px ou plus)."
+
+#: inc/config.class.php:66
+msgid "Buttons, active elements and highlights (--tblr-primary)."
+msgstr "Boutons, éléments actifs et mises en évidence (--tblr-primary)."
+
+#: inc/image.class.php:139
+msgid "Collapsed sidebar. Square format (displayed in a 40 × 40 px area). If empty, the main logo is used."
+msgstr "Barre latérale repliée. Format carré (affiché dans une zone de 40 × 40 px). À défaut, le logo principal est utilisé."
+
+#: inc/config.class.php:315
+msgid "Colours"
+msgstr "Couleurs"
+
+#: inc/config.class.php:264
+msgid "Configuration partially saved."
+msgstr "Configuration partiellement enregistrée."
+
+#: inc/config.class.php:265
+msgid "Configuration saved."
+msgstr "Configuration enregistrée."
+
+#: front/config.form.php:64
+msgid "Custom Branding"
+msgstr "Custom Branding"
+
+#: inc/config.class.php:283
+msgid "Default GLPI branding restored."
+msgstr "Apparence par défaut de GLPI restaurée."
+
+#: inc/config.class.php:422
+msgid "Delete the current image"
+msgstr "Supprimer l’image actuelle"
+
+#: inc/config.class.php:318
+msgid "Disabled colours keep the value of the palette chosen by each user."
+msgstr "Les couleurs désactivées conservent la valeur de la palette choisie par chaque utilisateur."
+
+#: inc/image.class.php:143
+msgid "Displayed above the login form (110 px high)."
+msgstr "Affiché au-dessus du formulaire de connexion (110 px de haut)."
+
+#: inc/image.class.php:150
+msgid "Favicon"
+msgstr "Favicon"
+
+#: inc/image.class.php:327
+#, php-format
+msgid "File type not allowed. Allowed extensions: %s."
+msgstr "Type de fichier non autorisé. Extensions acceptées : %s."
+
+#: inc/config.class.php:415
+#, php-format
+msgid "Formats: %1$s – maximum %2$s"
+msgstr "Formats : %1$s – maximum %2$s"
+
+#: inc/config.class.php:406
+msgid "GLPI default"
+msgstr "Valeur par défaut de GLPI"
+
+#: inc/config.class.php:74
+msgid "Hyperlinks (--tblr-link-color)."
+msgstr "Liens hypertextes (--tblr-link-color)."
+
+#: inc/config.class.php:341
+msgid "I confirm the deletion of all custom images and colours"
+msgstr "Je confirme la suppression de toutes les images et couleurs personnalisées"
+
+#: inc/image.class.php:508
+#, php-format
+msgid "Image dimensions must not exceed %1$d × %2$d pixels."
+msgstr "Les dimensions de l’image ne doivent pas dépasser %1$d × %2$d pixels."
+
+#: inc/config.class.php:305
+#, php-format
+msgid "Images are stored in %s and are kept when the plugin is updated."
+msgstr "Les images sont stockées dans %s et sont conservées lors des mises à jour du plugin."
+
+#: inc/config.class.php:73
+msgid "Link colour"
+msgstr "Couleur des liens"
+
+#: inc/image.class.php:146
+msgid "Login page background"
+msgstr "Arrière-plan de la page de connexion"
+
+#: inc/config.class.php:85
+msgid "Login page background colour"
+msgstr "Couleur de fond de la page de connexion"
+
+#: inc/image.class.php:142
+msgid "Login page logo"
+msgstr "Logo de la page de connexion"
+
+#: inc/config.class.php:302
+msgid "Logos and images"
+msgstr "Logos et images"
+
+#: inc/image.class.php:134
+msgid "Main logo"
+msgstr "Logo principal"
+
+#: inc/config.class.php:77
+msgid "Menu background"
+msgstr "Fond du menu"
+
+#: inc/config.class.php:81
+msgid "Menu text"
+msgstr "Texte du menu"
+
+#: inc/config.class.php:65
+msgid "Primary colour"
+msgstr "Couleur primaire"
+
+#: inc/image.class.php:138
+msgid "Reduced logo"
+msgstr "Logo réduit"
+
+#: inc/config.class.php:345
+msgid "Restore GLPI defaults"
+msgstr "Restaurer l’apparence par défaut de GLPI"
+
+#: inc/config.class.php:82
+msgid "Text and icons of the sidebar and top bar (--glpi-mainmenu-fg)."
+msgstr "Texte et icônes de la barre latérale et de la barre supérieure (--glpi-mainmenu-fg)."
+
+#: inc/config.class.php:70
+msgid "Text displayed on the primary colour (--tblr-primary-fg). Computed automatically when disabled."
+msgstr "Texte affiché sur la couleur primaire (--tblr-primary-fg). Calculé automatiquement si désactivé."
+
+#: inc/config.class.php:69
+msgid "Text on primary colour"
+msgstr "Texte sur la couleur primaire"
+
+#: setup.php:145
+msgid "The PHP \"fileinfo\" extension is required."
+msgstr "L’extension PHP « fileinfo » est requise."
+
+#: inc/image.class.php:533
+msgid "The SVG image contains forbidden content (scripts, event handlers, XML entities or external resources)."
+msgstr "L’image SVG contient des éléments interdits (scripts, gestionnaires d’événements, entités XML ou ressources externes)."
+
+#: inc/image.class.php:336 inc/image.class.php:502
+msgid "The file content does not match its extension."
+msgstr "Le contenu du fichier ne correspond pas à son extension."
+
+#: inc/image.class.php:481
+msgid "The file could not be uploaded."
+msgstr "Le fichier n’a pas pu être envoyé."
+
+#: inc/image.class.php:477
+msgid "The file exceeds the maximum upload size allowed by the server (upload_max_filesize)."
+msgstr "Le fichier dépasse la taille d’envoi maximale autorisée par le serveur (upload_max_filesize)."
+
+#: inc/image.class.php:313
+msgid "The file is empty."
+msgstr "Le fichier est vide."
+
+#: inc/image.class.php:528 inc/image.class.php:546 inc/image.class.php:549
+msgid "The file is not a valid SVG image."
+msgstr "Le fichier n’est pas une image SVG valide."
+
+#: inc/image.class.php:499
+msgid "The file is not a valid image."
+msgstr "Le fichier n’est pas une image valide."
+
+#: inc/image.class.php:317
+#, php-format
+msgid "The file is too large (maximum: %s)."
+msgstr "Le fichier est trop volumineux (maximum : %s)."
+
+#: inc/image.class.php:307
+msgid "The file was not received through a valid upload."
+msgstr "Le fichier n’a pas été reçu par un envoi valide."
+
+#: inc/image.class.php:479
+msgid "The file was only partially uploaded."
+msgstr "Le fichier n’a été que partiellement envoyé."
+
+#: inc/image.class.php:348
+msgid "The storage directory is not writable."
+msgstr "Le dossier de stockage n’est pas accessible en écriture."
+
+#: front/config.form.php:43
+msgid "The submitted data exceeds the maximum size allowed by the server (post_max_size)."
+msgstr "Les données envoyées dépassent la taille maximale autorisée par le serveur (post_max_size)."
+
+#: inc/image.class.php:135
+msgid "Top of the expanded sidebar. Wide format, light colours on a transparent background (displayed in a 100 × 55 px area)."
+msgstr "En haut de la barre latérale dépliée. Format horizontal, couleurs claires sur fond transparent (affiché dans une zone de 100 × 55 px)."
+
+#: hook.php:49
+#, php-format
+msgid "Unable to create or write to the directory \"%s\". Check the permissions of the web server user."
+msgstr "Impossible de créer le dossier « %s » ou d’y écrire. Vérifiez les permissions de l’utilisateur du serveur web."
+
+#: inc/image.class.php:358 inc/image.class.php:363
+msgid "Unable to save the file."
+msgstr "Impossible d’enregistrer le fichier."
+
+#: inc/image.class.php:299
+msgid "Unknown image slot."
+msgstr "Emplacement d’image inconnu."
+
+#: inc/config.class.php:459
+msgid "Use this colour"
+msgstr "Utiliser cette couleur"
+
+#: inc/config.class.php:86
+msgid "Used alone, or behind the background image while it loads."
+msgstr "Utilisée seule, ou derrière l’image de fond pendant son chargement."
+
+#: inc/config.class.php:227
+msgid "invalid colour, the previous value has been kept."
+msgstr "couleur invalide, la valeur précédente est conservée."

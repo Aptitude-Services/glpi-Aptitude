@@ -1,0 +1,349 @@
+<?php
+
+/**
+ * -------------------------------------------------------------------------
+ * Custom Branding – plugin GLPI
+ * -------------------------------------------------------------------------
+ *
+ * @license   GPLv3+ https://www.gnu.org/licenses/gpl-3.0.html
+ * -------------------------------------------------------------------------
+ */
+
+if (!defined('GLPI_ROOT')) {
+    die("Sorry. You can't access this file directly");
+}
+
+/**
+ * Génération de la feuille de style dynamique.
+ *
+ * Principes :
+ *  - seules les personnalisations réellement configurées produisent des règles ;
+ *  - une image n'est référencée que si son fichier existe : aucune URL cassée ;
+ *  - sans aucune personnalisation, la feuille est vide (apparence native de GLPI).
+ *
+ * Sélecteurs vérifiés sur les sources de GLPI 10.0, 11.0 et 12.0 :
+ *  - logo principal  : « .page .glpi-logo » (image de fond) ;
+ *  - logo réduit     : « body.navbar-collapsed .navbar-brand .glpi-logo » (écrans ≥ 992 px) ;
+ *  - page connexion  : « body.welcome-anonymous », logo « .page-anonymous .glpi-logo » (propriété content) ;
+ *  - couleurs        : variables CSS de GLPI 11/12 (--tblr-primary, --glpi-mainmenu-bg…) ;
+ *                      GLPI 10 (Bootstrap 5.1) compile ses couleurs : surcharges explicites en complément.
+ */
+class PluginCustombrandingStylesheet
+{
+    /**
+     * Envoie la feuille de style au navigateur.
+     *
+     * @return void
+     */
+    public static function send(): void
+    {
+        $css  = self::build();
+        $etag = '"' . md5($css) . '"';
+
+        header('Content-Type: text/css; charset=UTF-8');
+        header('X-Content-Type-Options: nosniff');
+        // Revalidation systématique : une modification est visible immédiatement,
+        // et le navigateur reçoit un « 304 Not Modified » tant que rien ne change.
+        PluginCustombrandingToolbox::sendCacheHeaders($etag, 'no-cache');
+
+        if (PluginCustombrandingToolbox::isNotModified($etag)) {
+            http_response_code(304);
+            return;
+        }
+
+        echo $css;
+    }
+
+    /**
+     * Construit le contenu CSS.
+     *
+     * @return string
+     */
+    public static function build(): string
+    {
+        $version = defined('PLUGIN_CUSTOMBRANDING_VERSION') ? PLUGIN_CUSTOMBRANDING_VERSION : '';
+        $header  = '/* Custom Branding ' . $version . ' - feuille de style générée dynamiquement. */' . "\n";
+
+        $blocks = array_filter(
+            [
+                self::buildLogoRules(),
+                self::buildLoginRules(),
+                self::buildColorRules(),
+            ],
+            static function ($block) {
+                return $block !== '';
+            }
+        );
+
+        if (count($blocks) === 0) {
+            return $header . '/* Aucune personnalisation active : apparence native de GLPI. */' . "\n";
+        }
+        return $header . "\n" . implode("\n", $blocks);
+    }
+
+    /**
+     * Logos de la barre latérale (dépliée et repliée).
+     *
+     * @return string
+     */
+    private static function buildLogoRules(): string
+    {
+        $main    = PluginCustombrandingConfig::getImageUrl('logo_main');
+        // Sans logo réduit, le logo principal est réutilisé (plutôt que le « G » de GLPI).
+        $reduced = PluginCustombrandingConfig::getImageUrl('logo_reduced') ?? $main;
+
+        $css = '';
+
+        if ($main !== null) {
+            $url = self::cssUrl($main);
+            $css .= <<<CSS
+                /* Logo principal : barre latérale dépliée et menu horizontal */
+                :root {
+                    --glpi-logo: {$url} !important;
+                }
+                .page .glpi-logo {
+                    background-image: {$url} !important;
+                    background-repeat: no-repeat !important;
+                    background-position: center center !important;
+                    background-size: contain !important;
+                }
+
+                CSS;
+        }
+
+        if ($reduced !== null) {
+            $url = self::cssUrl($reduced);
+            $css .= <<<CSS
+                /* Logo réduit : barre latérale repliée (écrans larges, comme GLPI) */
+                :root {
+                    --glpi-logo-reduced: {$url} !important;
+                }
+                @media (min-width: 992px) {
+                    body.navbar-collapsed .navbar-brand .glpi-logo {
+                        background-image: {$url} !important;
+                        background-repeat: no-repeat !important;
+                        background-position: center center !important;
+                        background-size: contain !important;
+                    }
+                }
+
+                CSS;
+        }
+
+        return $css;
+    }
+
+    /**
+     * Page de connexion (et autres pages anonymes) : logo et arrière-plan.
+     *
+     * @return string
+     */
+    private static function buildLoginRules(): string
+    {
+        $logo       = PluginCustombrandingConfig::getImageUrl('login_logo');
+        $background = PluginCustombrandingConfig::getImageUrl('login_background');
+        $bg_color   = PluginCustombrandingConfig::getColor('color_login_bg');
+
+        $css = '';
+
+        if ($logo !== null) {
+            $url = self::cssUrl($logo);
+            // GLPI affiche ce logo via la propriété « content » (et non une image de fond).
+            $css .= <<<CSS
+                /* Page de connexion : logo */
+                .page-anonymous .glpi-logo {
+                    content: {$url} !important;
+                    width: auto !important;
+                    height: 110px !important;
+                    max-width: 100% !important;
+                    object-fit: contain;
+                }
+
+                CSS;
+        }
+
+        if ($background !== null || $bg_color !== '') {
+            $rules = [];
+            if ($bg_color !== '') {
+                $rules[] = 'background-color: ' . $bg_color . ' !important;';
+            }
+            if ($background !== null) {
+                $rules[] = 'background-image: ' . self::cssUrl($background) . ' !important;';
+                $rules[] = 'background-repeat: no-repeat !important;';
+                $rules[] = 'background-position: center center !important;';
+                $rules[] = 'background-size: cover !important;';
+            }
+            $css .= "/* Page de connexion : arrière-plan */\n"
+                . "body.welcome-anonymous {\n    " . implode("\n    ", $rules) . "\n}\n"
+                . "body.welcome-anonymous .page-anonymous {\n    background: transparent !important;\n}\n";
+        }
+
+        return $css;
+    }
+
+    /**
+     * Palette de couleurs.
+     *
+     * @return string
+     */
+    private static function buildColorRules(): string
+    {
+        $primary    = PluginCustombrandingConfig::getColor('color_primary');
+        $primary_fg = PluginCustombrandingConfig::getColor('color_primary_fg');
+        $link       = PluginCustombrandingConfig::getColor('color_link');
+        $menu_bg    = PluginCustombrandingConfig::getColor('color_menu_bg');
+        $menu_fg    = PluginCustombrandingConfig::getColor('color_menu_fg');
+
+        if ($primary !== '' && $primary_fg === '') {
+            // Texte lisible calculé automatiquement sur la couleur primaire.
+            $primary_fg = PluginCustombrandingToolbox::getContrastColor($primary);
+        }
+
+        // Variables CSS (GLPI 11/12 : elles pilotent toute l'interface).
+        // « !important » sur :root l'emporte sur les palettes « :root[data-glpi-theme=…] ».
+        $vars = [];
+        if ($primary !== '') {
+            $vars[] = '--tblr-primary-rgb: ' . PluginCustombrandingToolbox::rgbTriplet($primary) . ' !important;';
+            $vars[] = '--tblr-primary: ' . $primary . ' !important;';
+            $vars[] = '--tblr-primary-darken: ' . PluginCustombrandingToolbox::adjustBrightness($primary, -10) . ' !important;';
+        }
+        if ($primary_fg !== '') {
+            $vars[] = '--tblr-primary-fg: ' . $primary_fg . ' !important;';
+        }
+        if ($link !== '') {
+            $link_hover = PluginCustombrandingToolbox::adjustBrightness($link, -20);
+            $vars[] = '--tblr-link-color-rgb: ' . PluginCustombrandingToolbox::rgbTriplet($link) . ' !important;';
+            $vars[] = '--tblr-link-color: ' . $link . ' !important;';
+            $vars[] = '--tblr-link-hover-color-rgb: ' . PluginCustombrandingToolbox::rgbTriplet($link_hover) . ' !important;';
+            $vars[] = '--tblr-link-hover-color: ' . $link_hover . ' !important;';
+        }
+        if ($menu_bg !== '') {
+            $vars[] = '--glpi-mainmenu-bg: ' . $menu_bg . ' !important;';
+        }
+        if ($menu_fg !== '') {
+            $vars[] = '--glpi-mainmenu-fg: ' . $menu_fg . ' !important;';
+        }
+
+        if (count($vars) === 0) {
+            return '';
+        }
+
+        $css = "/* Palette de couleurs */\n:root {\n    " . implode("\n    ", $vars) . "\n}\n";
+
+        if (!PluginCustombrandingToolbox::isGlpi11OrLater()) {
+            $css .= self::buildGlpi10ColorRules($primary, $primary_fg, $link, $menu_bg, $menu_fg);
+        }
+
+        return $css;
+    }
+
+    /**
+     * GLPI 10 s'appuie sur Bootstrap 5.1 : les couleurs des composants y sont
+     * compilées et n'utilisent pas les variables CSS. On surcharge donc les
+     * composants principaux (boutons, badges, liens, menu).
+     *
+     * @param string $primary
+     * @param string $primary_fg
+     * @param string $link
+     * @param string $menu_bg
+     * @param string $menu_fg
+     *
+     * @return string
+     */
+    private static function buildGlpi10ColorRules(
+        string $primary,
+        string $primary_fg,
+        string $link,
+        string $menu_bg,
+        string $menu_fg
+    ): string {
+        $css = "/* GLPI 10 : surcharges des composants compilés */\n";
+
+        if ($primary !== '') {
+            $dark = PluginCustombrandingToolbox::adjustBrightness($primary, -10);
+            $css .= <<<CSS
+                .btn-primary {
+                    color: {$primary_fg} !important;
+                    background-color: {$primary} !important;
+                    border-color: {$primary} !important;
+                }
+                .btn-primary:hover,
+                .btn-primary:focus,
+                .btn-primary:active,
+                .btn-primary.active,
+                .show > .btn-primary.dropdown-toggle {
+                    color: {$primary_fg} !important;
+                    background-color: {$dark} !important;
+                    border-color: {$dark} !important;
+                }
+                .btn-outline-primary {
+                    color: {$primary} !important;
+                    border-color: {$primary} !important;
+                }
+                .btn-outline-primary:hover,
+                .btn-outline-primary:active,
+                .btn-outline-primary.active {
+                    color: {$primary_fg} !important;
+                    background-color: {$primary} !important;
+                }
+                .bg-primary {
+                    background-color: {$primary} !important;
+                    color: {$primary_fg} !important;
+                }
+                .text-primary {
+                    color: {$primary} !important;
+                }
+                .border-primary {
+                    border-color: {$primary} !important;
+                }
+                .form-check-input:checked {
+                    background-color: {$primary} !important;
+                    border-color: {$primary} !important;
+                }
+
+                CSS;
+        }
+
+        if ($link !== '') {
+            $hover = PluginCustombrandingToolbox::adjustBrightness($link, -20);
+            // Même spécificité que la règle native « a » : les composants gardent leurs couleurs.
+            $css .= <<<CSS
+                a {
+                    color: {$link};
+                }
+                a:hover {
+                    color: {$hover};
+                }
+
+                CSS;
+        }
+
+        if ($menu_bg !== '' || $menu_fg !== '') {
+            $rules = [];
+            if ($menu_bg !== '') {
+                $rules[] = 'background-color: ' . $menu_bg . ' !important;';
+            }
+            if ($menu_fg !== '') {
+                $rules[] = 'color: ' . $menu_fg . ' !important;';
+            }
+            $css .= ".sidebar,\n.topbar {\n    " . implode("\n    ", $rules) . "\n}\n";
+            if ($menu_fg !== '') {
+                $css .= ".sidebar .nav-link,\n.topbar .nav-link,\n.navbar .navbar-toggler {\n    color: " . $menu_fg . " !important;\n}\n";
+            }
+        }
+
+        return $css;
+    }
+
+    /**
+     * Valeur CSS url("…") sûre.
+     *
+     * @param string $url
+     *
+     * @return string
+     */
+    private static function cssUrl(string $url): string
+    {
+        return 'url("' . addcslashes(str_replace(["\r", "\n"], '', $url), "\"\\") . '")';
+    }
+}

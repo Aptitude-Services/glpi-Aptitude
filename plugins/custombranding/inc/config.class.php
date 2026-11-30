@@ -1,0 +1,489 @@
+<?php
+
+/**
+ * -------------------------------------------------------------------------
+ * Custom Branding – plugin GLPI
+ * -------------------------------------------------------------------------
+ *
+ * @license   GPLv3+ https://www.gnu.org/licenses/gpl-3.0.html
+ * -------------------------------------------------------------------------
+ */
+
+if (!defined('GLPI_ROOT')) {
+    die("Sorry. You can't access this file directly");
+}
+
+/**
+ * Configuration du plugin.
+ *
+ * Les réglages sont stockés via l'API Config de GLPI (table glpi_configs,
+ * contexte « plugin:custombranding ») : aucune table dédiée n'est nécessaire.
+ *
+ * Clés :
+ *  - logo_main, logo_reduced, login_logo, login_background, favicon :
+ *    nom du fichier stocké (ex. « logo_main.png ») ou chaîne vide ;
+ *  - color_* : couleur « #rrggbb » ou chaîne vide (= couleur native de GLPI).
+ */
+class PluginCustombrandingConfig
+{
+    /** Contexte de stockage dans glpi_configs. */
+    public const CONTEXT = 'plugin:custombranding';
+
+    /** Couleurs gérées => valeur native de GLPI (proposée par défaut dans le sélecteur). */
+    private const COLORS = [
+        'color_primary'    => '#fec95c',
+        'color_primary_fg' => '#1e293b',
+        'color_link'       => '#3a5693',
+        'color_menu_bg'    => '#2f3f64',
+        'color_menu_fg'    => '#f4f6fa',
+        'color_login_bg'   => '#f5f7fb',
+    ];
+
+    /** @var array<string, string>|null Cache mémoire : au plus une requête SQL par hit. */
+    private static $cache = null;
+
+    /**
+     * Valeurs par défaut de toutes les clés (chaîne vide = comportement natif de GLPI).
+     *
+     * @return array<string, string>
+     */
+    public static function getDefaults(): array
+    {
+        $keys = array_merge(PluginCustombrandingImage::getSlotKeys(), array_keys(self::COLORS));
+        return array_fill_keys($keys, '');
+    }
+
+    /**
+     * Champs couleur avec libellés traduits.
+     *
+     * @return array<string, array{default: string, label: string, help: string}>
+     */
+    public static function getColorFields(): array
+    {
+        $texts = [
+            'color_primary' => [
+                __('Primary colour', 'custombranding'),
+                __('Buttons, active elements and highlights (--tblr-primary).', 'custombranding'),
+            ],
+            'color_primary_fg' => [
+                __('Text on primary colour', 'custombranding'),
+                __('Text displayed on the primary colour (--tblr-primary-fg). Computed automatically when disabled.', 'custombranding'),
+            ],
+            'color_link' => [
+                __('Link colour', 'custombranding'),
+                __('Hyperlinks (--tblr-link-color).', 'custombranding'),
+            ],
+            'color_menu_bg' => [
+                __('Menu background', 'custombranding'),
+                __('Background of the sidebar and top bar (--glpi-mainmenu-bg).', 'custombranding'),
+            ],
+            'color_menu_fg' => [
+                __('Menu text', 'custombranding'),
+                __('Text and icons of the sidebar and top bar (--glpi-mainmenu-fg).', 'custombranding'),
+            ],
+            'color_login_bg' => [
+                __('Login page background colour', 'custombranding'),
+                __('Used alone, or behind the background image while it loads.', 'custombranding'),
+            ],
+        ];
+
+        $fields = [];
+        foreach (self::COLORS as $key => $default) {
+            $fields[$key] = [
+                'default' => $default,
+                'label'   => $texts[$key][0],
+                'help'    => $texts[$key][1],
+            ];
+        }
+        return $fields;
+    }
+
+    /**
+     * Toute la configuration (valeurs par défaut complétées).
+     *
+     * @return array<string, string>
+     */
+    public static function getAll(): array
+    {
+        if (self::$cache === null) {
+            $stored = Config::getConfigurationValues(self::CONTEXT);
+            $stored = is_array($stored) ? array_map('strval', $stored) : [];
+            self::$cache = array_merge(self::getDefaults(), array_intersect_key($stored, self::getDefaults()));
+        }
+        return self::$cache;
+    }
+
+    /**
+     * @param string $key
+     *
+     * @return string
+     */
+    public static function get(string $key): string
+    {
+        $all = self::getAll();
+        return $all[$key] ?? '';
+    }
+
+    /**
+     * Couleur configurée, revalidée à la lecture.
+     *
+     * @param string $key
+     *
+     * @return string « #rrggbb » ou chaîne vide
+     */
+    public static function getColor(string $key): string
+    {
+        return PluginCustombrandingToolbox::normalizeColor(self::get($key)) ?? '';
+    }
+
+    /**
+     * Enregistre des valeurs (seules les clés connues sont acceptées).
+     *
+     * @param array<string, string> $values
+     *
+     * @return void
+     */
+    public static function setValues(array $values): void
+    {
+        $values = array_intersect_key($values, self::getDefaults());
+        if (count($values) > 0) {
+            Config::setConfigurationValues(self::CONTEXT, $values);
+        }
+        self::$cache = null;
+    }
+
+    /**
+     * URL publique de l'image d'un emplacement, ou null si aucune image n'est déposée.
+     * Jamais d'URL vers un fichier absent : pas de référence cassée.
+     *
+     * @param string $slot
+     *
+     * @return string|null
+     */
+    public static function getImageUrl(string $slot): ?string
+    {
+        $info = PluginCustombrandingImage::getInfo($slot);
+        if ($info === null) {
+            return null;
+        }
+        return PluginCustombrandingToolbox::getFrontUrl('asset.php', ['slot' => $slot, 'v' => $info['version']]);
+    }
+
+    /**
+     * Balise <link rel="icon"> injectée dans <head> (hooks « add_header_tag* »).
+     *
+     * @return array
+     */
+    public static function getFaviconHeaderTags(): array
+    {
+        $info = PluginCustombrandingImage::getInfo('favicon');
+        if ($info === null) {
+            return [];
+        }
+        return [
+            [
+                'tag'        => 'link',
+                'properties' => [
+                    'rel'                 => 'icon',
+                    'type'                => $info['content_type'],
+                    'href'                => PluginCustombrandingToolbox::getFrontUrl(
+                        'asset.php',
+                        ['slot' => 'favicon', 'v' => $info['version']]
+                    ),
+                    // Repère utilisé par public/js/branding.js
+                    'data-custombranding' => 'favicon',
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * Traite le formulaire de configuration (couleurs, envois et suppressions d'images).
+     * La protection CSRF est assurée en amont par GLPI.
+     *
+     * @param array $post  Données $_POST
+     * @param array $files Données $_FILES
+     *
+     * @return void
+     */
+    public static function handlePost(array $post, array $files): void
+    {
+        $values    = [];
+        $has_error = false;
+
+        // 1. Couleurs : interrupteur désactivé => retour à la couleur native de GLPI.
+        foreach (self::getColorFields() as $key => $field) {
+            if (empty($post[$key . '_enabled'])) {
+                $values[$key] = '';
+                continue;
+            }
+            $color = PluginCustombrandingToolbox::normalizeColor($post[$key] ?? null);
+            if ($color === null || $color === '') {
+                $has_error = true;
+                Session::addMessageAfterRedirect(
+                    sprintf(
+                        __('%1$s: %2$s'),
+                        $field['label'],
+                        __('invalid colour, the previous value has been kept.', 'custombranding')
+                    ),
+                    false,
+                    ERROR
+                );
+                continue;
+            }
+            $values[$key] = $color;
+        }
+
+        // 2. Images : suppression demandée, puis éventuel nouvel envoi (prioritaire).
+        foreach (PluginCustombrandingImage::getSlots() as $slot => $slot_meta) {
+            if (!empty($post['delete_' . $slot])) {
+                PluginCustombrandingImage::delete($slot);
+                $values[$slot] = '';
+            }
+
+            $file = self::getUploadedFile($files, $slot);
+            if ($file === null) {
+                continue;
+            }
+            try {
+                $values[$slot] = PluginCustombrandingImage::store($slot, $file);
+            } catch (RuntimeException $e) {
+                $has_error = true;
+                Session::addMessageAfterRedirect(
+                    sprintf(__('%1$s: %2$s'), $slot_meta['label'], $e->getMessage()),
+                    false,
+                    ERROR
+                );
+            }
+        }
+
+        self::setValues($values);
+
+        Session::addMessageAfterRedirect(
+            $has_error
+                ? __('Configuration partially saved.', 'custombranding')
+                : __('Configuration saved.', 'custombranding'),
+            false,
+            $has_error ? WARNING : INFO
+        );
+    }
+
+    /**
+     * Supprime toutes les personnalisations (images et couleurs).
+     *
+     * @return void
+     */
+    public static function resetAll(): void
+    {
+        foreach (PluginCustombrandingImage::getSlotKeys() as $slot) {
+            PluginCustombrandingImage::delete($slot);
+        }
+        self::setValues(self::getDefaults());
+
+        Session::addMessageAfterRedirect(__('Default GLPI branding restored.', 'custombranding'), false, INFO);
+    }
+
+    /**
+     * Affiche le formulaire de configuration.
+     *
+     * @return void
+     */
+    public static function showForm(): void
+    {
+        $action = PluginCustombrandingToolbox::getFrontUrl('config.form.php');
+
+        echo '<div class="container-xl custombranding-config">';
+
+        // --- Formulaire principal ---------------------------------------------------
+        echo '<form method="post" action="' . PluginCustombrandingToolbox::e($action) . '" enctype="multipart/form-data">';
+
+        echo '<div class="card mb-3">';
+        echo '<div class="card-header"><h3 class="card-title"><i class="ti ti-photo me-2"></i>'
+            . PluginCustombrandingToolbox::e(__('Logos and images', 'custombranding')) . '</h3></div>';
+        echo '<div class="card-body">';
+        echo '<p class="text-muted mb-0">' . PluginCustombrandingToolbox::e(sprintf(
+            __('Images are stored in %s and are kept when the plugin is updated.', 'custombranding'),
+            PluginCustombrandingImage::getStorageDir()
+        )) . '</p>';
+        foreach (PluginCustombrandingImage::getSlots() as $slot => $slot_meta) {
+            self::showImageField($slot, $slot_meta);
+        }
+        echo '</div></div>';
+
+        echo '<div class="card mb-3">';
+        echo '<div class="card-header"><h3 class="card-title"><i class="ti ti-palette me-2"></i>'
+            . PluginCustombrandingToolbox::e(__('Colours', 'custombranding')) . '</h3></div>';
+        echo '<div class="card-body">';
+        echo '<p class="text-muted mb-0">' . PluginCustombrandingToolbox::e(
+            __('Disabled colours keep the value of the palette chosen by each user.', 'custombranding')
+        ) . '</p>';
+        foreach (self::getColorFields() as $key => $field) {
+            self::showColorField($key, $field);
+        }
+        echo '</div></div>';
+
+        echo '<div class="mb-4">';
+        echo '<button type="submit" name="update" value="1" class="btn btn-primary">'
+            . '<i class="ti ti-device-floppy me-1"></i>' . PluginCustombrandingToolbox::e(_sx('button', 'Save'))
+            . '</button>';
+        echo '</div>';
+
+        // Html::closeForm() ajoute le jeton CSRF « _glpi_csrf_token » en GLPI 10/11 ;
+        // GLPI 12 n'en émet plus (contrôle par les en-têtes Sec-Fetch-Site / Origin).
+        Html::closeForm();
+
+        // --- Réinitialisation (formulaire séparé, confirmation obligatoire) ---------
+        echo '<form method="post" action="' . PluginCustombrandingToolbox::e($action) . '" class="card card-body border-danger mb-3">';
+        echo '<div class="d-flex flex-wrap align-items-center gap-3">';
+        echo '<label class="form-check mb-0">'
+            . '<input type="checkbox" class="form-check-input" name="confirm_reset" value="1" required>'
+            . '<span class="form-check-label">' . PluginCustombrandingToolbox::e(
+                __('I confirm the deletion of all custom images and colours', 'custombranding')
+            ) . '</span></label>';
+        echo '<button type="submit" name="reset_all" value="1" class="btn btn-outline-danger">'
+            . '<i class="ti ti-restore me-1"></i>'
+            . PluginCustombrandingToolbox::e(__('Restore GLPI defaults', 'custombranding'))
+            . '</button>';
+        echo '</div>';
+        Html::closeForm();
+
+        echo '</div>';
+
+        // Confort : modifier une couleur active automatiquement son interrupteur.
+        echo Html::scriptBlock(<<<'JS'
+            document.querySelectorAll('.custombranding-config input[type="color"]').forEach(function (input) {
+                input.addEventListener('input', function () {
+                    var toggle = document.getElementById(input.id + '_enabled');
+                    if (toggle) {
+                        toggle.checked = true;
+                    }
+                });
+            });
+            JS);
+    }
+
+    /**
+     * Ligne du formulaire pour un emplacement d'image.
+     *
+     * @param string $slot
+     * @param array  $meta
+     *
+     * @return void
+     */
+    private static function showImageField(string $slot, array $meta): void
+    {
+        $info = PluginCustombrandingImage::getInfo($slot);
+        $url  = self::getImageUrl($slot);
+        $id   = 'custombranding_' . $slot;
+
+        // Aperçu sur la couleur du menu pour les logos de la barre latérale,
+        // sur un damier pour les autres (rend visible la transparence).
+        $preview_style = in_array($slot, ['logo_main', 'logo_reduced'], true)
+            ? 'background: var(--glpi-mainmenu-bg, #2f3f64);'
+            : 'background: repeating-conic-gradient(#e9ecef 0% 25%, #ffffff 0% 50%) 50% / 16px 16px;';
+
+        echo '<div class="row g-3 align-items-center py-3 border-bottom">';
+
+        echo '<div class="col-12 col-lg-4">';
+        echo '<label class="form-label fw-bold mb-1" for="' . PluginCustombrandingToolbox::e($id) . '">'
+            . PluginCustombrandingToolbox::e($meta['label']) . '</label>';
+        echo '<div class="small text-muted">' . PluginCustombrandingToolbox::e($meta['help']) . '</div>';
+        echo '</div>';
+
+        echo '<div class="col-12 col-md-5 col-lg-3">';
+        if ($info !== null && $url !== null) {
+            $details = [strtoupper($info['extension']), Toolbox::getSize($info['size'])];
+            $dimensions = PluginCustombrandingImage::getDimensions($slot);
+            if ($dimensions !== null) {
+                $details[] = $dimensions[0] . ' × ' . $dimensions[1] . ' px';
+            }
+            echo '<div class="rounded border p-2 text-center" style="' . PluginCustombrandingToolbox::e($preview_style) . '">';
+            echo '<img src="' . PluginCustombrandingToolbox::e($url) . '" alt="' . PluginCustombrandingToolbox::e($meta['label'])
+                . '" style="max-width: 100%; max-height: 80px; object-fit: contain;">';
+            echo '</div>';
+            echo '<div class="small text-muted mt-1">' . PluginCustombrandingToolbox::e(implode(' · ', $details)) . '</div>';
+        } else {
+            echo '<span class="badge bg-secondary-lt">' . PluginCustombrandingToolbox::e(__('GLPI default', 'custombranding')) . '</span>';
+        }
+        echo '</div>';
+
+        echo '<div class="col-12 col-md-7 col-lg-5">';
+        echo '<input type="file" class="form-control" id="' . PluginCustombrandingToolbox::e($id) . '" name="'
+            . PluginCustombrandingToolbox::e($slot) . '" accept="'
+            . PluginCustombrandingToolbox::e('.' . implode(',.', $meta['extensions'])) . '">';
+        echo '<div class="small text-muted mt-1">' . PluginCustombrandingToolbox::e(sprintf(
+            __('Formats: %1$s – maximum %2$s', 'custombranding'),
+            strtoupper(implode(', ', $meta['extensions'])),
+            Toolbox::getSize($meta['max_size'])
+        )) . '</div>';
+        if ($info !== null) {
+            echo '<label class="form-check mt-2 mb-0">'
+                . '<input type="checkbox" class="form-check-input" name="delete_' . PluginCustombrandingToolbox::e($slot) . '" value="1">'
+                . '<span class="form-check-label">' . PluginCustombrandingToolbox::e(__('Delete the current image', 'custombranding')) . '</span>'
+                . '</label>';
+        }
+        echo '</div>';
+
+        echo '</div>';
+    }
+
+    /**
+     * Ligne du formulaire pour une couleur.
+     *
+     * @param string $key
+     * @param array  $field
+     *
+     * @return void
+     */
+    private static function showColorField(string $key, array $field): void
+    {
+        $value   = self::getColor($key);
+        $enabled = $value !== '';
+        $id      = 'custombranding_' . $key;
+
+        echo '<div class="row g-3 align-items-center py-2 border-bottom">';
+
+        echo '<div class="col-12 col-lg-4">';
+        echo '<label class="form-label fw-bold mb-1" for="' . PluginCustombrandingToolbox::e($id) . '">'
+            . PluginCustombrandingToolbox::e($field['label']) . '</label>';
+        echo '<div class="small text-muted">' . PluginCustombrandingToolbox::e($field['help']) . '</div>';
+        echo '</div>';
+
+        echo '<div class="col-12 col-lg-8 d-flex align-items-center gap-3">';
+        echo '<input type="color" class="form-control form-control-color" id="' . PluginCustombrandingToolbox::e($id)
+            . '" name="' . PluginCustombrandingToolbox::e($key) . '" value="'
+            . PluginCustombrandingToolbox::e($enabled ? $value : $field['default']) . '">';
+        echo '<label class="form-check form-switch mb-0">'
+            . '<input type="checkbox" class="form-check-input" id="' . PluginCustombrandingToolbox::e($id . '_enabled')
+            . '" name="' . PluginCustombrandingToolbox::e($key . '_enabled') . '" value="1"' . ($enabled ? ' checked' : '') . '>'
+            . '<span class="form-check-label">' . PluginCustombrandingToolbox::e(__('Use this colour', 'custombranding')) . '</span>'
+            . '</label>';
+        echo '</div>';
+
+        echo '</div>';
+    }
+
+    /**
+     * Extrait l'envoi d'un emplacement depuis $_FILES (un seul fichier par emplacement).
+     *
+     * @param array  $files
+     * @param string $slot
+     *
+     * @return array|null
+     */
+    private static function getUploadedFile(array $files, string $slot): ?array
+    {
+        if (!isset($files[$slot]) || !is_array($files[$slot])) {
+            return null;
+        }
+        $file = $files[$slot];
+        // Refus des envois multiples (name="slot[]") et des structures inattendues.
+        if (!isset($file['error']) || is_array($file['error'])) {
+            return null;
+        }
+        if ((int) $file['error'] === UPLOAD_ERR_NO_FILE) {
+            return null;
+        }
+        return $file;
+    }
+}

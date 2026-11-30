@@ -1,0 +1,234 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: custombranding 1.0.0\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: inc/image.class.php:147
+msgid "Background image of the login page, resized to cover the whole screen."
+msgstr ""
+
+#: inc/config.class.php:78
+msgid "Background of the sidebar and top bar (--glpi-mainmenu-bg)."
+msgstr ""
+
+#: inc/image.class.php:151
+msgid "Browser tab icon. ICO, PNG or SVG, ideally square (32 × 32 px or more)."
+msgstr ""
+
+#: inc/config.class.php:66
+msgid "Buttons, active elements and highlights (--tblr-primary)."
+msgstr ""
+
+#: inc/image.class.php:139
+msgid "Collapsed sidebar. Square format (displayed in a 40 × 40 px area). If empty, the main logo is used."
+msgstr ""
+
+#: inc/config.class.php:315
+msgid "Colours"
+msgstr ""
+
+#: inc/config.class.php:264
+msgid "Configuration partially saved."
+msgstr ""
+
+#: inc/config.class.php:265
+msgid "Configuration saved."
+msgstr ""
+
+#: front/config.form.php:64
+msgid "Custom Branding"
+msgstr ""
+
+#: inc/config.class.php:283
+msgid "Default GLPI branding restored."
+msgstr ""
+
+#: inc/config.class.php:422
+msgid "Delete the current image"
+msgstr ""
+
+#: inc/config.class.php:318
+msgid "Disabled colours keep the value of the palette chosen by each user."
+msgstr ""
+
+#: inc/image.class.php:143
+msgid "Displayed above the login form (110 px high)."
+msgstr ""
+
+#: inc/image.class.php:150
+msgid "Favicon"
+msgstr ""
+
+#: inc/image.class.php:327
+#, php-format
+msgid "File type not allowed. Allowed extensions: %s."
+msgstr ""
+
+#: inc/config.class.php:415
+#, php-format
+msgid "Formats: %1$s – maximum %2$s"
+msgstr ""
+
+#: inc/config.class.php:406
+msgid "GLPI default"
+msgstr ""
+
+#: inc/config.class.php:74
+msgid "Hyperlinks (--tblr-link-color)."
+msgstr ""
+
+#: inc/config.class.php:341
+msgid "I confirm the deletion of all custom images and colours"
+msgstr ""
+
+#: inc/image.class.php:508
+#, php-format
+msgid "Image dimensions must not exceed %1$d × %2$d pixels."
+msgstr ""
+
+#: inc/config.class.php:305
+#, php-format
+msgid "Images are stored in %s and are kept when the plugin is updated."
+msgstr ""
+
+#: inc/config.class.php:73
+msgid "Link colour"
+msgstr ""
+
+#: inc/image.class.php:146
+msgid "Login page background"
+msgstr ""
+
+#: inc/config.class.php:85
+msgid "Login page background colour"
+msgstr ""
+
+#: inc/image.class.php:142
+msgid "Login page logo"
+msgstr ""
+
+#: inc/config.class.php:302
+msgid "Logos and images"
+msgstr ""
+
+#: inc/image.class.php:134
+msgid "Main logo"
+msgstr ""
+
+#: inc/config.class.php:77
+msgid "Menu background"
+msgstr ""
+
+#: inc/config.class.php:81
+msgid "Menu text"
+msgstr ""
+
+#: inc/config.class.php:65
+msgid "Primary colour"
+msgstr ""
+
+#: inc/image.class.php:138
+msgid "Reduced logo"
+msgstr ""
+
+#: inc/config.class.php:345
+msgid "Restore GLPI defaults"
+msgstr ""
+
+#: inc/config.class.php:82
+msgid "Text and icons of the sidebar and top bar (--glpi-mainmenu-fg)."
+msgstr ""
+
+#: inc/config.class.php:70
+msgid "Text displayed on the primary colour (--tblr-primary-fg). Computed automatically when disabled."
+msgstr ""
+
+#: inc/config.class.php:69
+msgid "Text on primary colour"
+msgstr ""
+
+#: setup.php:145
+msgid "The PHP \"fileinfo\" extension is required."
+msgstr ""
+
+#: inc/image.class.php:533
+msgid "The SVG image contains forbidden content (scripts, event handlers, XML entities or external resources)."
+msgstr ""
+
+#: inc/image.class.php:336 inc/image.class.php:502
+msgid "The file content does not match its extension."
+msgstr ""
+
+#: inc/image.class.php:481
+msgid "The file could not be uploaded."
+msgstr ""
+
+#: inc/image.class.php:477
+msgid "The file exceeds the maximum upload size allowed by the server (upload_max_filesize)."
+msgstr ""
+
+#: inc/image.class.php:313
+msgid "The file is empty."
+msgstr ""
+
+#: inc/image.class.php:528 inc/image.class.php:546 inc/image.class.php:549
+msgid "The file is not a valid SVG image."
+msgstr ""
+
+#: inc/image.class.php:499
+msgid "The file is not a valid image."
+msgstr ""
+
+#: inc/image.class.php:317
+#, php-format
+msgid "The file is too large (maximum: %s)."
+msgstr ""
+
+#: inc/image.class.php:307
+msgid "The file was not received through a valid upload."
+msgstr ""
+
+#: inc/image.class.php:479
+msgid "The file was only partially uploaded."
+msgstr ""
+
+#: inc/image.class.php:348
+msgid "The storage directory is not writable."
+msgstr ""
+
+#: front/config.form.php:43
+msgid "The submitted data exceeds the maximum size allowed by the server (post_max_size)."
+msgstr ""
+
+#: inc/image.class.php:135
+msgid "Top of the expanded sidebar. Wide format, light colours on a transparent background (displayed in a 100 × 55 px area)."
+msgstr ""
+
+#: hook.php:49
+#, php-format
+msgid "Unable to create or write to the directory \"%s\". Check the permissions of the web server user."
+msgstr ""
+
+#: inc/image.class.php:358 inc/image.class.php:363
+msgid "Unable to save the file."
+msgstr ""
+
+#: inc/image.class.php:299
+msgid "Unknown image slot."
+msgstr ""
+
+#: inc/config.class.php:459
+msgid "Use this colour"
+msgstr ""
+
+#: inc/config.class.php:86
+msgid "Used alone, or behind the background image while it loads."
+msgstr ""
+
+#: inc/config.class.php:227
+msgid "invalid colour, the previous value has been kept."
+msgstr ""

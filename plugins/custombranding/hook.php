@@ -1,0 +1,92 @@
+<?php
+
+/**
+ * -------------------------------------------------------------------------
+ * Custom Branding – plugin GLPI
+ * -------------------------------------------------------------------------
+ *
+ * Installation, mise à jour et désinstallation du plugin.
+ *
+ * @license   GPLv3+ https://www.gnu.org/licenses/gpl-3.0.html
+ * -------------------------------------------------------------------------
+ */
+
+/**
+ * Charge explicitement les classes du plugin.
+ *
+ * Pendant l'installation, le plugin n'est pas encore « chargé » par GLPI :
+ * son autoloader peut donc ne pas répondre.
+ *
+ * @return void
+ */
+function plugin_custombranding_load_classes()
+{
+    foreach (['toolbox', 'image', 'config'] as $name) {
+        $class = 'PluginCustombranding' . ucfirst($name);
+        if (!class_exists($class)) {
+            require_once __DIR__ . '/inc/' . $name . '.class.php';
+        }
+    }
+}
+
+/**
+ * Installation ET mise à jour du plugin (GLPI appelle cette même fonction).
+ *
+ * - crée le dossier de stockage des images hors du dossier du plugin
+ *   (GLPI_PLUGIN_DOC_DIR/custombranding) : les fichiers survivent aux mises à jour ;
+ * - crée uniquement les clés de configuration manquantes : une mise à jour
+ *   conserve donc les réglages existants.
+ *
+ * @return boolean
+ */
+function plugin_custombranding_install()
+{
+    plugin_custombranding_load_classes();
+
+    if (!PluginCustombrandingImage::ensureStorageDir()) {
+        Session::addMessageAfterRedirect(
+            sprintf(
+                __('Unable to create or write to the directory "%s". Check the permissions of the web server user.', 'custombranding'),
+                PluginCustombrandingImage::getStorageDir()
+            ),
+            false,
+            ERROR
+        );
+        return false;
+    }
+
+    $current = Config::getConfigurationValues(PluginCustombrandingConfig::CONTEXT);
+    $missing = array_diff_key(PluginCustombrandingConfig::getDefaults(), is_array($current) ? $current : []);
+    if (count($missing) > 0) {
+        Config::setConfigurationValues(PluginCustombrandingConfig::CONTEXT, $missing);
+    }
+
+    return true;
+}
+
+/**
+ * Désinstallation : nettoyage complet.
+ *
+ * - suppression de toutes les clés du contexte « plugin:custombranding » dans glpi_configs ;
+ * - suppression des images déposées et de leur dossier.
+ *
+ * Une simple désactivation (ou une mise à jour) ne supprime rien.
+ *
+ * @return boolean
+ */
+function plugin_custombranding_uninstall()
+{
+    plugin_custombranding_load_classes();
+
+    // Clés connues + éventuelles clés héritées d'anciennes versions du plugin.
+    $stored = Config::getConfigurationValues(PluginCustombrandingConfig::CONTEXT);
+    $keys   = array_unique(array_merge(
+        array_keys(is_array($stored) ? $stored : []),
+        array_keys(PluginCustombrandingConfig::getDefaults())
+    ));
+    Config::deleteConfigurationValues(PluginCustombrandingConfig::CONTEXT, $keys);
+
+    PluginCustombrandingImage::deleteStorageDir();
+
+    return true;
+}

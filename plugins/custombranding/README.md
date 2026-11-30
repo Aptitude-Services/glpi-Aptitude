@@ -1,0 +1,186 @@
+# Custom Branding – plugin GLPI 10 / 11 / 12
+
+Personnalise l'identité visuelle de GLPI **sans modifier le cœur** de l'application :
+
+- logo principal (barre latérale dépliée) ;
+- logo réduit (barre latérale repliée) ; à défaut, le logo principal est réutilisé ;
+- logo et arrière-plan (image et/ou couleur) de la page de connexion ;
+- favicon ;
+- palette : couleur primaire, texte sur primaire, liens, fond et texte du menu.
+
+Compatibilité : **GLPI 10.0.18 → 12.0.x** (sources de 10.0, 11.0 et 12.0 vérifiées).
+Le code reste compatible PHP 7.4 pour GLPI 10 ; GLPI 12 exige lui-même PHP 8.3+.
+GLPI 10.0.18 est la première version qui expose les hooks `*_anonymous_page`
+nécessaires pour habiller la page de connexion. La borne haute (`12.0.99`) est
+définie dans `setup.php` : la relever seulement après vérification sur GLPI 13.
+
+### Notes GLPI 12
+
+- **CSRF** : GLPI 12 ne vérifie plus de jeton mais l'origine de la requête
+  (en-têtes `Sec-Fetch-Site` / `Origin`). `Html::closeForm()` n'émet plus de jeton :
+  le même code fonctionne en 10, 11 et 12.
+- **API supprimées** : `Html::displayNotFoundError()` et `Plugin::getWebDir()` ne sont
+  utilisées que sur GLPI 10 (branches conditionnelles) ; en 11/12 le plugin lève une
+  `NotFoundHttpException` et construit ses URL sous `/plugins/custombranding`.
+- `inc/includes.php` (inclusion dépréciée en 12) n'est inclus que sous GLPI 10.
+- Inchangés depuis GLPI 11 : routage `front/` et `public/`, pare-feu
+  (`Firewall::addPluginStrategyForLegacyScripts`), hooks CSS/JS/en-tête, sélecteurs
+  `.glpi-logo` et variables CSS de la palette.
+
+## Architecture
+
+```
+custombranding/
+├── setup.php                  Métadonnées, compatibilité, hooks, droits
+├── hook.php                   Installation / mise à jour / désinstallation
+├── inc/
+│   ├── config.class.php       Configuration (API Config de GLPI) + formulaire
+│   ├── image.class.php        Validation des envois, stockage, diffusion des images
+│   ├── stylesheet.class.php   Génération de la feuille de style dynamique
+│   └── toolbox.class.php      Compatibilité GLPI 10/11, URL, échappement, couleurs, cache HTTP
+├── front/
+│   ├── config.form.php        Page d'administration (clé à molette)
+│   ├── asset.php              Diffusion sécurisée des images (public)
+│   └── branding.css.php       Feuille de style dynamique (public)
+├── public/js/branding.js      Remplacement du favicon
+└── locales/                   custombranding.pot, fr_FR.po, fr_FR.mo
+```
+
+### Choix techniques
+
+| Sujet | Choix | Raison |
+|---|---|---|
+| Configuration | `Config::setConfigurationValues('plugin:custombranding', …)` | Pas de table dédiée ; nettoyage par `Config::deleteConfigurationValues()` |
+| Stockage des images | `GLPI_PLUGIN_DOC_DIR/custombranding` (par défaut `files/_plugins/custombranding`) | Hors du dossier du plugin : survit aux mises à jour, jamais servi directement |
+| Noms de fichiers | Imposés : `<emplacement>.<ext>` (ex. `logo_main.png`) | Le nom envoyé n'est jamais utilisé : pas de path traversal possible |
+| CSS dynamique | `front/branding.css.php` (et non `css/`) | GLPI 11/12 n'exécutent les PHP de plugins que dans `front/`, `ajax/`, `report/` |
+| Script favicon | `public/js/branding.js` | GLPI 11/12 ne servent les fichiers statiques des plugins que depuis `public/` |
+| Accès anonyme (GLPI 11/12) | `Firewall::addPluginStrategyForLegacyScripts()` | `asset.php` et `branding.css.php` doivent fonctionner sur la page de connexion |
+| Couleurs GLPI 11/12 | Variables CSS (`--tblr-primary`, `--glpi-mainmenu-bg`…) | Toute l'interface s'appuie dessus |
+| Couleurs GLPI 10 | Variables + surcharges explicites (boutons, badges, liens, menu) | Bootstrap 5.1 compile ses couleurs |
+
+### Sécurité
+
+- **CSRF** : formulaires en POST fermés par `Html::closeForm()` ; vérification automatique
+  par GLPI : jeton `_glpi_csrf_token` en v10 (hook `csrf_compliant`) et v11, en-têtes
+  `Sec-Fetch-Site` / `Origin` en v12.
+- **Droits** : page de configuration et clé à molette réservées à `config` / `UPDATE`
+  (contrôlé dans le script ET, sous GLPI 11/12, par le pare-feu).
+- **Envois** : liste blanche d'extensions par emplacement, taille maximale, type réel
+  détecté par `finfo` (jamais le type déclaré par le navigateur), `getimagesize()` pour
+  les images matricielles (type cohérent, dimensions ≤ 6000 px), analyse XML des SVG
+  (racine `<svg>`, refus des scripts, gestionnaires `on*`, entités, ressources externes).
+- **Diffusion** : `slot` comparé à une liste blanche, chemin résolu par `realpath()` et
+  contrôlé dans le dossier de stockage, type réel revérifié, `Content-Type` imposé,
+  `X-Content-Type-Options: nosniff`, `Content-Security-Policy: … sandbox` (un SVG ouvert
+  directement ne peut rien exécuter).
+- **Sorties** : tout le HTML du formulaire est échappé (`htmlspecialchars`), les couleurs
+  sont validées (`#rrggbb`) avant d'être écrites dans le CSS.
+- **Aucune référence cassée** : une image n'apparaît dans le CSS ou le `<head>` que si son
+  fichier existe ; sans personnalisation, la feuille de style est vide.
+
+## Installation
+
+1. Copier le dossier `custombranding` dans `plugins/` (ou `marketplace/`) de GLPI.
+   Le nom du dossier doit être exactement `custombranding`.
+2. Permissions (exemple Debian/Ubuntu, serveur web `www-data` ; `apache` sous RHEL) :
+
+   ```bash
+   cd /var/www/glpi                         # racine de GLPI
+   # Code du plugin : lisible, non modifiable par le serveur web
+   sudo chown -R root:root plugins/custombranding
+   sudo find plugins/custombranding -type d -exec chmod 755 {} \;
+   sudo find plugins/custombranding -type f -exec chmod 644 {} \;
+
+   # Données : créé automatiquement à l'installation si GLPI_PLUGIN_DOC_DIR est inscriptible.
+   # Sinon, le créer à la main (adapter le chemin si GLPI_VAR_DIR est déplacé, ex. /var/lib/glpi) :
+   sudo install -d -o www-data -g www-data -m 750 files/_plugins/custombranding
+   # SELinux (RHEL) : le dossier files/ doit déjà porter le contexte httpd_sys_rw_content_t
+   ```
+
+3. PHP : vérifier `upload_max_filesize` ≥ 5M et `post_max_size` ≥ 16M (cinq images
+   peuvent être envoyées en une fois ; l'arrière-plan peut atteindre 5 Mio).
+4. Installer et activer : *Configuration > Plugins* > **Installer** puis **Activer**,
+   ou en ligne de commande (GLPI 10, 11 et 12) :
+
+   ```bash
+   sudo -u www-data php bin/console plugin:install --username=glpi custombranding
+   sudo -u www-data php bin/console plugin:activate custombranding
+   ```
+
+5. Configurer : *Configuration > Plugins* > clé à molette de **Custom Branding**.
+
+### Mise à jour
+
+Remplacer le dossier du plugin, puis cliquer sur **Mettre à jour** dans *Configuration >
+Plugins*. Les images (`files/_plugins/custombranding`) et les réglages sont conservés.
+
+### Désinstallation
+
+*Configuration > Plugins* > **Désinstaller** : supprime les clés `plugin:custombranding`
+de `glpi_configs`, les images et leur dossier. Une simple désactivation ne supprime rien.
+
+## Procédure de test
+
+Utiliser une fenêtre de navigation privée pour les tests de la page de connexion, et
+l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
+
+1. **Droits** : la clé à molette apparaît pour un super-administrateur, pas pour un
+   profil sans droit de mise à jour de la configuration.
+2. **Sans personnalisation** : apparence native de GLPI ; `front/branding.css.php` répond
+   200 avec une feuille vide (commentaire uniquement).
+3. **Logos** : déposer logo principal et logo réduit, replier/déplier le menu (écran
+   ≥ 992 px), passer en menu horizontal (préférences utilisateur).
+4. **Page de connexion** : déposer logo et arrière-plan, se déconnecter, vérifier le rendu.
+5. **Favicon** : déposer une icône, recharger : l'onglet affiche la nouvelle icône
+   (vider le cache si besoin : les navigateurs mémorisent fortement les favicons).
+6. **Couleurs** : activer la couleur primaire et le fond du menu ; vérifier boutons, liens,
+   menu ; tester avec une palette sombre dans les préférences utilisateur.
+7. **Envois refusés** (message d'erreur attendu, aucune image remplacée) :
+   - fichier `.php` renommé en `.png` (contenu ≠ extension) ;
+   - SVG contenant `<script>` ou `onload=` ;
+   - image > 2 Mio pour un logo ; extension non listée (`.bmp`, `.html`).
+8. **Suppression** : cocher « Supprimer l'image actuelle » : retour au visuel GLPI, sans 404.
+9. **Mise à jour** : remplacer le dossier du plugin : les images restent en place.
+10. **Sécurité de `asset.php`** (adapter l'URL ; `/marketplace/` au lieu de `/plugins/`
+    si le plugin y est installé sous GLPI 10) :
+
+    ```bash
+    BASE=https://glpi.example.com
+    # Emplacement inconnu / tentative de path traversal : 404 attendu
+    curl -s -o /dev/null -w '%{http_code}\n' "$BASE/plugins/custombranding/front/asset.php?slot=../../config/config_db"
+    curl -s -o /dev/null -w '%{http_code}\n' "$BASE/plugins/custombranding/front/asset.php?slot=logo_main%2F..%2F..%2Fconfig"
+    # Image existante, sans session : 200 + en-têtes de sécurité
+    curl -sI "$BASE/plugins/custombranding/front/asset.php?slot=logo_main" \
+      | grep -i -E 'content-type|x-content-type-options|content-security-policy|etag'
+    # Feuille de style accessible sans session
+    curl -s "$BASE/plugins/custombranding/front/branding.css.php" | head -20
+    # Formulaire de configuration sans session : redirection vers la connexion (302) ou refus
+    curl -s -o /dev/null -w '%{http_code}\n' "$BASE/plugins/custombranding/front/config.form.php"
+    ```
+
+11. **Désinstallation** : le dossier `files/_plugins/custombranding` disparaît et la requête
+    `SELECT * FROM glpi_configs WHERE context = 'plugin:custombranding';` ne renvoie rien.
+
+## Limites connues
+
+- GLPI < 10.0.18 : non pris en charge (pas de hook pour la page de connexion).
+- GLPI 13 et au-delà : refusé par la borne `12.0.99` tant que la compatibilité n'a pas été vérifiée.
+- GLPI 10 : les couleurs compilées par Bootstrap 5.1 sont surchargées pour les composants
+  principaux ; quelques éléments secondaires peuvent garder la couleur de la palette.
+- Les couleurs activées s'appliquent à toutes les palettes, y compris les palettes sombres.
+- Le favicon est remplacé par un petit script : sans JavaScript, le navigateur peut
+  conserver l'icône native de GLPI.
+
+## Traductions
+
+Les chaînes sources sont en anglais (convention GLPI) ; `locales/fr_FR.po` fournit le
+français. Après modification d'un `.po`, recompiler le `.mo` :
+
+```bash
+msgfmt locales/fr_FR.po -o locales/fr_FR.mo
+```
+
+## Licence
+
+GPLv3+
