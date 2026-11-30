@@ -161,9 +161,13 @@ export class GlpiKnowbasePermissionsFormController
             // programmatically, so flag the action explicitly.
             formData.set('addvisibility', '1');
 
-            const response = await post('Knowbase/AddPermission', formData);
+            const response = await post('Knowbase/AddPermission', formData, [422]);
 
             const data = await response.json();
+            if (!response.ok) {
+                glpi_toast_error(data.message || __('An unexpected error occurred.'));
+                return;
+            }
 
             // Drop the "not visible to anyone" placeholder if it is present
             list.querySelector('[data-testid="empty-permissions"]')?.remove();
@@ -184,7 +188,7 @@ export class GlpiKnowbasePermissionsFormController
     {
         // Resetting the type dropdown triggers the change handler, which hides
         // the item/recursive/submit controls and clears the advanced options.
-        $(this.#dropdown).val('').trigger('change');
+        $(this.#dropdown).val('0').trigger('change');
     }
 
     #bindEvents()
@@ -197,7 +201,7 @@ export class GlpiKnowbasePermissionsFormController
             this.#resetAdvanced();
 
             // No type selected: hide item dropdown
-            if (e.target.value === '' || e.target.value === 0) {
+            if (e.target.value === '' || e.target.value === '0') {
                 this.#visibility.innerHTML = '';
                 this.#visibility.classList.add('d-none');
                 this.#visibilityRecursive.classList.add('d-none');
