@@ -39,6 +39,11 @@ class PluginCustombrandingConfig
         'color_login_bg'   => '#f5f7fb',
     ];
 
+    /** Polices embarquées (public/fonts/<clé>/) => nom de famille CSS. */
+    public const FONTS = [
+        'montserrat' => 'Montserrat',
+    ];
+
     /** @var array<string, string>|null Cache mémoire : au plus une requête SQL par hit. */
     private static $cache = null;
 
@@ -49,8 +54,19 @@ class PluginCustombrandingConfig
      */
     public static function getDefaults(): array
     {
-        $keys = array_merge(PluginCustombrandingImage::getSlotKeys(), array_keys(self::COLORS));
+        $keys = array_merge(PluginCustombrandingImage::getSlotKeys(), array_keys(self::COLORS), ['font_family']);
         return array_fill_keys($keys, '');
+    }
+
+    /**
+     * Police configurée, revalidée à la lecture.
+     *
+     * @return string clé de self::FONTS ou chaîne vide (police native de GLPI)
+     */
+    public static function getFont(): string
+    {
+        $font = self::get('font_family');
+        return isset(self::FONTS[$font]) ? $font : '';
     }
 
     /**
@@ -234,7 +250,13 @@ class PluginCustombrandingConfig
             $values[$key] = $color;
         }
 
-        // 2. Images : suppression demandée, puis éventuel nouvel envoi (prioritaire).
+        // 2. Police : seules les polices embarquées sont acceptées.
+        if (array_key_exists('font_family', $post)) {
+            $font = (string) $post['font_family'];
+            $values['font_family'] = isset(self::FONTS[$font]) ? $font : '';
+        }
+
+        // 3. Images : suppression demandée, puis éventuel nouvel envoi (prioritaire).
         foreach (PluginCustombrandingImage::getSlots() as $slot => $slot_meta) {
             if (!empty($post['delete_' . $slot])) {
                 PluginCustombrandingImage::delete($slot);
@@ -316,6 +338,33 @@ class PluginCustombrandingConfig
         foreach (self::getColorFields() as $key => $field) {
             self::showColorField($key, $field);
         }
+        echo '</div></div>';
+
+        // --- Police ---------------------------------------------------------------
+        $current_font = self::getFont();
+        echo '<div class="card mb-3">';
+        echo '<div class="card-header"><h3 class="card-title"><i class="ti ti-typography me-2"></i>'
+            . PluginCustombrandingToolbox::e(__('Font', 'custombranding')) . '</h3></div>';
+        echo '<div class="card-body">';
+        echo '<div class="row g-3 align-items-center py-2">';
+        echo '<div class="col-12 col-lg-4">';
+        echo '<label class="form-label fw-bold mb-1" for="custombranding_font_family">'
+            . PluginCustombrandingToolbox::e(__('Interface font', 'custombranding')) . '</label>';
+        echo '<div class="small text-muted">'
+            . PluginCustombrandingToolbox::e(__('All pages, including login.', 'custombranding')) . '</div>';
+        echo '</div>';
+        echo '<div class="col-12 col-lg-8">';
+        echo '<select class="form-select" id="custombranding_font_family" name="font_family" style="max-width: 20rem;">';
+        echo '<option value=""' . ($current_font === '' ? ' selected' : '') . '>'
+            . PluginCustombrandingToolbox::e(__('GLPI default', 'custombranding')) . '</option>';
+        foreach (self::FONTS as $key => $family) {
+            echo '<option value="' . PluginCustombrandingToolbox::e($key) . '"' . ($current_font === $key ? ' selected' : '')
+                . ' style="font-family: ' . PluginCustombrandingToolbox::e($family) . ', sans-serif;">'
+                . PluginCustombrandingToolbox::e($family) . '</option>';
+        }
+        echo '</select>';
+        echo '</div>';
+        echo '</div>';
         echo '</div></div>';
 
         echo '<div class="mb-4">';

@@ -184,3 +184,7 @@ msgfmt locales/fr_FR.po -o locales/fr_FR.mo
 ## Licence
 
 GPLv3+
+
+La police **Montserrat** (`public/fonts/montserrat/`, graisses 400 à 700) est distribuée
+sous licence SIL Open Font License 1.1 (`public/fonts/montserrat/OFL.txt`). Elle s'active
+dans la carte **Police** du formulaire de configuration.

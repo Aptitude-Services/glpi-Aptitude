@@ -7,7 +7,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: inc/config.class.php:411
+#: inc/config.class.php:460
 #, php-format
 msgid "%1$s – max. %2$s"
 msgstr "%1$s – max. %2$s"
@@ -16,7 +16,11 @@ msgstr "%1$s – max. %2$s"
 msgid "Above the login form, 70 px high."
 msgstr "Au-dessus du formulaire, 70 px de haut."
 
-#: inc/config.class.php:70
+#: inc/config.class.php:354
+msgid "All pages, including login."
+msgstr "Toutes les pages, connexion comprise."
+
+#: inc/config.class.php:86
 msgid "Automatic when disabled."
 msgstr "Automatique si désactivée."
 
@@ -24,7 +28,7 @@ msgstr "Automatique si désactivée."
 msgid "Browser tab, 32 × 32 px."
 msgstr "Onglet du navigateur, 32 × 32 px."
 
-#: inc/config.class.php:66
+#: inc/config.class.php:82
 msgid "Buttons and active elements."
 msgstr "Boutons et éléments actifs."
 
@@ -32,15 +36,15 @@ msgstr "Boutons et éléments actifs."
 msgid "Collapsed menu, 40 × 40 px."
 msgstr "Menu replié, 40 × 40 px."
 
-#: inc/config.class.php:311
+#: inc/config.class.php:333
 msgid "Colours"
 msgstr "Couleurs"
 
-#: inc/config.class.php:264
+#: inc/config.class.php:286
 msgid "Configuration partially saved."
 msgstr "Configuration partiellement enregistrée."
 
-#: inc/config.class.php:265
+#: inc/config.class.php:287
 msgid "Configuration saved."
 msgstr "Configuration enregistrée."
 
@@ -48,15 +52,15 @@ msgstr "Configuration enregistrée."
 msgid "Custom Branding"
 msgstr "Custom Branding"
 
-#: inc/config.class.php:283
+#: inc/config.class.php:305
 msgid "Default GLPI branding restored."
 msgstr "Apparence par défaut de GLPI restaurée."
 
-#: inc/config.class.php:418
+#: inc/config.class.php:467
 msgid "Delete the current image"
 msgstr "Supprimer l’image actuelle"
 
-#: inc/config.class.php:314
+#: inc/config.class.php:336
 msgid "Disabled colours follow the user palette."
 msgstr "Couleur désactivée : palette de l’utilisateur."
 
@@ -73,15 +77,19 @@ msgstr "Favicon"
 msgid "File type not allowed. Allowed extensions: %s."
 msgstr "Type de fichier non autorisé. Extensions acceptées : %s."
 
+#: inc/config.class.php:347
+msgid "Font"
+msgstr "Police"
+
 #: inc/image.class.php:147
 msgid "Full screen."
 msgstr "Plein écran."
 
-#: inc/config.class.php:402
+#: inc/config.class.php:359 inc/config.class.php:451
 msgid "GLPI default"
 msgstr "Valeur par défaut de GLPI"
 
-#: inc/config.class.php:337
+#: inc/config.class.php:386
 msgid "I confirm the deletion of all custom images and colours"
 msgstr "Je confirme la suppression de toutes les images et couleurs personnalisées"
 
@@ -90,15 +98,19 @@ msgstr "Je confirme la suppression de toutes les images et couleurs personnalis�
 msgid "Image dimensions must not exceed %1$d × %2$d pixels."
 msgstr "Les dimensions de l’image ne doivent pas dépasser %1$d × %2$d pixels."
 
-#: inc/config.class.php:82
+#: inc/config.class.php:98
 msgid "Including icons."
 msgstr "Icônes comprises."
 
-#: inc/config.class.php:73
+#: inc/config.class.php:352
+msgid "Interface font"
+msgstr "Police de l’interface"
+
+#: inc/config.class.php:89
 msgid "Link colour"
 msgstr "Couleur des liens"
 
-#: inc/config.class.php:74
+#: inc/config.class.php:90
 msgid "Links in pages."
 msgstr "Liens dans les pages."
 
@@ -106,7 +118,7 @@ msgstr "Liens dans les pages."
 msgid "Login page background"
 msgstr "Arrière-plan de la page de connexion"
 
-#: inc/config.class.php:85
+#: inc/config.class.php:101
 msgid "Login page background colour"
 msgstr "Couleur de fond de la page de connexion"
 
@@ -114,7 +126,7 @@ msgstr "Couleur de fond de la page de connexion"
 msgid "Login page logo"
 msgstr "Logo de la page de connexion"
 
-#: inc/config.class.php:302
+#: inc/config.class.php:324
 msgid "Logos and images"
 msgstr "Logos et images"
 
@@ -122,15 +134,15 @@ msgstr "Logos et images"
 msgid "Main logo"
 msgstr "Logo principal"
 
-#: inc/config.class.php:77
+#: inc/config.class.php:93
 msgid "Menu background"
 msgstr "Fond du menu"
 
-#: inc/config.class.php:81
+#: inc/config.class.php:97
 msgid "Menu text"
 msgstr "Texte du menu"
 
-#: inc/config.class.php:65
+#: inc/config.class.php:81
 msgid "Primary colour"
 msgstr "Couleur primaire"
 
@@ -138,15 +150,15 @@ msgstr "Couleur primaire"
 msgid "Reduced logo"
 msgstr "Logo réduit"
 
-#: inc/config.class.php:341
+#: inc/config.class.php:390
 msgid "Restore GLPI defaults"
 msgstr "Restaurer l’apparence par défaut de GLPI"
 
-#: inc/config.class.php:78
+#: inc/config.class.php:94
 msgid "Sidebar and top bar."
 msgstr "Barre latérale et barre du haut."
 
-#: inc/config.class.php:69
+#: inc/config.class.php:85
 msgid "Text on primary colour"
 msgstr "Texte sur la couleur primaire"
 
@@ -216,14 +228,14 @@ msgstr "Impossible d’enregistrer le fichier."
 msgid "Unknown image slot."
 msgstr "Emplacement d’image inconnu."
 
-#: inc/config.class.php:455
+#: inc/config.class.php:504
 msgid "Use this colour"
 msgstr "Utiliser cette couleur"
 
-#: inc/config.class.php:86
+#: inc/config.class.php:102
 msgid "When there is no background image."
 msgstr "Sans image de fond."
 
-#: inc/config.class.php:227
+#: inc/config.class.php:243
 msgid "invalid colour, the previous value has been kept."
 msgstr "couleur invalide, la valeur précédente est conservée."

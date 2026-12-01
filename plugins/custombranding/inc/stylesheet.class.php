@@ -69,6 +69,7 @@ class PluginCustombrandingStylesheet
                 self::buildLogoRules(),
                 self::buildLoginRules(),
                 self::buildColorRules(),
+                self::buildFontRules(),
             ],
             static function ($block) {
                 return $block !== '';
@@ -242,6 +243,47 @@ class PluginCustombrandingStylesheet
                 . "body.welcome-anonymous {\n    " . implode("\n    ", $rules) . "\n}\n"
                 . "body.welcome-anonymous .page-anonymous {\n    background: transparent !important;\n}\n";
         }
+
+        return $css;
+    }
+
+    /**
+     * Police de l'interface (fichiers embarqués dans public/fonts/<clé>/).
+     *
+     * @return string
+     */
+    private static function buildFontRules(): string
+    {
+        $font = PluginCustombrandingConfig::getFont();
+        if ($font === '') {
+            return '';
+        }
+        $family = PluginCustombrandingConfig::FONTS[$font];
+
+        // GLPI 11/12 servent « public/ » à la racine web du plugin ; GLPI 10 l'expose tel quel.
+        $base = PluginCustombrandingToolbox::getWebDir()
+            . (PluginCustombrandingToolbox::isGlpi11OrLater() ? '' : '/public')
+            . '/fonts/' . $font . '/';
+
+        $css = "/* Police de l'interface */\n";
+        foreach ([400 => 'Regular', 500 => 'Medium', 600 => 'SemiBold', 700 => 'Bold'] as $weight => $style) {
+            $url  = self::cssUrl($base . $family . '-' . $style . '.otf');
+            $css .= "@font-face {\n"
+                . "    font-family: \"{$family}\";\n"
+                . "    src: {$url} format(\"opentype\");\n"
+                . "    font-weight: {$weight};\n"
+                . "    font-style: normal;\n"
+                . "    font-display: swap;\n"
+                . "}\n";
+        }
+        $stack = '"' . $family . '", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        $css  .= ":root, [data-bs-theme], [data-glpi-theme] {\n"
+            . "    --tblr-font-sans-serif: {$stack} !important;\n"
+            . "    --tblr-body-font-family: {$stack} !important;\n"
+            . "}\n"
+            . "body, .btn, .form-control, .form-select, .dropdown-menu, .select2-container, .tooltip, .popover {\n"
+            . "    font-family: {$stack} !important;\n"
+            . "}\n";
 
         return $css;
     }
