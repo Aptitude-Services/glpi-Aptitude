@@ -174,6 +174,15 @@ class PluginCustombrandingStylesheet
                     border-top-right-radius: 0;
                 }
 
+                /* Connexion : cadre étroit (sauf si un plugin ajoute un panneau à droite). */
+                .page-anonymous .container-tight:has(#login_name):not(:has(.col-auto)) {
+                    max-width: 30rem !important;
+                }
+                .page-anonymous .container-tight:has(#login_name):not(:has(.col-auto)) .col-md-5 {
+                    flex: 0 0 100%;
+                    max-width: 100%;
+                }
+
                 CSS;
         }
 
