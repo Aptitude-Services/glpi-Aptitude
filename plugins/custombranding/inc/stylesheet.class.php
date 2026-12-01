@@ -157,6 +157,21 @@ class PluginCustombrandingStylesheet
                     height: 110px !important;
                     max-width: 100% !important;
                     object-fit: contain;
+                    margin-bottom: 0 !important;
+                }
+
+                /* Le bloc du logo et la carte du formulaire forment un seul cadre. */
+                .page-anonymous .container-tight > .text-center {
+                    background: var(--tblr-card-bg, var(--tblr-bg-surface));
+                    border: var(--tblr-card-border-width, 1px) solid var(--tblr-card-border-color, var(--tblr-border-color-translucent));
+                    border-bottom: 0;
+                    border-radius: var(--tblr-card-border-radius, 4px) var(--tblr-card-border-radius, 4px) 0 0;
+                    padding: 2rem 1.5rem 0;
+                }
+                .page-anonymous .container-tight > main > .main-content-card {
+                    border-top: 0;
+                    border-top-left-radius: 0;
+                    border-top-right-radius: 0;
                 }
 
                 CSS;
