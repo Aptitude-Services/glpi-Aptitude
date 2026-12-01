@@ -213,7 +213,7 @@ class PluginCustombrandingStylesheet
 
                 /* Connexion : cadre étroit (sauf si un plugin ajoute un panneau à droite). */
                 .page-anonymous .container-tight:has(#login_name):not(:has(.col-auto)) {
-                    max-width: 20rem !important;
+                    max-width: 22rem !important;
                 }
                 .page-anonymous .main-content-card > .card-body {
                     padding-left: 1.25rem !important;
