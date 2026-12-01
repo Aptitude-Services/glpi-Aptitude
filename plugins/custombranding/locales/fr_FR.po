@@ -7,27 +7,32 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: inc/image.class.php:147
-msgid "Background image of the login page, resized to cover the whole screen."
-msgstr "Image de fond de la page de connexion, redimensionnée pour couvrir tout l’écran."
+#: inc/config.class.php:411
+#, php-format
+msgid "%1$s – max. %2$s"
+msgstr "%1$s – max. %2$s"
 
-#: inc/config.class.php:78
-msgid "Background of the sidebar and top bar (--glpi-mainmenu-bg)."
-msgstr "Fond de la barre latérale et de la barre supérieure (--glpi-mainmenu-bg)."
+#: inc/image.class.php:143
+msgid "Above the login form, 110 px high."
+msgstr "Au-dessus du formulaire, 110 px de haut."
+
+#: inc/config.class.php:70
+msgid "Automatic when disabled."
+msgstr "Automatique si désactivée."
 
 #: inc/image.class.php:151
-msgid "Browser tab icon. ICO, PNG or SVG, ideally square (32 × 32 px or more)."
-msgstr "Icône de l’onglet du navigateur. ICO, PNG ou SVG, idéalement carrée (32 × 32 px ou plus)."
+msgid "Browser tab, 32 × 32 px."
+msgstr "Onglet du navigateur, 32 × 32 px."
 
 #: inc/config.class.php:66
-msgid "Buttons, active elements and highlights (--tblr-primary)."
-msgstr "Boutons, éléments actifs et mises en évidence (--tblr-primary)."
+msgid "Buttons and active elements."
+msgstr "Boutons et éléments actifs."
 
 #: inc/image.class.php:139
-msgid "Collapsed sidebar. Square format (displayed in a 40 × 40 px area). If empty, the main logo is used."
-msgstr "Barre latérale repliée. Format carré (affiché dans une zone de 40 × 40 px). À défaut, le logo principal est utilisé."
+msgid "Collapsed menu, 40 × 40 px."
+msgstr "Menu replié, 40 × 40 px."
 
-#: inc/config.class.php:315
+#: inc/config.class.php:311
 msgid "Colours"
 msgstr "Couleurs"
 
@@ -47,17 +52,17 @@ msgstr "Custom Branding"
 msgid "Default GLPI branding restored."
 msgstr "Apparence par défaut de GLPI restaurée."
 
-#: inc/config.class.php:422
+#: inc/config.class.php:418
 msgid "Delete the current image"
 msgstr "Supprimer l’image actuelle"
 
-#: inc/config.class.php:318
-msgid "Disabled colours keep the value of the palette chosen by each user."
-msgstr "Les couleurs désactivées conservent la valeur de la palette choisie par chaque utilisateur."
+#: inc/config.class.php:314
+msgid "Disabled colours follow the user palette."
+msgstr "Couleur désactivée : palette de l’utilisateur."
 
-#: inc/image.class.php:143
-msgid "Displayed above the login form (110 px high)."
-msgstr "Affiché au-dessus du formulaire de connexion (110 px de haut)."
+#: inc/image.class.php:135
+msgid "Expanded menu, 100 × 55 px."
+msgstr "Menu déplié, 100 × 55 px."
 
 #: inc/image.class.php:150
 msgid "Favicon"
@@ -68,20 +73,15 @@ msgstr "Favicon"
 msgid "File type not allowed. Allowed extensions: %s."
 msgstr "Type de fichier non autorisé. Extensions acceptées : %s."
 
-#: inc/config.class.php:415
-#, php-format
-msgid "Formats: %1$s – maximum %2$s"
-msgstr "Formats : %1$s – maximum %2$s"
+#: inc/image.class.php:147
+msgid "Full screen."
+msgstr "Plein écran."
 
-#: inc/config.class.php:406
+#: inc/config.class.php:402
 msgid "GLPI default"
 msgstr "Valeur par défaut de GLPI"
 
-#: inc/config.class.php:74
-msgid "Hyperlinks (--tblr-link-color)."
-msgstr "Liens hypertextes (--tblr-link-color)."
-
-#: inc/config.class.php:341
+#: inc/config.class.php:337
 msgid "I confirm the deletion of all custom images and colours"
 msgstr "Je confirme la suppression de toutes les images et couleurs personnalisées"
 
@@ -90,14 +90,17 @@ msgstr "Je confirme la suppression de toutes les images et couleurs personnalis�
 msgid "Image dimensions must not exceed %1$d × %2$d pixels."
 msgstr "Les dimensions de l’image ne doivent pas dépasser %1$d × %2$d pixels."
 
-#: inc/config.class.php:305
-#, php-format
-msgid "Images are stored in %s and are kept when the plugin is updated."
-msgstr "Les images sont stockées dans %s et sont conservées lors des mises à jour du plugin."
+#: inc/config.class.php:82
+msgid "Including icons."
+msgstr "Icônes comprises."
 
 #: inc/config.class.php:73
 msgid "Link colour"
 msgstr "Couleur des liens"
+
+#: inc/config.class.php:74
+msgid "Links in pages."
+msgstr "Liens dans les pages."
 
 #: inc/image.class.php:146
 msgid "Login page background"
@@ -135,17 +138,13 @@ msgstr "Couleur primaire"
 msgid "Reduced logo"
 msgstr "Logo réduit"
 
-#: inc/config.class.php:345
+#: inc/config.class.php:341
 msgid "Restore GLPI defaults"
 msgstr "Restaurer l’apparence par défaut de GLPI"
 
-#: inc/config.class.php:82
-msgid "Text and icons of the sidebar and top bar (--glpi-mainmenu-fg)."
-msgstr "Texte et icônes de la barre latérale et de la barre supérieure (--glpi-mainmenu-fg)."
-
-#: inc/config.class.php:70
-msgid "Text displayed on the primary colour (--tblr-primary-fg). Computed automatically when disabled."
-msgstr "Texte affiché sur la couleur primaire (--tblr-primary-fg). Calculé automatiquement si désactivé."
+#: inc/config.class.php:78
+msgid "Sidebar and top bar."
+msgstr "Barre latérale et barre du haut."
 
 #: inc/config.class.php:69
 msgid "Text on primary colour"
@@ -204,10 +203,6 @@ msgstr "Le dossier de stockage n’est pas accessible en écriture."
 msgid "The submitted data exceeds the maximum size allowed by the server (post_max_size)."
 msgstr "Les données envoyées dépassent la taille maximale autorisée par le serveur (post_max_size)."
 
-#: inc/image.class.php:135
-msgid "Top of the expanded sidebar. Wide format, light colours on a transparent background (displayed in a 100 × 55 px area)."
-msgstr "En haut de la barre latérale dépliée. Format horizontal, couleurs claires sur fond transparent (affiché dans une zone de 100 × 55 px)."
-
 #: hook.php:49
 #, php-format
 msgid "Unable to create or write to the directory \"%s\". Check the permissions of the web server user."
@@ -221,13 +216,13 @@ msgstr "Impossible d’enregistrer le fichier."
 msgid "Unknown image slot."
 msgstr "Emplacement d’image inconnu."
 
-#: inc/config.class.php:459
+#: inc/config.class.php:455
 msgid "Use this colour"
 msgstr "Utiliser cette couleur"
 
 #: inc/config.class.php:86
-msgid "Used alone, or behind the background image while it loads."
-msgstr "Utilisée seule, ou derrière l’image de fond pendant son chargement."
+msgid "When there is no background image."
+msgstr "Sans image de fond."
 
 #: inc/config.class.php:227
 msgid "invalid colour, the previous value has been kept."

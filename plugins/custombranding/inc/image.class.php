@@ -132,23 +132,23 @@ class PluginCustombrandingImage
         $texts = [
             'logo_main' => [
                 __('Main logo', 'custombranding'),
-                __('Top of the expanded sidebar. Wide format, light colours on a transparent background (displayed in a 100 × 55 px area).', 'custombranding'),
+                __('Expanded menu, 100 × 55 px.', 'custombranding'),
             ],
             'logo_reduced' => [
                 __('Reduced logo', 'custombranding'),
-                __('Collapsed sidebar. Square format (displayed in a 40 × 40 px area). If empty, the main logo is used.', 'custombranding'),
+                __('Collapsed menu, 40 × 40 px.', 'custombranding'),
             ],
             'login_logo' => [
                 __('Login page logo', 'custombranding'),
-                __('Displayed above the login form (110 px high).', 'custombranding'),
+                __('Above the login form, 110 px high.', 'custombranding'),
             ],
             'login_background' => [
                 __('Login page background', 'custombranding'),
-                __('Background image of the login page, resized to cover the whole screen.', 'custombranding'),
+                __('Full screen.', 'custombranding'),
             ],
             'favicon' => [
                 __('Favicon', 'custombranding'),
-                __('Browser tab icon. ICO, PNG or SVG, ideally square (32 × 32 px or more).', 'custombranding'),
+                __('Browser tab, 32 × 32 px.', 'custombranding'),
             ],
         ];
 

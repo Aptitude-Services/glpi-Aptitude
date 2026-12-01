@@ -63,27 +63,27 @@ class PluginCustombrandingConfig
         $texts = [
             'color_primary' => [
                 __('Primary colour', 'custombranding'),
-                __('Buttons, active elements and highlights (--tblr-primary).', 'custombranding'),
+                __('Buttons and active elements.', 'custombranding'),
             ],
             'color_primary_fg' => [
                 __('Text on primary colour', 'custombranding'),
-                __('Text displayed on the primary colour (--tblr-primary-fg). Computed automatically when disabled.', 'custombranding'),
+                __('Automatic when disabled.', 'custombranding'),
             ],
             'color_link' => [
                 __('Link colour', 'custombranding'),
-                __('Hyperlinks (--tblr-link-color).', 'custombranding'),
+                __('Links in pages.', 'custombranding'),
             ],
             'color_menu_bg' => [
                 __('Menu background', 'custombranding'),
-                __('Background of the sidebar and top bar (--glpi-mainmenu-bg).', 'custombranding'),
+                __('Sidebar and top bar.', 'custombranding'),
             ],
             'color_menu_fg' => [
                 __('Menu text', 'custombranding'),
-                __('Text and icons of the sidebar and top bar (--glpi-mainmenu-fg).', 'custombranding'),
+                __('Including icons.', 'custombranding'),
             ],
             'color_login_bg' => [
                 __('Login page background colour', 'custombranding'),
-                __('Used alone, or behind the background image while it loads.', 'custombranding'),
+                __('When there is no background image.', 'custombranding'),
             ],
         ];
 
@@ -301,10 +301,6 @@ class PluginCustombrandingConfig
         echo '<div class="card-header"><h3 class="card-title"><i class="ti ti-photo me-2"></i>'
             . PluginCustombrandingToolbox::e(__('Logos and images', 'custombranding')) . '</h3></div>';
         echo '<div class="card-body">';
-        echo '<p class="text-muted mb-0">' . PluginCustombrandingToolbox::e(sprintf(
-            __('Images are stored in %s and are kept when the plugin is updated.', 'custombranding'),
-            PluginCustombrandingImage::getStorageDir()
-        )) . '</p>';
         foreach (PluginCustombrandingImage::getSlots() as $slot => $slot_meta) {
             self::showImageField($slot, $slot_meta);
         }
@@ -315,7 +311,7 @@ class PluginCustombrandingConfig
             . PluginCustombrandingToolbox::e(__('Colours', 'custombranding')) . '</h3></div>';
         echo '<div class="card-body">';
         echo '<p class="text-muted mb-0">' . PluginCustombrandingToolbox::e(
-            __('Disabled colours keep the value of the palette chosen by each user.', 'custombranding')
+            __('Disabled colours follow the user palette.', 'custombranding')
         ) . '</p>';
         foreach (self::getColorFields() as $key => $field) {
             self::showColorField($key, $field);
@@ -412,7 +408,7 @@ class PluginCustombrandingConfig
             . PluginCustombrandingToolbox::e($slot) . '" accept="'
             . PluginCustombrandingToolbox::e('.' . implode(',.', $meta['extensions'])) . '">';
         echo '<div class="small text-muted mt-1">' . PluginCustombrandingToolbox::e(sprintf(
-            __('Formats: %1$s – maximum %2$s', 'custombranding'),
+            __('%1$s – max. %2$s', 'custombranding'),
             strtoupper(implode(', ', $meta['extensions'])),
             Toolbox::getSize($meta['max_size'])
         )) . '</div>';
