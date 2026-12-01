@@ -201,10 +201,6 @@ class PluginCustombrandingStylesheet
                     padding-top: 1rem;
                     padding-bottom: 1.25rem;
                 }
-                .page-anonymous .main-content-card .card-header.mb-4 {
-                    margin-bottom: 1rem !important;
-                    padding-top: 0;
-                }
                 .page-anonymous .container-tight > main > .main-content-card {
                     border-top: 0;
                     border-top-left-radius: 0;
@@ -219,14 +215,9 @@ class PluginCustombrandingStylesheet
                     padding-left: 1.25rem !important;
                     padding-right: 1.25rem !important;
                 }
-                .page-anonymous .main-content-card .card-header.mb-4 {
-                    padding-left: 0 !important;
-                    padding-right: 0 !important;
-                }
-                .page-anonymous .main-content-card .card-header h2 {
-                    margin: 0 !important;
-                    width: 100%;
-                    font-size: 1rem;
+                /* Connexion : titre « Connexion à votre compte » masqué (le logo suffit). */
+                .page-anonymous .container-tight:has(#login_name) .main-content-card .card-header.mb-4 {
+                    display: none !important;
                 }
                 .page-anonymous .container-tight:has(#login_name):not(:has(.col-auto)) .col-md-5 {
                     flex: 0 0 100%;
