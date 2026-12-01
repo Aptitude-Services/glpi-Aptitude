@@ -215,10 +215,14 @@ class PluginCustombrandingStylesheet
                 .page-anonymous .container-tight:has(#login_name):not(:has(.col-auto)) {
                     max-width: 20rem !important;
                 }
+                .page-anonymous .main-content-card .card-header.mb-4 {
+                    padding-left: 0 !important;
+                    padding-right: 0 !important;
+                }
                 .page-anonymous .main-content-card .card-header h2 {
-                    font-size: 1.1rem;
-                    text-align: center;
-                    white-space: nowrap;
+                    margin: 0 !important;
+                    width: 100%;
+                    font-size: 1rem;
                 }
                 .page-anonymous .container-tight:has(#login_name):not(:has(.col-auto)) .col-md-5 {
                     flex: 0 0 100%;
