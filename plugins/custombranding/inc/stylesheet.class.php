@@ -161,7 +161,7 @@ class PluginCustombrandingStylesheet
                 }
 
                 /* Le bloc du logo et la carte du formulaire forment un seul cadre. */
-                .page-anonymous .container-tight > .text-center {
+                .page-anonymous .container-tight > .text-center:first-child {
                     background: var(--tblr-card-bg, var(--tblr-bg-surface));
                     border: var(--tblr-card-border-width, 1px) solid var(--tblr-card-border-color, var(--tblr-border-color-translucent));
                     border-bottom: 0;
