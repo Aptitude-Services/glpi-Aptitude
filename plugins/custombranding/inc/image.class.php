@@ -140,7 +140,7 @@ class PluginCustombrandingImage
             ],
             'login_logo' => [
                 __('Login page logo', 'custombranding'),
-                __('Above the login form, 110 px high.', 'custombranding'),
+                __('Above the login form, 70 px high.', 'custombranding'),
             ],
             'login_background' => [
                 __('Login page background', 'custombranding'),

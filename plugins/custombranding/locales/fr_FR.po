@@ -13,8 +13,8 @@ msgid "%1$s – max. %2$s"
 msgstr "%1$s – max. %2$s"
 
 #: inc/image.class.php:143
-msgid "Above the login form, 110 px high."
-msgstr "Au-dessus du formulaire, 110 px de haut."
+msgid "Above the login form, 70 px high."
+msgstr "Au-dessus du formulaire, 70 px de haut."
 
 #: inc/config.class.php:70
 msgid "Automatic when disabled."

@@ -154,7 +154,7 @@ class PluginCustombrandingStylesheet
                 .page-anonymous .glpi-logo {
                     content: {$url} !important;
                     width: auto !important;
-                    height: 110px !important;
+                    height: 70px !important;
                     max-width: 100% !important;
                     object-fit: contain;
                     margin-bottom: 0 !important;
@@ -166,7 +166,26 @@ class PluginCustombrandingStylesheet
                     border: var(--tblr-card-border-width, 1px) solid var(--tblr-card-border-color, var(--tblr-border-color-translucent));
                     border-bottom: 0;
                     border-radius: var(--tblr-card-border-radius, 4px) var(--tblr-card-border-radius, 4px) 0 0;
-                    padding: 2rem 1.5rem 0;
+                    padding: 1.25rem 1.5rem 0;
+                }
+
+                /* Hauteur réduite : la page de connexion tient sans zoom arrière. */
+                .page-anonymous > .flex-fill {
+                    padding-top: 1rem !important;
+                    padding-bottom: 1rem !important;
+                    margin-top: 0 !important;
+                }
+                .page-anonymous .container-tight {
+                    padding-top: 0 !important;
+                    padding-bottom: 0 !important;
+                }
+                .page-anonymous .main-content-card > .card-body {
+                    padding-top: 1rem;
+                    padding-bottom: 1.25rem;
+                }
+                .page-anonymous .main-content-card .card-header.mb-4 {
+                    margin-bottom: 1rem !important;
+                    padding-top: 0;
                 }
                 .page-anonymous .container-tight > main > .main-content-card {
                     border-top: 0;
