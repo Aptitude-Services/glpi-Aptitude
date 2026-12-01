@@ -170,14 +170,32 @@ class PluginCustombrandingStylesheet
                 }
 
                 /* Hauteur réduite : la page de connexion tient sans zoom arrière. */
+                /* Cadre centré horizontalement et verticalement. */
+                .page-anonymous {
+                    min-height: 100vh;
+                    display: flex;
+                    flex-direction: column;
+                }
                 .page-anonymous > .flex-fill {
+                    flex: 1 0 auto;
+                    display: flex !important;
+                    flex-direction: column !important;
+                    justify-content: center !important;
                     padding-top: 1rem !important;
                     padding-bottom: 1rem !important;
                     margin-top: 0 !important;
                 }
                 .page-anonymous .container-tight {
+                    width: 100%;
+                    margin-left: auto !important;
+                    margin-right: auto !important;
                     padding-top: 0 !important;
                     padding-bottom: 0 !important;
+                }
+                .page-anonymous .container-tight > .text-center:first-child .glpi-logo {
+                    display: block;
+                    margin-left: auto !important;
+                    margin-right: auto !important;
                 }
                 .page-anonymous .main-content-card > .card-body {
                     padding-top: 1rem;
