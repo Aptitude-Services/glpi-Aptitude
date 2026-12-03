@@ -30,7 +30,9 @@ use SLM;
  */
 class Formula extends CommonDBTM
 {
-    public static $rightname = 'dropdown';
+    // Pas de redéclaration de $rightname : typée en GLPI 12, non typée en 11,
+    // toute redéclaration casse l'une des deux versions. Les droits sont
+    // contrôlés sur le type de contrat (ContractType::canUpdate()).
 
     public static function getTypeName($nb = 0)
     {

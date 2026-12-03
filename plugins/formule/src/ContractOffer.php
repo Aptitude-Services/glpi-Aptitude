@@ -36,7 +36,8 @@ class ContractOffer extends CommonDBTM
     public const MODE_EXTRA    = 'extra';
     public const MODE_EXCLUDED = 'excluded';
 
-    public static $rightname = 'contract';
+    // Pas de redéclaration de $rightname (typée en GLPI 12, non typée en 11) :
+    // les droits sont contrôlés sur le contrat lui-même ($contract->can()).
 
     public static function getTypeName($nb = 0)
     {

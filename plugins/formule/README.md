@@ -5,7 +5,9 @@ le type de contrat est un modèle (SLA + critères + forfait) dont chaque contra
 
 **Contenu final d'un contrat = critères de la formule + suppléments − exclusions.**
 
-État : **squelette (0.1.0)**, non testé sur une instance GLPI.
+État : **squelette (0.1.0)**. Installé et testé sur GLPI 11.0.14 (dev, Docker) : 34 tests fonctionnels
+(catalogue, formule, contrat, référence, offre, critère de règle, couverture, P3/P4, escalade, alertes) et rendu des onglets.
+Pas encore testé à la main dans l'interface.
 
 ## Ce qui est en place
 
@@ -43,8 +45,9 @@ Correspondance des priorités : P1 = 5 (Très haute) ou 6 (Majeure), P2 = 4 (Hau
 
 ## Reste à faire
 
-- [ ] Tester sur une instance (installation, onglets, hooks, critère de règle).
-- [ ] Vérifier que le champ de justification d'escalade (`post_item_form`) est bien envoyé avec le formulaire du ticket.
+- [x] Tester sur une instance (installation, onglets, hooks, critère de règle).
+- [x] Champ de justification d'escalade (`post_item_form`) : placé dans le formulaire principal du ticket (vérifié dans les gabarits 11 et 12).
+- [ ] Recette manuelle dans l'interface (saisie d'une formule, d'un contrat, d'un ticket).
 - [ ] Envoi réel des alertes de licence : `NotificationTarget` dédié (ESN, client final, managers) et page de réglage des seuils.
 - [ ] Alertes pour le matériel (fin de garantie) et les actifs personnalisés.
 - [ ] Import Excel des solutions (PhpSpreadsheet est fourni par GLPI) : modèle téléchargeable, contrôle de tout le fichier avant enregistrement, rapport des lignes fautives.
