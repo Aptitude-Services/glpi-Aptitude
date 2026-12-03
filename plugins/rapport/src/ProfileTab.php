@@ -1,0 +1,83 @@
+<?php
+
+/**
+ * -------------------------------------------------------------------------
+ * Rapport – plugin GLPI
+ * -------------------------------------------------------------------------
+ * @license   GPLv3+ https://www.gnu.org/licenses/gpl-3.0.html
+ * -------------------------------------------------------------------------
+ */
+
+namespace GlpiPlugin\Rapport;
+
+use CommonGLPI;
+use Html;
+use Profile;
+use Session;
+
+/**
+ * Onglet « Rapports » dans Administration > Profils :
+ * Lire / Créer / Modifier / Supprimer / Valider.
+ *
+ * Exemple de répartition : ingénieurs = Lire + Créer + Modifier ;
+ * responsables = idem + Valider (ils ne pourront jamais valider leurs propres rapports).
+ */
+class ProfileTab extends CommonGLPI
+{
+    public static string $rightname = 'profile';
+
+    public static function getTypeName($nb = 0)
+    {
+        return Report::getTypeName(2);
+    }
+
+    public function getTabNameForItem(CommonGLPI $item, $withtemplate = 0)
+    {
+        if ($item instanceof Profile && $item->fields['interface'] === 'central') {
+            return self::createTabEntry(Report::getTypeName(2), 0, $item::class, Report::getIcon());
+        }
+        return '';
+    }
+
+    public static function displayTabContentForItem(CommonGLPI $item, $tabnum = 1, $withtemplate = 0)
+    {
+        if (!($item instanceof Profile)) {
+            return false;
+        }
+
+        $canedit = Session::haveRight('profile', UPDATE);
+
+        // Charge les valeurs actuelles (le profil ne connaît pas encore le droit du plugin).
+        $profile = new Profile();
+        $profile->getFromDB($item->getID());
+        $rights  = \ProfileRight::getProfileRights($item->getID(), [Report::$rightname]);
+        $profile->fields[Report::$rightname] = (int) ($rights[Report::$rightname] ?? 0);
+
+        echo '<div class="p-3">';
+        if ($canedit) {
+            echo '<form method="post" action="' . htmlescape(Profile::getFormURL()) . '">';
+        }
+
+        $profile->displayRightsChoiceMatrix(
+            [[
+                'itemtype' => Report::class,
+                'label'    => Report::getTypeName(2),
+                'field'    => Report::$rightname,
+            ]],
+            [
+                'canedit' => $canedit,
+                'title'   => __('Rapports d\'intervention', 'rapport'),
+            ]
+        );
+
+        if ($canedit) {
+            echo '<input type="hidden" name="id" value="' . (int) $item->getID() . '">';
+            echo '<div class="text-center mt-2"><button type="submit" name="update" value="1" class="btn btn-primary">'
+                . htmlescape(_x('button', 'Save')) . '</button></div>';
+            Html::closeForm();
+        }
+        echo '</div>';
+
+        return true;
+    }
+}
