@@ -1,0 +1,54 @@
+# Formules de contrat (plugin GLPI)
+
+Reproduit le modèle « formule » de l'application de ticketing Django :
+le type de contrat est un modèle (SLA + critères + forfait) dont chaque contrat hérite.
+
+**Contenu final d'un contrat = critères de la formule + suppléments − exclusions.**
+
+État : **squelette (0.1.0)**, non testé sur une instance GLPI.
+
+## Ce qui est en place
+
+| Besoin | Où |
+|---|---|
+| Catalogue des critères (code unique, catégorie, ordre, actif) | Configuration > Intitulés > Critères de service / Catégories de critère (`src/Criterion.php`, `src/CriterionCategory.php`) |
+| Formule = type de contrat natif + SLM obligatoire, critères inclus, forfait, actif | Onglet « Formule » du type de contrat (`src/Formula.php`) |
+| Héritage formule → contrat, suppléments, exclusions, badges | Onglet « Contenu de l'offre » du contrat (`src/ContractOffer.php`) |
+| Type de contrat obligatoire (formule active) | Hook `pre_item_add` / `pre_item_update` du contrat |
+| Référence `APT<n>-<JJMM>/COM/<AAAA>`, compteur journalier, figée | `src/Reference.php`, écrite dans le champ natif « Numéro » |
+| Critère de règle « Formule du contrat » | Règles métier des tickets (`hook.php`, `src/Coverage.php`) |
+| Blocage hors couverture (client) / marquage (technicien) | Hook `pre_item_add` du ticket (`src/Coverage.php`) |
+| Ouverture limitée à P3/P4, escalade P2/P1 justifiée (suivi privé) | Hooks du ticket (`src/Coverage.php`) |
+| Alertes de fin de licence à seuils multiples (5, 3, 1 mois par défaut) | Tâche planifiée `licensealert` (`src/LicenseAlert.php`) |
+
+## Paramétrage dans GLPI (natif)
+
+1. **Entités** : Aptitude (racine) > ESN > clients finaux. Les clients en vente directe sont placés sous Aptitude.
+   Un contrat est créé dans l'entité du client final. Le vendeur est l'entité parente.
+2. **Calendriers** (Configuration > Calendriers) : « Heures ouvrées », « 24x7 »…
+3. **SLM par formule** (Assistance > Niveaux de services) : un SLM « GOLD » avec son calendrier,
+   et 8 SLA (TTO et TTR pour P1 à P4).
+4. **Formule** : Configuration > Intitulés > Types de contrat > « GOLD » > onglet *Formule*.
+5. **Règles métier des tickets**, 8 par formule, sur ce modèle :
+   « Formule du contrat = GOLD » ET « Priorité = Très haute » → SLA TTO « GOLD P1 » + SLA TTR « GOLD P1 ».
+   Cocher « à la création » et « à la mise à jour » pour que l'escalade recalcule les échéances.
+6. **Contrat par défaut de l'entité** (onglet Assistance de l'entité) : rattache le contrat aux tickets du client.
+7. **Matrice de priorité** (Configuration > Générale > Assistance) : aucune combinaison
+   urgence × impact accessible au client ne doit dépasser *Moyenne* (P3).
+   Le plugin ramène à P3 une priorité saisie plus haute, mais la matrice est calculée après son contrôle.
+8. **Ingénieurs affectés** : onglet natif « Utilisateurs » du contrat.
+9. **Solutions couvertes** : onglet natif « Éléments » du contrat (licences, ordinateurs, actifs personnalisés).
+
+Correspondance des priorités : P1 = 5 (Très haute) ou 6 (Majeure), P2 = 4 (Haute), P3 = 3 (Moyenne), P4 = 2 (Basse).
+
+## Reste à faire
+
+- [ ] Tester sur une instance (installation, onglets, hooks, critère de règle).
+- [ ] Vérifier que le champ de justification d'escalade (`post_item_form`) est bien envoyé avec le formulaire du ticket.
+- [ ] Envoi réel des alertes de licence : `NotificationTarget` dédié (ESN, client final, managers) et page de réglage des seuils.
+- [ ] Alertes pour le matériel (fin de garantie) et les actifs personnalisés.
+- [ ] Import Excel des solutions (PhpSpreadsheet est fourni par GLPI) : modèle téléchargeable, contrôle de tout le fichier avant enregistrement, rapport des lignes fautives.
+- [ ] Statut « Expiré » automatique à la fin du contrat.
+- [ ] Date de fin libre. Aujourd'hui GLPI utilise début + durée en mois.
+- [ ] Le collecteur de mails crée les tickets hors couverture en les marquant : décider s'il doit les refuser.
+- [ ] Traductions (`locales/`), droits dédiés si `dropdown` / `contract` ne suffisent pas.
