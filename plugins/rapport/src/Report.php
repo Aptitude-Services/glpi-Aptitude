@@ -926,7 +926,7 @@ class Report extends CommonDBTM
     public function showForm($ID, array $options = [])
     {
         if ((int) $ID <= 0 || !$this->getFromDB((int) $ID)) {
-            self::showCreationForm();
+            self::showCreationForm((string) ($options['type'] ?? ''));
             return true;
         }
         $this->check($ID, READ);
@@ -1115,64 +1115,82 @@ class Report extends CommonDBTM
     // Création (menu, onglets)
     // ------------------------------------------------------------------
 
-    /** Page de création : un petit formulaire par type. */
-    public static function showCreationForm(): void
+    /**
+     * Page de création d'un rapport du type choisi dans le menu (Curatif, Préventif
+     * ou Trimestriel). Sans type valide : choix du type, sans formulaire.
+     */
+    public static function showCreationForm(string $type = ''): void
     {
         if (!self::canCreate()) {
             echo '<div class="alert alert-info m-3">' . htmlescape(__('Vous n\'avez pas le droit de créer des rapports.', 'rapport')) . '</div>';
             return;
         }
-        $url = htmlescape(self::getFormURL());
 
-        echo '<div class="container-fluid p-3"><div class="row g-3">';
+        if (!isset(self::getTypes()[$type])) {
+            echo '<div class="container-fluid p-3"><div class="card"><div class="card-header"><h4 class="card-title">'
+                . htmlescape(__('Quel rapport voulez-vous créer ?', 'rapport')) . '</h4></div><div class="card-body d-flex flex-wrap gap-2">';
+            foreach (self::getDocumentTitles() as $key => $title) {
+                echo '<a class="btn btn-outline-primary" href="' . htmlescape(Menu::createURL($key)) . '"><i class="' . htmlescape(Menu::typeIcon($key)) . ' me-1"></i>'
+                    . htmlescape($title) . '</a>';
+            }
+            echo '</div></div></div>';
+            return;
+        }
 
-        // Curatif : tickets pris en compte, en cours, résolus ou clos, sans rapport.
-        echo '<div class="col-lg-4"><div class="card h-100"><div class="card-header"><h4 class="card-title">'
-            . htmlescape(__('Rapport curatif', 'rapport')) . '</h4></div><div class="card-body">';
-        echo '<form method="post" action="' . $url . '"><input type="hidden" name="type" value="' . self::TYPE_CURATIF . '">';
+        $titles = [
+            self::TYPE_CURATIF     => __('Rapport curatif', 'rapport'),
+            self::TYPE_PREVENTIF   => __('Rapport préventif', 'rapport'),
+            self::TYPE_TRIMESTRIEL => __('Rapport trimestriel', 'rapport'),
+        ];
+        echo '<div class="container-fluid p-3"><div class="row"><div class="col-lg-8 col-xl-6"><div class="card">'
+            . '<div class="card-header"><h4 class="card-title"><i class="' . htmlescape(Menu::typeIcon($type)) . ' me-2"></i>'
+            . htmlescape($titles[$type]) . '</h4></div><div class="card-body">';
+        echo '<form method="post" action="' . htmlescape(self::getFormURL()) . '"><input type="hidden" name="type" value="' . htmlescape($type) . '">';
+        match ($type) {
+            self::TYPE_CURATIF     => self::curatifCreationFields(),
+            self::TYPE_PREVENTIF   => self::preventifCreationFields(),
+            self::TYPE_TRIMESTRIEL => self::trimestrielCreationFields(),
+        };
+        Html::closeForm();
+        echo '</div></div></div></div></div>';
+    }
+
+    /** Curatif : tickets pris en compte, en cours, résolus ou clos, sans rapport. */
+    private static function curatifCreationFields(): void
+    {
         $tickets = self::ticketsWithoutReport();
         if ($tickets === []) {
-            echo '<p class="text-muted">' . htmlescape(__('Aucun ticket pris en compte sans rapport curatif.', 'rapport')) . '</p>';
-        } else {
-            echo '<label class="form-label">' . htmlescape(Ticket::getTypeName(1)) . '</label>';
-            Dropdown::showFromArray('tickets_id', $tickets, ['width' => '100%', 'display_emptychoice' => true]);
-            echo '<div class="form-text mb-2">' . htmlescape(__('Le contrat lié au ticket est repris ; à défaut, créez le rapport depuis l\'onglet « Rapport curatif » du ticket.', 'rapport')) . '</div>';
-            echo '<button class="btn btn-primary" name="add" value="1"><i class="ti ti-plus me-1"></i>' . htmlescape(__('Créer', 'rapport')) . '</button>';
+            echo '<p class="text-muted mb-0">' . htmlescape(__('Aucun ticket pris en compte sans rapport curatif.', 'rapport')) . '</p>';
+            return;
         }
-        Html::closeForm();
-        echo '</div></div></div>';
+        echo '<label class="form-label">' . htmlescape(Ticket::getTypeName(1)) . '</label>';
+        Dropdown::showFromArray('tickets_id', $tickets, ['width' => '100%', 'display_emptychoice' => true]);
+        echo '<div class="form-text mb-2">' . htmlescape(__('Le contrat lié au ticket est repris ; à défaut, créez le rapport depuis l\'onglet « Rapport curatif » du ticket.', 'rapport')) . '</div>';
+        echo self::createButton('');
+    }
 
-        $contract_clients = self::contractClientChoices();
-
-        // Préventif : « Contrat — ESN → client final » + début de visite.
-        echo '<div class="col-lg-4"><div class="card h-100"><div class="card-header"><h4 class="card-title">'
-            . htmlescape(__('Rapport préventif', 'rapport')) . '</h4></div><div class="card-body">';
-        echo '<form method="post" action="' . $url . '"><input type="hidden" name="type" value="' . self::TYPE_PREVENTIF . '">';
+    /** Préventif : « Contrat — ESN → client final » + début de visite. */
+    private static function preventifCreationFields(): void
+    {
         echo '<label class="form-label">' . htmlescape(__('Contrat — ESN → client final', 'rapport')) . '</label>';
-        Dropdown::showFromArray('_contract_client', $contract_clients, ['width' => '100%', 'display_emptychoice' => true]);
+        Dropdown::showFromArray('_contract_client', self::contractClientChoices(), ['width' => '100%', 'display_emptychoice' => true]);
         echo '<label class="form-label mt-2">' . htmlescape(__('Début de la visite', 'rapport')) . '</label>';
         Html::showDateTimeField('date_begin', ['value' => $_SESSION['glpi_currenttime'], 'maybeempty' => false]);
-        echo '<button class="btn btn-primary mt-2" name="add" value="1"><i class="ti ti-plus me-1"></i>' . htmlescape(__('Créer', 'rapport')) . '</button>';
-        Html::closeForm();
-        echo '</div></div></div>';
+        echo self::createButton('mt-2');
+    }
 
-        // Trimestriel : contrat + client final + trimestre (précédent par défaut).
-        echo '<div class="col-lg-4"><div class="card h-100"><div class="card-header"><h4 class="card-title">'
-            . htmlescape(__('Rapport trimestriel', 'rapport')) . '</h4></div><div class="card-body">';
-        echo '<form method="post" action="' . $url . '"><input type="hidden" name="type" value="' . self::TYPE_TRIMESTRIEL . '">';
+    /** Trimestriel : contrat + client final + trimestre (précédent par défaut). */
+    private static function trimestrielCreationFields(): void
+    {
         echo '<label class="form-label">' . htmlescape(__('Contrat — ESN → client final', 'rapport')) . '</label>';
-        Dropdown::showFromArray('_contract_client', $contract_clients, ['width' => '100%', 'display_emptychoice' => true]);
+        Dropdown::showFromArray('_contract_client', self::contractClientChoices(), ['width' => '100%', 'display_emptychoice' => true]);
         echo self::quarterSelect();
-        echo '<button class="btn btn-primary mt-2" name="add" value="1"><i class="ti ti-plus me-1"></i>' . htmlescape(__('Créer', 'rapport')) . '</button>';
-        Html::closeForm();
-        echo '</div></div></div>';
+        echo self::createButton('mt-2');
+    }
 
-        echo '</div>';
-        if (Comex::canUse()) {
-            echo '<div class="mt-3"><a class="btn btn-outline-secondary" href="' . htmlescape(Comex::getPageURL()) . '"><i class="ti ti-presentation me-1"></i>'
-                . htmlescape(__('Export COMEX', 'rapport')) . '</a></div>';
-        }
-        echo '</div>';
+    private static function createButton(string $class): string
+    {
+        return '<button class="btn btn-primary ' . $class . '" name="add" value="1"><i class="ti ti-plus me-1"></i>' . htmlescape(__('Créer', 'rapport')) . '</button>';
     }
 
     private static function quarterSelect(): string

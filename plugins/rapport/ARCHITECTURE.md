@@ -64,7 +64,9 @@ Rubrique de premier niveau **Rapports** (`Menu::SECTOR = 'rapports'`), placée a
 - Chaque liste s'ouvre filtrée sur son type. Les critères restent modifiables, mais la visibilité est imposée
   par le moteur de recherche (entités, statut pour les clients), quel que soit le filtre.
 - La création reste contextuelle : curatif depuis l'onglet du ticket, préventif et trimestriel depuis l'onglet
-  du contrat, ou via le bouton « + » (formulaire de création commun).
+  du contrat, ou via le bouton « Ajouter » de l'entrée de menu, qui ouvre `front/report.form.php?type=<type>` avec
+  le seul formulaire de ce type. Sans type, la page propose de choisir le type. Le COMEX n'a pas de lien en dehors
+  de son entrée de menu.
 - Interface simplifiée (clients) : entrée « Rapports », limitée aux rapports envoyés.
 - GLPI met le menu en cache dans la session et ne le recalcule pas au changement d'entité active.
   `plugin_init_rapport()` l'invalide dès que la visibilité du COMEX ne correspond plus à l'entité active.

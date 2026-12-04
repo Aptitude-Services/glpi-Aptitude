@@ -107,15 +107,29 @@ if (isset($_POST['mark_received'])) {
     Html::back();
 }
 
+// Création : `?type=` vient de l'entrée de menu (Rapports > Curatif > Ajouter…) ;
+// seul le formulaire de ce type est affiché.
+$types = Report::getTypes();
+$type  = (string) ($_GET['type'] ?? '');
+if ($type !== '' && !isset($types[$type])) {
+    throw new NotFoundHttpException();
+}
+
 // Entrée de menu active : le type du rapport (rien n'est affiché avant le contrôle de display()).
-$active = ($id > 0 && $report->getFromDB($id)) ? (string) $report->fields['type'] : '';
+$active = ($id > 0 && $report->getFromDB($id)) ? (string) $report->fields['type'] : $type;
+$title  = $id <= 0 && $type !== '' ? sprintf(__('Rapports – %s', 'rapport'), $types[$type]) : Report::getTypeName(2);
+
+$options = ['id' => $id];
+if ($id <= 0 && $type !== '') {
+    $options['type'] = $type;
+}
 
 if (Session::getCurrentInterface() === 'helpdesk') {
-    Html::helpHeader(Report::getTypeName(2));
-    $report->display(['id' => $id]);
+    Html::helpHeader($title);
+    $report->display($options);
     Html::helpFooter();
 } else {
-    Html::header(Report::getTypeName(2), '', Menu::SECTOR, $active);
-    $report->display(['id' => $id]);
+    Html::header($title, '', Menu::SECTOR, $active);
+    $report->display($options);
     Html::footer();
 }

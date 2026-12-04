@@ -52,10 +52,22 @@ class Menu extends CommonGLPI
         return Session::haveRight(Report::$rightname, READ) || Comex::canUse();
     }
 
+    /** Icône d'un type de rapport. */
+    public static function typeIcon(string $type): string
+    {
+        return self::ICONS[$type] ?? Report::getIcon();
+    }
+
     /** Liste des rapports d'un type ($type vide : tous les types). */
     public static function listURL(string $type = '', bool $full = true): string
     {
         return Report::getSearchURL($full) . ($type !== '' ? '?type=' . rawurlencode($type) : '');
+    }
+
+    /** Page de création d'un rapport du type donné ($type vide : choix du type). */
+    public static function createURL(string $type = '', bool $full = true): string
+    {
+        return Report::getFormURL($full) . ($type !== '' ? '?type=' . rawurlencode($type) : '');
     }
 
     /**
@@ -70,11 +82,12 @@ class Menu extends CommonGLPI
                 $entry = [
                     'title' => $label,
                     'page'  => self::listURL($type, false),
-                    'icon'  => self::ICONS[$type] ?? Report::getIcon(),
+                    'icon'  => self::typeIcon($type),
                     'links' => ['search' => self::listURL($type, false)],
                 ];
+                // « Ajouter » ouvre le formulaire de ce type seulement.
                 if (Report::canCreate()) {
-                    $entry['links']['add'] = Report::getFormURL(false);
+                    $entry['links']['add'] = self::createURL($type, false);
                 }
                 $entries[$type] = $entry;
             }
