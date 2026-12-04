@@ -5,23 +5,28 @@
  * Rapport – plugin GLPI
  * -------------------------------------------------------------------------
  *
- * Rapports d'intervention Aptitude Support :
- *  - curatif     : un rapport par incident, créé depuis un ticket ;
- *  - préventif   : un rapport par visite de maintenance, créé depuis un contrat ;
- *  - trimestriel : bilan calculé à partir des curatifs et préventifs VALIDÉS.
+ * Rapports d'intervention :
+ *  - curatif     : 1 rapport = 1 ticket traité ;
+ *  - préventif   : 1 rapport = 1 visite de maintenance (contrat + client final) ;
+ *  - trimestriel : 1 rapport = 1 trimestre, calculé à partir des curatifs et
+ *                  préventifs validés de la période ;
+ *  - COMEX       : synthèse de direction calculée à la demande à partir des
+ *                  trimestriels validés, réservée à l'entité racine.
  *
- * Circuit commun : brouillon → soumis → validé (contenu figé, jamais par le
- * rédacteur) → envoyé au client → réception confirmée par le client.
+ * Circuit commun : Brouillon → Soumis → Validé (figé, empreinte SHA-256)
+ * → Envoyé au client → [Réception confirmée] ; « À corriger » renvoie au rédacteur.
  *
  * @license   GPLv3+ https://www.gnu.org/licenses/gpl-3.0.html
  * -------------------------------------------------------------------------
  */
 
 use Glpi\Http\Firewall;
+use GlpiPlugin\Rapport\EntityConfig;
+use GlpiPlugin\Rapport\Menu;
 use GlpiPlugin\Rapport\ProfileTab;
 use GlpiPlugin\Rapport\Report;
 
-define('PLUGIN_RAPPORT_VERSION', '1.0.0');
+define('PLUGIN_RAPPORT_VERSION', '2.1.0');
 define('PLUGIN_RAPPORT_MIN_GLPI', '11.0.0');
 define('PLUGIN_RAPPORT_MAX_GLPI', '12.0.99');
 
@@ -39,18 +44,30 @@ function plugin_init_rapport(): void
         return;
     }
 
-    // Onglets « Rapport curatif » sur le ticket, « Rapports » sur le contrat,
-    // « Rapports » dans les droits des profils.
-    Plugin::registerClass(Report::class, ['addtabon' => ['Ticket', 'Contract']]);
+    // Onglets : « Rapport curatif » sur le ticket, « Rapports » sur le contrat et
+    // sur l'entité (paramètres), droits sur les profils. Notifications du circuit.
+    Plugin::registerClass(Report::class, [
+        'addtabon'                    => ['Ticket', 'Contract'],
+        'notificationtemplates_types' => true,
+    ]);
+    Plugin::registerClass(EntityConfig::class, ['addtabon' => ['Entity']]);
     Plugin::registerClass(ProfileTab::class, ['addtabon' => ['Profile']]);
 
-    // Menu « Assistance > Rapports ».
+    // Interface standard : rubrique « Rapports » (Curatif, Préventif, Trimestriel, COMEX),
+    // chaque entrée n'étant visible qu'avec ses droits (voir Menu::getMenuContent()).
+    if (Menu::canView()) {
+        $PLUGIN_HOOKS['menu_toadd']['rapport'] = [Menu::SECTOR => [Menu::class]];
+    }
+    Menu::refreshSessionCache();
+
+    // Interface simplifiée (clients) : entrée de menu dédiée, rapports envoyés seulement.
     if (Session::haveRight(Report::$rightname, READ)) {
-        $PLUGIN_HOOKS['menu_toadd']['rapport'] = ['helpdesk' => Report::class];
+        $PLUGIN_HOOKS['helpdesk_menu_entry']['rapport']      = '/front/report.php';
+        $PLUGIN_HOOKS['helpdesk_menu_entry_icon']['rapport'] = Report::getIcon();
     }
 
     // Lien de confirmation de réception envoyé au client : accessible sans session.
-    // Le script vérifie lui-même un jeton aléatoire à usage unique.
+    // Le script vérifie lui-même un jeton aléatoire.
     Firewall::addPluginStrategyForLegacyScripts(
         'rapport',
         '#^/front/ack\.php$#',
@@ -75,7 +92,8 @@ function plugin_version_rapport(): array
                 'max' => PLUGIN_RAPPORT_MAX_GLPI,
             ],
             'php'  => [
-                'min' => '8.2',
+                'min'  => '8.2',
+                'exts' => ['zip' => ['required' => true]],
             ],
         ],
     ];

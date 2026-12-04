@@ -47,11 +47,12 @@ class ProfileTab extends CommonGLPI
 
         $canedit = Session::haveRight('profile', UPDATE);
 
-        // Charge les valeurs actuelles (le profil ne connaît pas encore le droit du plugin).
+        // Charge les valeurs actuelles (le profil ne connaît pas encore les droits du plugin).
         $profile = new Profile();
         $profile->getFromDB($item->getID());
-        $rights  = \ProfileRight::getProfileRights($item->getID(), [Report::$rightname]);
+        $rights  = \ProfileRight::getProfileRights($item->getID(), [Report::$rightname, Comex::$rightname]);
         $profile->fields[Report::$rightname] = (int) ($rights[Report::$rightname] ?? 0);
+        $profile->fields[Comex::$rightname]  = (int) ($rights[Comex::$rightname] ?? 0);
 
         echo '<div class="p-3">';
         if ($canedit) {
@@ -69,6 +70,23 @@ class ProfileTab extends CommonGLPI
                 'title'   => __('Rapports d\'intervention', 'rapport'),
             ]
         );
+
+        // Le droit COMEX n'a d'effet que si ce profil est attribué sur l'entité racine, en récursif.
+        $profile->displayRightsChoiceMatrix(
+            [[
+                'itemtype' => Comex::class,
+                'label'    => Comex::getTypeName(),
+                'field'    => Comex::$rightname,
+                'rights'   => [READ => __('Read')],
+            ]],
+            [
+                'canedit' => $canedit,
+                'title'   => __('Synthèse de direction', 'rapport'),
+            ]
+        );
+        echo '<div class="alert alert-info mt-2 mb-0"><i class="ti ti-info-circle me-1"></i>'
+            . htmlescape(__('Le COMEX n\'est accessible qu\'aux utilisateurs à qui ce profil est attribué sur l\'entité racine, en récursif, et seulement lorsque l\'entité active est la racine. Ailleurs, il est entièrement masqué.', 'rapport'))
+            . '</div>';
 
         if ($canedit) {
             echo '<input type="hidden" name="id" value="' . (int) $item->getID() . '">';

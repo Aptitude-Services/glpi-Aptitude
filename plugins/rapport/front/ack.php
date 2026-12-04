@@ -43,11 +43,11 @@ header('X-Robots-Tag: noindex');
 echo '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">'
     . '<meta name="viewport" content="width=device-width, initial-scale=1">'
     . '<title>' . $e(__('Confirmation de réception', 'rapport')) . '</title>'
-    . '<style>body{font-family:system-ui,sans-serif;background:#f4f6fa;color:#1d273b;margin:0;padding:16px}'
+    . '<style>body{font-family:Montserrat,system-ui,sans-serif;background:#faf7f4;color:#111111;margin:0;padding:16px}'
     . '.card{max-width:32rem;margin:10vh auto;background:#fff;border-radius:8px;padding:24px;box-shadow:0 2px 8px rgba(0,0,0,.08)}'
     . 'input{width:100%;padding:8px;margin:8px 0 16px;box-sizing:border-box;border:1px solid #ccd;border-radius:4px}'
-    . 'button{background:#206bc4;color:#fff;border:0;border-radius:4px;padding:10px 16px;font-size:1rem;cursor:pointer}'
-    . '.ok{color:#2f7d32}</style></head><body><div class="card">';
+    . 'button{background:#a85a25;color:#fff;border:0;border-radius:4px;padding:10px 16px;font-size:1rem;cursor:pointer}'
+    . '.ok{color:#4d704c}</style></head><body><div class="card">';
 
 if ($report === null) {
     echo '<h1>' . $e(__('Lien invalide', 'rapport')) . '</h1>'

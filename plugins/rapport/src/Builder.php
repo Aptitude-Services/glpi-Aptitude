@@ -10,67 +10,50 @@
 
 namespace GlpiPlugin\Rapport;
 
+use Calendar;
 use CommonDBTM;
+use CommonITILObject;
 use Contract;
 use Glpi\RichText\RichText;
-use Html;
+use Location;
+use Session;
+use SLM;
 use Ticket;
+use User;
 
 /**
- * Tout ce qui est calculé plutôt que saisi :
- *  - pré-remplissage d'un curatif depuis son ticket ;
- *  - équipements et contrôles proposés d'office pour un préventif ;
- *  - indicateurs du trimestriel (uniquement à partir des rapports VALIDÉS).
+ * Ce que l'application connaît déjà, repris automatiquement :
+ *  - pré-remplissage d'un curatif (ticket, historique public, équipements) ;
+ *  - pré-remplissage d'un préventif (équipements du contrat, contrôles standard) ;
+ *  - données automatiques figées à la validation (data.snapshot) : contrat, ESN,
+ *    client final, ticket, délais SLA, solutions.
  */
 class Builder
 {
-    /** Longueur maximale d'un événement de la chronologie. */
-    private const CHRONO_MAX = 400;
+    /** Longueur maximale d'une action de la chronologie. */
+    private const CHRONO_MAX = 300;
 
     // ------------------------------------------------------------------
     // Curatif
     // ------------------------------------------------------------------
 
     /**
-     * Champs repris automatiquement du ticket.
+     * Titre et données pré-remplies d'un curatif.
      *
-     * @return array<string, mixed>
+     * @return array{name: string, data: array<string, mixed>}
      */
     public static function prefillCuratif(Ticket $ticket): array
     {
-        $fields = [
-            'entities_id'  => (int) $ticket->fields['entities_id'],
-            'name'         => sprintf(__('Rapport curatif – ticket %1$s', 'rapport'), $ticket->getID()),
-            'description'  => self::toText($ticket->fields['content'] ?? ''),
-            'chronology'   => self::chronology($ticket),
-            'contracts_id' => self::firstContract($ticket->getID()),
+        return [
+            'name' => (string) $ticket->fields['name'],
+            'data' => [
+                'level'          => '',
+                'equipment'      => implode(', ', self::ticketItems($ticket->getID())),
+                'symptoms'       => self::toText($ticket->fields['content'] ?? ''),
+                'incident_start' => (string) $ticket->fields['date'],
+                'timeline'       => self::timeline($ticket),
+            ],
         ];
-        return $fields + self::slaFlags($ticket);
-    }
-
-    /**
-     * Délais tenus (1), dépassés (0) ou sans objet (null : pas de SLA sur le ticket).
-     *
-     * @return array{sla_tto_respected: ?int, sla_ttr_respected: ?int}
-     */
-    public static function slaFlags(Ticket $ticket): array
-    {
-        $now = date('Y-m-d H:i:s');
-        $f   = $ticket->fields;
-
-        $tto = null;
-        if (!empty($f['time_to_own'])) {
-            $taken = $f['takeintoaccountdate'] ?: $now;
-            $tto   = strtotime($taken) <= strtotime($f['time_to_own']) ? 1 : 0;
-        }
-
-        $ttr = null;
-        if (!empty($f['time_to_resolve'])) {
-            $solved = $f['solvedate'] ?: $now;
-            $ttr    = strtotime($solved) <= strtotime($f['time_to_resolve']) ? 1 : 0;
-        }
-
-        return ['sla_tto_respected' => $tto, 'sla_ttr_respected' => $ttr];
     }
 
     /** Premier contrat lié au ticket (0 si aucun). */
@@ -90,11 +73,30 @@ class Builder
         return (int) ($row['contracts_id'] ?? 0);
     }
 
+    /** Éléments (équipements) liés au ticket. @return list<string> */
+    public static function ticketItems(int $tickets_id): array
+    {
+        /** @var \DBmysql $DB */
+        global $DB;
+
+        $names = [];
+        foreach ($DB->request(['FROM' => 'glpi_items_tickets', 'WHERE' => ['tickets_id' => $tickets_id]]) as $row) {
+            $item = getItemForItemtype((string) $row['itemtype']);
+            if ($item instanceof CommonDBTM && $item->getFromDB((int) $row['items_id'])) {
+                $names[] = (string) $item->getName();
+            }
+        }
+        return array_values(array_unique(array_filter($names)));
+    }
+
     /**
-     * Chronologie lisible par le client : ouverture, prise en compte, suivis et
-     * tâches publics, solution, résolution, clôture.
+     * Chronologie lisible par le client, tirée de l'historique public du ticket :
+     * ouverture, prise en compte, changements de statut, suivis et tâches publics,
+     * solutions, résolution, clôture.
+     *
+     * @return list<array{date: string, time: string, action: string}>
      */
-    public static function chronology(Ticket $ticket): string
+    public static function timeline(Ticket $ticket): array
     {
         /** @var \DBmysql $DB */
         global $DB;
@@ -114,8 +116,26 @@ class Builder
             $events[] = [$date, $label . ($text !== '' ? ' : ' . $text : '')];
         };
 
-        $add($f['date'] ?? null, __('Ouverture du ticket', 'rapport'));
+        $add($f['date'] ?? null, __('Ouverture du ticket', 'rapport'), (string) ($f['name'] ?? ''));
         $add($f['takeintoaccountdate'] ?? null, __('Prise en compte', 'rapport'));
+
+        // Changements de statut (historique du ticket, option de recherche 12 = statut).
+        $statuses = Ticket::getAllStatusArray();
+        foreach (
+            $DB->request([
+                'SELECT' => ['date_mod', 'new_value'],
+                'FROM'   => 'glpi_logs',
+                'WHERE'  => ['itemtype' => Ticket::class, 'items_id' => $id, 'id_search_option' => 12],
+            ]) as $row
+        ) {
+            $status = (int) $row['new_value'];
+            if (in_array($status, [CommonITILObject::SOLVED, CommonITILObject::CLOSED], true)) {
+                continue; // repris plus bas avec leur date exacte
+            }
+            if (isset($statuses[$status])) {
+                $add($row['date_mod'], sprintf(__('Statut : %s', 'rapport'), $statuses[$status]));
+            }
+        }
 
         foreach (
             $DB->request([
@@ -126,7 +146,6 @@ class Builder
         ) {
             $add($row['date'], __('Suivi', 'rapport'), self::toText($row['content'] ?? ''));
         }
-
         foreach (
             $DB->request([
                 'SELECT' => ['date', 'begin', 'content'],
@@ -136,26 +155,132 @@ class Builder
         ) {
             $add($row['begin'] ?: $row['date'], __('Intervention', 'rapport'), self::toText($row['content'] ?? ''));
         }
-
-        foreach (
-            $DB->request([
-                'SELECT' => ['date_creation', 'content'],
-                'FROM'   => 'glpi_itilsolutions',
-                'WHERE'  => ['itemtype' => Ticket::class, 'items_id' => $id],
-            ]) as $row
-        ) {
-            $add($row['date_creation'], __('Solution', 'rapport'), self::toText($row['content'] ?? ''));
+        foreach (self::solutions($id) as $solution) {
+            $add($solution['date'], __('Solution', 'rapport'), $solution['content']);
         }
-
         $add($f['solvedate'] ?? null, __('Résolution', 'rapport'));
         $add($f['closedate'] ?? null, __('Clôture', 'rapport'));
 
         usort($events, static fn($a, $b) => strcmp((string) $a[0], (string) $b[0]));
 
-        return implode("\n", array_map(
-            static fn($e) => Html::convDateTime($e[0]) . ' — ' . $e[1],
-            $events
-        ));
+        return array_map(static fn($e) => [
+            'date'   => substr((string) $e[0], 0, 10),
+            'time'   => substr((string) $e[0], 11, 5),
+            'action' => $e[1],
+        ], $events);
+    }
+
+    /** Solutions du ticket. @return list<array{date: string, content: string, status: int}> */
+    public static function solutions(int $tickets_id): array
+    {
+        /** @var \DBmysql $DB */
+        global $DB;
+
+        $solutions = [];
+        foreach (
+            $DB->request([
+                'SELECT' => ['date_creation', 'content', 'status'],
+                'FROM'   => 'glpi_itilsolutions',
+                'WHERE'  => ['itemtype' => Ticket::class, 'items_id' => $tickets_id],
+                'ORDER'  => ['date_creation ASC'],
+            ]) as $row
+        ) {
+            $solutions[] = [
+                'date'    => (string) $row['date_creation'],
+                'content' => self::toText($row['content'] ?? ''),
+                'status'  => (int) $row['status'],
+            ];
+        }
+        return $solutions;
+    }
+
+    /**
+     * Respect des engagements : temps autorisé (de l'ouverture du ticket à l'échéance)
+     * et temps écoulé (jusqu'à la prise en charge / la résolution), comptés en heures
+     * couvertes par le calendrier du SLA (24x7 sans calendrier).
+     *
+     * @return array{tto: ?array<string, mixed>, ttr: ?array<string, mixed>}
+     */
+    public static function slaInfo(Ticket $ticket): array
+    {
+        $f   = $ticket->fields;
+        $now = $_SESSION['glpi_currenttime'] ?? date('Y-m-d H:i:s');
+
+        return [
+            'tto' => self::slaPart($ticket, SLM::TTO, $f['time_to_own'] ?? null, $f['takeintoaccountdate'] ?? null, 0, $now),
+            'ttr' => self::slaPart($ticket, SLM::TTR, $f['time_to_resolve'] ?? null, $f['solvedate'] ?? null, (int) ($f['sla_waiting_duration'] ?? 0), $now),
+        ];
+    }
+
+    /** @return array<string, mixed>|null */
+    private static function slaPart(Ticket $ticket, int $slm_type, ?string $due, ?string $done, int $waiting, string $now): ?array
+    {
+        if (empty($due)) {
+            return null;
+        }
+        $open = (string) $ticket->fields['date'];
+        $end  = $done ?: $now;
+
+        $calendars_id = (int) $ticket->getCalendar($slm_type);
+        $calendar     = new Calendar();
+        $has_calendar = $calendars_id > 0 && $calendar->getFromDB($calendars_id);
+        $active       = static function (string $a, string $b) use ($has_calendar, $calendar): int {
+            if (strtotime($b) <= strtotime($a)) {
+                return 0;
+            }
+            return $has_calendar ? (int) $calendar->getActiveTimeBetween($a, $b) : strtotime($b) - strtotime($a);
+        };
+
+        // L'échéance est déjà repoussée des périodes d'attente : elles sont retirées des deux côtés.
+        $allowed = max(0, $active($open, $due) - $waiting);
+        $elapsed = max(0, $active($open, $end) - $waiting);
+
+        if ($done) {
+            $respected = strtotime($done) <= strtotime($due) ? 1 : 0;
+        } else {
+            $respected = strtotime($now) > strtotime($due) ? 0 : null; // null : en cours, dans les délais
+        }
+
+        return [
+            'due'       => $due,
+            'done'      => (string) ($done ?? ''),
+            'allowed_h' => round($allowed / 3600, 2),
+            'elapsed_h' => round($elapsed / 3600, 2),
+            'respected' => $respected,
+            'calendar'  => $has_calendar ? (string) $calendar->getName() : '24x7',
+        ];
+    }
+
+    /**
+     * Données automatiques d'un curatif (figées à la validation).
+     *
+     * @return array<string, mixed>
+     */
+    public static function curatifSnapshot(int $tickets_id): array
+    {
+        $ticket = new Ticket();
+        if (!$ticket->getFromDB($tickets_id)) {
+            return ['ticket' => ['id' => $tickets_id]];
+        }
+        $f = $ticket->fields;
+        return [
+            'ticket'    => [
+                'id'                  => $tickets_id,
+                'name'                => (string) $f['name'],
+                'date'                => (string) $f['date'],
+                'takeintoaccountdate' => (string) ($f['takeintoaccountdate'] ?? ''),
+                'solvedate'           => (string) ($f['solvedate'] ?? ''),
+                'closedate'           => (string) ($f['closedate'] ?? ''),
+                'status'              => (int) $f['status'],
+                'status_label'        => Ticket::getStatus((int) $f['status']),
+                'priority'            => (int) $f['priority'],
+                'priority_label'      => Ticket::getPriorityName((int) $f['priority']),
+                'type_label'          => Ticket::getTicketTypeName((int) $f['type']),
+            ],
+            'sla'       => self::slaInfo($ticket),
+            'items'     => self::ticketItems($tickets_id),
+            'solutions' => self::solutions($tickets_id),
+        ];
     }
 
     // ------------------------------------------------------------------
@@ -163,46 +288,67 @@ class Builder
     // ------------------------------------------------------------------
 
     /**
-     * Copie dans le rapport les équipements du contrat et les contrôles types actifs.
+     * Données pré-remplies d'un préventif : équipements du contrat, contrôles
+     * standard actifs, technicien = rédacteur, mode « Sur site ».
+     *
+     * @return array<string, mixed>
      */
-    public static function seedPreventif(int $reports_id, int $contracts_id): void
+    public static function prefillPreventif(Contract $contract, int $client, string $start): array
     {
         /** @var \DBmysql $DB */
         global $DB;
 
-        foreach (self::contractEquipments($contracts_id) as $equipment) {
-            $DB->insert('glpi_plugin_rapport_equipments', $equipment + [
-                'plugin_rapport_reports_id' => $reports_id,
-                'result'                    => 0,
-            ]);
+        $year  = substr($start, 0, 4);
+        $count = countElementsInTable(Report::getTable(), [
+            'type'               => Report::TYPE_PREVENTIF,
+            'contracts_id'       => $contract->getID(),
+            'entities_id_client' => $client,
+            ['date_begin' => ['>=', $year . '-01-01 00:00:00']],
+            ['date_begin' => ['<=', $year . '-12-31 23:59:59']],
+        ]);
+
+        $controls = [];
+        foreach (
+            $DB->request([
+                'FROM'  => ControlTemplate::getTable(),
+                'WHERE' => ['is_active' => 1],
+                'ORDER' => ['ranking ASC', 'id ASC'],
+            ]) as $template
+        ) {
+            $controls[] = [
+                'category'  => in_array($template['category'], Schema::CONTROL_CATEGORIES, true) ? $template['category'] : 'availability',
+                'control'   => (string) $template['name'],
+                'equipment' => '',
+                'result'    => '',
+                'comment'   => '',
+            ];
         }
 
-        $templates = $DB->request([
-            'FROM'  => ControlTemplate::getTable(),
-            'WHERE' => ['is_active' => 1],
-            'ORDER' => ['ranking ASC', 'id ASC'],
-        ]);
-        $rank = 0;
-        foreach ($templates as $template) {
-            $DB->insert('glpi_plugin_rapport_controls', [
-                'plugin_rapport_reports_id'          => $reports_id,
-                'plugin_rapport_controltemplates_id' => (int) $template['id'],
-                'name'                               => $template['name'],
-                'result'                             => 0,
-                'ranking'                            => ++$rank,
-            ]);
-        }
+        return [
+            'visit_number' => $count + 1,
+            'planned_on'   => substr($start, 0, 10),
+            'start'        => $start,
+            'mode'         => 'onsite',
+            'technicians'  => User::getFriendlyNameById((int) Session::getLoginUserID()),
+            'equipments'   => self::contractEquipments($contract->getID(), $client),
+            'controls'     => $controls,
+        ];
     }
 
     /**
-     * Équipements rattachés au contrat (onglet « Éléments » du contrat).
+     * Équipements (« solutions ») actifs du contrat, avec leur site.
+     * Pour un client final, seuls ses équipements (et ceux de ses entités parentes) sont repris.
      *
-     * @return list<array{itemtype: string, items_id: int, name: string, serial: string}>
+     * @return list<array{name: string, serial: string, location: string}>
      */
-    public static function contractEquipments(int $contracts_id): array
+    public static function contractEquipments(int $contracts_id, int $client = 0): array
     {
         /** @var \DBmysql $DB */
         global $DB;
+
+        $allowed = $client > 0
+            ? array_merge([$client], array_map('intval', array_values(getAncestorsOf('glpi_entities', $client))))
+            : null;
 
         $equipments = [];
         foreach (
@@ -212,233 +358,115 @@ class Builder
                 'ORDER' => ['itemtype ASC', 'items_id ASC'],
             ]) as $row
         ) {
-            $item = getItemForItemtype($row['itemtype']);
+            $item = getItemForItemtype((string) $row['itemtype']);
             if (!($item instanceof CommonDBTM) || !$item->getFromDB((int) $row['items_id'])) {
                 continue;
             }
+            if (!empty($item->fields['is_deleted']) || !empty($item->fields['is_template'])) {
+                continue;
+            }
+            if ($allowed !== null && isset($item->fields['entities_id']) && !in_array((int) $item->fields['entities_id'], $allowed, true)) {
+                continue;
+            }
+            $location     = (int) ($item->fields['locations_id'] ?? 0);
             $equipments[] = [
-                'itemtype' => $row['itemtype'],
-                'items_id' => (int) $row['items_id'],
-                'name'     => sprintf('%s – %s', $item::getTypeName(1), $item->getName()),
+                'name'     => (string) $item->getName(),
                 'serial'   => (string) ($item->fields['serial'] ?? ''),
+                'location' => $location > 0 ? (string) \Dropdown::getDropdownName(Location::getTable(), $location, false, false, false) : '',
             ];
         }
         return $equipments;
     }
 
     // ------------------------------------------------------------------
-    // Trimestriel
+    // Données communes
     // ------------------------------------------------------------------
 
     /**
-     * Indicateurs d'une période pour un contrat.
-     *
-     * Règle métier : seuls les tickets ayant un rapport curatif VALIDÉ (ou envoyé /
-     * reçu) sont comptés. Les tickets du contrat sans rapport validé sont listés à
-     * part (« missing ») pour alerter le rédacteur, mais n'entrent dans aucun calcul.
+     * Contrat, ESN, client final, marque : partie commune du figé.
      *
      * @return array<string, mixed>
      */
-    public static function periodStats(int $contracts_id, string $begin, string $end): array
+    public static function commonSnapshot(Report $report): array
     {
-        /** @var \DBmysql $DB */
-        global $DB;
-
-        $validated = [Report::STATUS_VALIDATED, Report::STATUS_SENT, Report::STATUS_RECEIVED];
-
-        // --- Curatifs ---------------------------------------------------
-        $incidents   = [];
-        $by_priority = [];
-        $causes      = [];
-        $fixes       = [];
-        $tto         = ['ok' => 0, 'total' => 0];
-        $ttr         = ['ok' => 0, 'total' => 0];
-        $downtime    = 0;
-        $reported    = [];
-
-        $rows = $DB->request([
-            'SELECT'     => [
-                'r.id', 'r.tickets_id', 'r.plugin_rapport_causecategories_id', 'r.interruption_minutes',
-                'r.fix_status', 'r.sla_tto_respected', 'r.sla_ttr_respected', 'r.follow_up_actions',
-                't.name AS ticket_name', 't.date AS ticket_date', 't.priority',
-            ],
-            'FROM'       => Report::getTable() . ' AS r',
-            'INNER JOIN' => [
-                'glpi_tickets AS t' => ['ON' => ['r' => 'tickets_id', 't' => 'id']],
-            ],
-            'WHERE'      => [
-                'r.type'         => Report::TYPE_CURATIF,
-                'r.contracts_id' => $contracts_id,
-                'r.status'       => $validated,
-                't.is_deleted'   => 0,
-                ['t.date' => ['>=', $begin]],
-                ['t.date' => ['<=', $end]],
-            ],
-            'ORDER'      => ['t.date ASC'],
-        ]);
-
-        $actions = [];
-        foreach ($rows as $row) {
-            $reported[] = (int) $row['tickets_id'];
-            $priority   = Ticket::getPriorityName((int) $row['priority']);
-            $cause      = (int) $row['plugin_rapport_causecategories_id'] > 0
-                ? \Dropdown::getDropdownName(CauseCategory::getTable(), (int) $row['plugin_rapport_causecategories_id'], false, true, false)
-                : __('Non renseignée', 'rapport');
-            $fix        = Report::getFixStatuses()[(int) $row['fix_status']] ?? __('Non renseigné', 'rapport');
-
-            $by_priority[$priority] = ($by_priority[$priority] ?? 0) + 1;
-            $causes[$cause]         = ($causes[$cause] ?? 0) + 1;
-            $fixes[$fix]            = ($fixes[$fix] ?? 0) + 1;
-            $downtime              += (int) $row['interruption_minutes'];
-
-            if ($row['sla_tto_respected'] !== null) {
-                $tto['total']++;
-                $tto['ok'] += (int) $row['sla_tto_respected'];
-            }
-            if ($row['sla_ttr_respected'] !== null) {
-                $ttr['total']++;
-                $ttr['ok'] += (int) $row['sla_ttr_respected'];
-            }
-
-            $incidents[] = [
-                'ticket'       => (int) $row['tickets_id'],
-                'title'        => (string) $row['ticket_name'],
-                'date'         => (string) $row['ticket_date'],
-                'priority'     => $priority,
-                'cause'        => $cause,
-                'interruption' => (int) $row['interruption_minutes'],
-                'fix'          => $fix,
-                'tto'          => $row['sla_tto_respected'] === null ? null : (int) $row['sla_tto_respected'],
-                'ttr'          => $row['sla_ttr_respected'] === null ? null : (int) $row['sla_ttr_respected'],
-            ];
-
-            // Plan d'action : correction définitive pas encore réalisée.
-            if (in_array((int) $row['fix_status'], [Report::FIX_WORKAROUND, Report::FIX_PENDING], true)) {
-                $follow    = trim((string) $row['follow_up_actions']);
-                $actions[] = [
-                    'priority_id' => Report::PRIORITY_HIGH,
-                    'priority'    => Report::getPriorities()[Report::PRIORITY_HIGH],
-                    'content'     => $follow !== '' ? $follow : __('Correction définitive à réaliser', 'rapport'),
-                    'date'        => (string) $row['ticket_date'],
-                    'source'      => sprintf(__('Incident – ticket %s', 'rapport'), $row['tickets_id']),
-                ];
-            }
-        }
-
-        // Tickets du contrat sur la période SANS rapport curatif validé.
-        $missing = [];
-        $where   = [
-            'tc.contracts_id' => $contracts_id,
-            't.is_deleted'    => 0,
-            ['t.date' => ['>=', $begin]],
-            ['t.date' => ['<=', $end]],
-        ];
-        if ($reported !== []) {
-            $where[] = ['NOT' => ['t.id' => $reported]];
-        }
-        foreach (
-            $DB->request([
-                'SELECT'     => ['t.id', 't.name', 't.date'],
-                'FROM'       => 'glpi_tickets_contracts AS tc',
-                'INNER JOIN' => ['glpi_tickets AS t' => ['ON' => ['tc' => 'tickets_id', 't' => 'id']]],
-                'WHERE'      => $where,
-                'ORDER'      => ['t.date ASC'],
-            ]) as $row
-        ) {
-            $missing[] = ['ticket' => (int) $row['id'], 'title' => (string) $row['name'], 'date' => (string) $row['date']];
-        }
-
-        // Disponibilité : 1 − (cumul des interruptions / durée de la période).
-        $period_minutes = max(0, (int) floor((strtotime($end) - strtotime($begin)) / 60));
-        $availability   = $period_minutes > 0
-            ? max(0.0, round(100 * (1 - $downtime / $period_minutes), 3))
-            : null;
-
-        // --- Préventifs -------------------------------------------------
-        $visits          = [];
-        $control_results = [];
-        $issues          = [];
-        $park            = [];
-
-        $rows = $DB->request([
-            'SELECT' => ['id', 'date_begin'],
-            'FROM'   => Report::getTable(),
-            'WHERE'  => [
-                'type'         => Report::TYPE_PREVENTIF,
-                'contracts_id' => $contracts_id,
-                'status'       => $validated,
-                ['date_begin' => ['>=', $begin]],
-                ['date_begin' => ['<=', $end]],
-            ],
-            'ORDER'  => ['date_begin ASC'],
-        ]);
-        $results = Report::getResults();
-        foreach ($rows as $visit) {
-            $vid      = (int) $visit['id'];
-            $visits[] = ['id' => $vid, 'date' => (string) $visit['date_begin']];
-
-            foreach ($DB->request(['FROM' => 'glpi_plugin_rapport_controls', 'WHERE' => ['plugin_rapport_reports_id' => $vid]]) as $c) {
-                $label = $results[(int) $c['result']] ?? __('Non renseigné', 'rapport');
-                $control_results[$label] = ($control_results[$label] ?? 0) + 1;
-                if (in_array((int) $c['result'], [Report::RESULT_WATCH, Report::RESULT_KO], true)) {
-                    $issues[] = [
-                        'date'    => (string) $visit['date_begin'],
-                        'control' => (string) $c['name'],
-                        'result'  => $label,
-                        'comment' => (string) $c['comment'],
-                    ];
-                }
-            }
-
-            // État du parc : la visite la plus récente l'emporte pour chaque équipement.
-            foreach ($DB->request(['FROM' => 'glpi_plugin_rapport_equipments', 'WHERE' => ['plugin_rapport_reports_id' => $vid]]) as $e) {
-                $park[$e['itemtype'] . '#' . $e['items_id']] = [
-                    'name'    => (string) $e['name'],
-                    'serial'  => (string) $e['serial'],
-                    'result'  => $results[(int) $e['result']] ?? __('Non renseigné', 'rapport'),
-                    'comment' => (string) $e['comment'],
-                ];
-            }
-
-            foreach ($DB->request(['FROM' => 'glpi_plugin_rapport_recommendations', 'WHERE' => ['plugin_rapport_reports_id' => $vid]]) as $r) {
-                $actions[] = [
-                    'priority_id' => (int) $r['priority'],
-                    'priority'    => Report::getPriorities()[(int) $r['priority']] ?? '',
-                    'content'     => (string) $r['content'],
-                    'date'        => (string) $visit['date_begin'],
-                    'source'      => __('Visite préventive', 'rapport'),
-                ];
-            }
-        }
-
-        usort($actions, static fn($a, $b) => [$a['priority_id'], $a['date']] <=> [$b['priority_id'], $b['date']]);
-
-        $park_summary = [];
-        foreach ($park as $equipment) {
-            $park_summary[$equipment['result']] = ($park_summary[$equipment['result']] ?? 0) + 1;
-        }
-
-        arsort($causes);
+        $f        = $report->fields;
+        $contract = new Contract();
+        $has      = (int) $f['contracts_id'] > 0 && $contract->getFromDB((int) $f['contracts_id']);
+        $esn      = (int) $f['entities_id_esn'];
+        $client   = (int) $f['entities_id_client'];
 
         return [
-            'period'          => ['begin' => $begin, 'end' => $end, 'minutes' => $period_minutes],
-            'incidents_count' => count($incidents),
-            'incidents'       => $incidents,
-            'missing'         => $missing,
-            'by_priority'     => $by_priority,
-            'tto'             => $tto,
-            'ttr'             => $ttr,
-            'downtime'        => $downtime,
-            'availability'    => $availability,
-            'causes'          => $causes,
-            'fixes'           => $fixes,
-            'visits'          => $visits,
-            'controls'        => $control_results,
-            'issues'          => $issues,
-            'park'            => array_values($park),
-            'park_summary'    => $park_summary,
-            'actions'         => $actions,
+            'contract'    => [
+                'id'         => (int) $f['contracts_id'],
+                'name'       => $has ? (string) $contract->fields['name'] : '',
+                'num'        => $has ? (string) ($contract->fields['num'] ?? '') : '',
+                'begin_date' => $has ? (string) ($contract->fields['begin_date'] ?? '') : '',
+                'duration'   => $has ? (int) ($contract->fields['duration'] ?? 0) : 0,
+            ],
+            'esn'         => $esn > 0 ? EntityConfig::entityName($esn) : '',
+            'client'      => $client > 0 ? EntityConfig::entityName($client) : '',
+            'direct_sale' => $esn < 0,
+            'brand'       => EntityConfig::branding($esn),
+            'author'      => (int) $f['users_id'] > 0 ? User::getFriendlyNameById((int) $f['users_id']) : '',
         ];
+    }
+
+    // ------------------------------------------------------------------
+    // Durées et périodes
+    // ------------------------------------------------------------------
+
+    /**
+     * Durée saisie librement → minutes. « 2 h 50 », « 2h50 », « 45 min », « 1 j 3 h »,
+     * « 1:30 » ; un nombre seul est compris en minutes.
+     */
+    public static function parseDuration(mixed $text): int
+    {
+        $text = mb_strtolower(trim((string) $text));
+        if ($text === '') {
+            return 0;
+        }
+        if (preg_match('/^(\d+):(\d{1,2})$/', $text, $m)) {
+            return (int) $m[1] * 60 + (int) $m[2];
+        }
+        preg_match_all('/(\d+(?:[.,]\d+)?)\s*(jours?|j|d|heures?|hrs?|h|minutes?|mins?|mn|m)?/u', $text, $matches, PREG_SET_ORDER);
+        $minutes   = 0.0;
+        $last_unit = '';
+        foreach ($matches as $match) {
+            $value = (float) str_replace(',', '.', $match[1]);
+            $unit  = (string) ($match[2] ?? '');
+            if ($unit === '') {
+                // « 2 h 50 » : un nombre sans unité après des heures = des minutes ; après des jours = des heures.
+                $unit = $last_unit === 'j' ? 'h' : 'm';
+            }
+            $unit = ($unit[0] === 'j' || $unit === 'd') ? 'j' : ($unit[0] === 'h' ? 'h' : 'm');
+            $minutes += match ($unit) {
+                'j'     => $value * 1440,
+                'h'     => $value * 60,
+                default => $value,
+            };
+            $last_unit = $unit;
+        }
+        return (int) round($minutes);
+    }
+
+    /** Minutes → « 2 h 50 ». */
+    public static function formatMinutes(int $minutes): string
+    {
+        if ($minutes <= 0) {
+            return '0 min';
+        }
+        $hours = intdiv($minutes, 60);
+        $rest  = $minutes % 60;
+        if ($hours === 0) {
+            return $rest . ' min';
+        }
+        return $rest > 0 ? sprintf('%d h %02d', $hours, $rest) : $hours . ' h';
+    }
+
+    /** Heures décimales → « 3 h 20 ». */
+    public static function formatHours(?float $hours): string
+    {
+        return $hours === null ? '—' : self::formatMinutes((int) round($hours * 60));
     }
 
     /**
@@ -451,8 +479,28 @@ class Builder
         $quarter     = max(1, min(4, $quarter));
         $first_month = ($quarter - 1) * 3 + 1;
         $begin       = sprintf('%04d-%02d-01 00:00:00', $year, $first_month);
-        $end         = date('Y-m-t 23:59:59', strtotime(sprintf('%04d-%02d-01', $year, $first_month + 2)));
+        $end         = date('Y-m-t 23:59:59', (int) strtotime(sprintf('%04d-%02d-01', $year, $first_month + 2)));
         return [$begin, $end];
+    }
+
+    /**
+     * Trimestre en cours et les 6 précédents.
+     *
+     * @return list<array{year: int, quarter: int, label: string}>
+     */
+    public static function selectableQuarters(): array
+    {
+        $year    = (int) date('Y');
+        $quarter = (int) ceil((int) date('n') / 3);
+        $list    = [];
+        for ($i = 0; $i < 7; $i++) {
+            $list[] = ['year' => $year, 'quarter' => $quarter, 'label' => sprintf('T%d %d', $quarter, $year)];
+            if (--$quarter === 0) {
+                $quarter = 4;
+                $year--;
+            }
+        }
+        return $list;
     }
 
     // ------------------------------------------------------------------

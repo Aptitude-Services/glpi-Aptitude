@@ -14,6 +14,7 @@
  */
 
 use Glpi\Exception\Http\NotFoundHttpException;
+use GlpiPlugin\Rapport\Menu;
 use GlpiPlugin\Rapport\Report;
 
 if (!Plugin::isPluginActive('rapport')) {
@@ -106,6 +107,15 @@ if (isset($_POST['mark_received'])) {
     Html::back();
 }
 
-Html::header(Report::getTypeName(2), '', 'helpdesk', Report::class);
-$report->display(['id' => $id]);
-Html::footer();
+// Entrée de menu active : le type du rapport (rien n'est affiché avant le contrôle de display()).
+$active = ($id > 0 && $report->getFromDB($id)) ? (string) $report->fields['type'] : '';
+
+if (Session::getCurrentInterface() === 'helpdesk') {
+    Html::helpHeader(Report::getTypeName(2));
+    $report->display(['id' => $id]);
+    Html::helpFooter();
+} else {
+    Html::header(Report::getTypeName(2), '', Menu::SECTOR, $active);
+    $report->display(['id' => $id]);
+    Html::footer();
+}
