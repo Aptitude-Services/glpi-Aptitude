@@ -42,9 +42,9 @@ tableau distingue ce qui existe, ce qui est livré dans le lot 1 et ce qui reste
 | `src/Export/Brand.php` | Charte unique pour l'écran, le PDF et le PPTX | lot 4 |
 | `front/report.php` | Listes Curatif / Préventif / Trimestriel (`?type=`) | **lot 1** |
 | `front/comex.php` | Page COMEX (404 hors entité racine) | **lot 1** |
-| `front/report.form.php` | Formulaire et actions du circuit | existant, à réaligner (lot 2) |
-| `front/report.print.php` | Version imprimable | lot 2 (référencé mais absent) |
-| `front/report.pdf.php` | Téléchargement du PDF | existant, moteur PDF au lot 4 |
+| `front/report.form.php` | Création par type (`?type=`), formulaire et actions du circuit | **lot 2** |
+| `front/report.print.php` | Version imprimable (`Renderer::document()`), PDF par le navigateur | **lot 2** |
+| `front/report.pdf.php` | Téléchargement du PDF serveur | existant, hors service jusqu'au lot 4 |
 | `front/comex.pptx.php` | Téléchargement de la présentation COMEX d'un trimestriel (404 hors COMEX) | **lot 5** |
 | `front/comex.export.php` | Export PDF consolidé du COMEX | lot 5 |
 | `front/ack.php` | Confirmation de réception par jeton (public) | existant |
@@ -193,14 +193,17 @@ d'action, à partir de `Quarterly::compute()` appliqué à chaque contrat puis c
 | Lot | Contenu |
 |---|---|
 | **1 – fait** | Menu « Rapports » et 4 entrées, droit COMEX, `Comex::canUse()`, listes par type, page COMEX (sources de la période), invalidation du menu, document d'architecture |
-| 2 | Finir la v2 : `report.print.php`, réaligner `report.form.php` sur `Report` v2 (voir ci-dessous) |
+| **2 – fait** | `report.print.php`, `report.form.php` réaligné sur `Report` v2, création par type |
 | 3 | Curatif : sections dans l'ordre du modèle (SLA en 2), champs manquants de la section 1, horodatages de solution, pré-remplissage du temps passé |
 | 4 | `Brand` + `PdfDocument` : PDF serveur pour les 3 types, pièce jointe à l'envoi |
 | 5 | COMEX : consolidation, KPI, graphiques, exports PDF et PPTX, archivage |
 | 6 | Tests fonctionnels (sur le modèle de `formule`), traductions |
 
-Écarts de la v2 en cours relevés pendant l'analyse, à traiter au lot 2 :
-- `front/report.form.php` appelle `saveDetails()`, `markReceived()` et `send(string)`, absents de `Report` v2
-  (`send()` attend un tableau d'adresses) ;
-- `front/report.pdf.php` appelle `generatePdf()` et `getPdfFilename()`, supprimés en v2 ;
-- `front/report.print.php` est référencé (bouton Imprimer, notifications) mais n'existe pas.
+Écarts de la v2 corrigés au lot 2 :
+- `front/report.form.php` : l'enregistrement passe par `Report::prepareInputForUpdate()` (plus de `saveDetails()`),
+  l'envoi transmet la liste des adresses saisies (`emails`) à `send()`, et le bouton « Je confirme avoir reçu ce
+  rapport » appelle `confirmReception()` (l'ancien `markReceived()` n'existait plus) ;
+- `front/report.print.php` existe : bouton « Imprimer / PDF » du formulaire et lien des notifications.
+
+Reste : `front/report.pdf.php` appelle `generatePdf()` et `getPdfFilename()`, supprimés en v2. Aucun lien n'y mène ;
+il sera refait avec `PdfDocument` (lot 4).

@@ -35,12 +35,10 @@ if (isset($_POST['add'])) {
 
 $id = (int) ($_POST['id'] ?? $_GET['id'] ?? 0);
 
+// Titre et saisies (`_data`) sont enregistrés par Report::prepareInputForUpdate().
 if (isset($_POST['update'])) {
     $report->check($id, UPDATE);
     $report->update($_POST);
-    if ($report->getFromDB($id)) {
-        $report->saveDetails($_POST);
-    }
     Html::back();
 }
 
@@ -80,29 +78,25 @@ if (isset($_POST['reject_report'])) {
     Html::back();
 }
 
+// Adresses supplémentaires : séparées par des virgules, points-virgules ou espaces
+// (les contacts clients de l'entité sont ajoutés par la notification).
 if (isset($_POST['send_report'])) {
     $report->check($id, READ);
-    if ($report->send(trim((string) ($_POST['email'] ?? '')))) {
+    $emails = preg_split('/[\s,;]+/', (string) ($_POST['emails'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+    if ($report->send($emails)) {
         Session::addMessageAfterRedirect(__('Rapport envoyé au client.', 'rapport'));
+    } else {
+        Session::addMessageAfterRedirect(__('Le rapport n\'a pas pu être envoyé.', 'rapport'), false, ERROR);
     }
     Html::back();
 }
 
-if (isset($_POST['mark_received'])) {
+if (isset($_POST['confirm_reception'])) {
     $report->check($id, READ);
-    if (
-        $report->checkEntity()
-        && trim((string) ($_POST['received_by'] ?? '')) !== ''
-        && (Session::haveRight(Report::$rightname, UPDATE) || Session::haveRight(Report::$rightname, Report::VALIDATE))
-    ) {
-        $by = sprintf(
-            __('%1$s (saisi par %2$s)', 'rapport'),
-            trim((string) ($_POST['received_by'] ?? '')),
-            User::getFriendlyNameById((int) Session::getLoginUserID())
-        );
-        if ($report->markReceived($by)) {
-            Session::addMessageAfterRedirect(__('Réception confirmée.', 'rapport'));
-        }
+    if ($report->confirmReception()) {
+        Session::addMessageAfterRedirect(__('Réception confirmée.', 'rapport'));
+    } else {
+        Session::addMessageAfterRedirect(__('La réception n\'a pas pu être confirmée.', 'rapport'), false, ERROR);
     }
     Html::back();
 }

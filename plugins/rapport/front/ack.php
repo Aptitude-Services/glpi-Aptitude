@@ -52,7 +52,7 @@ echo '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">'
 if ($report === null) {
     echo '<h1>' . $e(__('Lien invalide', 'rapport')) . '</h1>'
         . '<p>' . $e(__('Ce lien de confirmation est invalide ou a expiré.', 'rapport')) . '</p>';
-} elseif ((int) $report->fields['status'] === Report::STATUS_RECEIVED) {
+} elseif ($report->isReceived()) {
     echo '<h1 class="ok">' . $e(__('Réception confirmée', 'rapport')) . '</h1>'
         . '<p>' . $e(sprintf(__('Merci. La réception du rapport « %s » est enregistrée.', 'rapport'), (string) $report->fields['name'])) . '</p>';
 } elseif ((int) $report->fields['status'] === Report::STATUS_SENT) {

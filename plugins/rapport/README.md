@@ -105,7 +105,8 @@ rapport/
 └── front/
     ├── report.php         Listes Curatif / Préventif / Trimestriel
     ├── report.form.php    Formulaire et actions du circuit
-    ├── report.pdf.php     PDF d'un rapport validé
+    ├── report.print.php   Version imprimable (PDF par le navigateur)
+    ├── report.pdf.php     PDF serveur d'un rapport validé (lot 4, hors service)
     ├── comex.php          Synthèse COMEX (404 hors entité racine)
     ├── comex.pptx.php     Présentation PowerPoint d'un trimestriel (COMEX)
     └── ack.php            Confirmation de réception (public, par jeton)
