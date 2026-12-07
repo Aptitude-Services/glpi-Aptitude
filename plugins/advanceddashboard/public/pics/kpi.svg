@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 86" width="100" height="86">
+  <rect x="2" y="2" width="96" height="82" rx="6" fill="#ffffff" stroke="#cfd6e0" stroke-width="2"/>
+  <rect x="2" y="2" width="6" height="82" rx="3" fill="#2fb344"/>
+  <rect x="16" y="12" width="44" height="6" rx="3" fill="#9ba7b7"/>
+  <text x="16" y="46" font-family="Arial, sans-serif" font-size="24" font-weight="700" fill="#1f2937">94%</text>
+  <rect x="66" y="30" width="26" height="12" rx="6" fill="#e6f6ea"/>
+  <path d="M71 39 l4 -6 l4 6 z" fill="#2fb344"/>
+  <polyline points="16,74 26,70 36,72 46,64 56,66 66,58 76,60 88,52" fill="none" stroke="#1d5bbf" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>
