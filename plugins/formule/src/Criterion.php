@@ -12,6 +12,7 @@ namespace GlpiPlugin\Formule;
 
 use CommonDropdown;
 use Session;
+use Toolbox;
 
 /**
  * Critère de service du catalogue (ex. support_n3).
@@ -138,52 +139,172 @@ class Criterion extends CommonDropdown
     }
 
     /**
-     * Critères actifs, groupés par catégorie, dans l'ordre d'affichage.
+     * Catalogue affiché dans les onglets « Formule » et « Contenu de l'offre » :
+     * toutes les catégories (même vides, pour pouvoir y ajouter un critère) et leurs
+     * critères actifs. Les critères sans catégorie valide sont regroupés à la fin.
      *
-     * @return array<string, array<int, array{id:int, code:string, name:string, comment:string}>>
-     *         nom de catégorie => critères
+     * @return list<array{id:int, name:string, criteria:list<array{id:int, code:string, name:string, comment:string}>}>
      */
-    public static function getActiveByCategory(): array
+    public static function getBoardCatalog(): array
     {
         /** @var \DBmysql $DB */
         global $DB;
 
-        $iterator = $DB->request([
-            'SELECT'    => [
-                self::getTable() . '.id',
-                self::getTable() . '.code',
-                self::getTable() . '.name',
-                self::getTable() . '.comment',
-                CriterionCategory::getTable() . '.name AS category',
-            ],
-            'FROM'      => self::getTable(),
-            'LEFT JOIN' => [
-                CriterionCategory::getTable() => [
-                    'ON' => [
-                        CriterionCategory::getTable() => 'id',
-                        self::getTable()              => 'plugin_formule_criterioncategories_id',
-                    ],
-                ],
-            ],
-            'WHERE'     => [self::getTable() . '.is_active' => 1],
-            'ORDER'     => [
-                CriterionCategory::getTable() . '.ranking',
-                CriterionCategory::getTable() . '.name',
-                self::getTable() . '.ranking',
-                self::getTable() . '.name',
-            ],
-        ]);
+        $categories = [];
+        foreach (
+            $DB->request([
+                'FROM'  => CriterionCategory::getTable(),
+                'ORDER' => ['ranking', 'name'],
+            ]) as $row
+        ) {
+            $categories[(int) $row['id']] = [
+                'id'       => (int) $row['id'],
+                'name'     => (string) $row['name'],
+                'criteria' => [],
+            ];
+        }
 
-        $groups = [];
-        foreach ($iterator as $row) {
-            $category = (string) ($row['category'] ?? '') ?: __('Sans catégorie', 'formule');
-            $groups[$category][] = [
+        $orphans = [];
+        foreach (
+            $DB->request([
+                'FROM'  => self::getTable(),
+                'WHERE' => ['is_active' => 1],
+                'ORDER' => ['ranking', 'name'],
+            ]) as $row
+        ) {
+            $criterion = [
                 'id'      => (int) $row['id'],
                 'code'    => (string) $row['code'],
                 'name'    => (string) $row['name'],
                 'comment' => (string) ($row['comment'] ?? ''),
             ];
+            $categories_id = (int) $row['plugin_formule_criterioncategories_id'];
+            if (isset($categories[$categories_id])) {
+                $categories[$categories_id]['criteria'][] = $criterion;
+            } else {
+                $orphans[] = $criterion;
+            }
         }
-        return $groups;
+
+        $catalog = array_values($categories);
+        if ($orphans !== []) {
+            $catalog[] = ['id' => 0, 'name' => __('Sans catégorie', 'formule'), 'criteria' => $orphans];
+        }
+        return $catalog;
+    }
+
+    /**
+     * @return int[] identifiants des critères actifs (ceux qu'affichent les onglets)
+     */
+    public static function getActiveIds(): array
+    {
+        /** @var \DBmysql $DB */
+        global $DB;
+
+        $ids = [];
+        foreach ($DB->request(['SELECT' => 'id', 'FROM' => self::getTable(), 'WHERE' => ['is_active' => 1]]) as $row) {
+            $ids[] = (int) $row['id'];
+        }
+        return $ids;
+    }
+
+    /**
+     * Crée les critères saisis avec « Ajouter un critère » (onglets Formule et Contenu de l'offre).
+     *
+     * Un nom déjà présent dans le catalogue (casse et accents ignorés par MySQL) n'est pas
+     * recréé : le critère existant est réutilisé, et réactivé s'il était inactif.
+     * Le code unique est déduit du nom (ex. « Sauvegarde externalisée » → sauvegarde_externalisee).
+     *
+     * @param array<mixed> $rows new_criteria[n] = ['category' => id, 'name' => …, 'comment' => …]
+     *
+     * @return int[]|null identifiants créés ou réutilisés ; null si l'utilisateur ne peut pas créer de critère
+     */
+    public static function createFromPost(array $rows): ?array
+    {
+        /** @var \DBmysql $DB */
+        global $DB;
+
+        $rows = array_values(array_filter(
+            $rows,
+            static fn($row): bool => is_array($row) && trim((string) ($row['name'] ?? '')) !== ''
+        ));
+        if ($rows === []) {
+            return [];
+        }
+        if (!self::canCreate()) {
+            Session::addMessageAfterRedirect(__('Vous n\'avez pas le droit d\'ajouter un critère au catalogue.', 'formule'), false, ERROR);
+            return null;
+        }
+
+        $ids = [];
+        foreach ($rows as $row) {
+            $name    = mb_substr(trim((string) $row['name']), 0, 255);
+            $comment = trim((string) ($row['comment'] ?? ''));
+
+            $categories_id = (int) ($row['category'] ?? 0);
+            if ($categories_id > 0 && countElementsInTable(CriterionCategory::getTable(), ['id' => $categories_id]) === 0) {
+                $categories_id = 0;
+            }
+
+            $existing = null;
+            foreach ($DB->request(['FROM' => self::getTable(), 'WHERE' => ['name' => $name], 'LIMIT' => 1]) as $found) {
+                $existing = $found;
+            }
+            if ($existing !== null) {
+                if (!$existing['is_active']) {
+                    (new self())->update(['id' => (int) $existing['id'], 'is_active' => 1]);
+                }
+                $ids[] = (int) $existing['id'];
+                continue;
+            }
+
+            $ranking = 0;
+            foreach (
+                $DB->request([
+                    'SELECT' => 'ranking',
+                    'FROM'   => self::getTable(),
+                    'WHERE'  => ['plugin_formule_criterioncategories_id' => $categories_id],
+                ]) as $other
+            ) {
+                $ranking = max($ranking, (int) $other['ranking']);
+            }
+
+            $criterion = new self();
+            $id = (int) $criterion->add([
+                'name'                                  => $name,
+                'comment'                               => $comment,
+                'code'                                  => self::generateCode($name),
+                'plugin_formule_criterioncategories_id' => $categories_id,
+                'ranking'                               => $ranking + 1,
+                'is_active'                             => 1,
+            ]);
+            if ($id <= 0) {
+                // Message d'erreur déjà affiché par prepareInputForAdd().
+                continue;
+            }
+            Session::addMessageAfterRedirect(sprintf(__('Critère « %s » ajouté au catalogue.', 'formule'), $name));
+            $ids[] = $id;
+        }
+
+        return array_values(array_unique($ids));
+    }
+
+    /**
+     * Code unique déduit du nom : minuscules, chiffres et « _ », suffixe _2, _3… si déjà pris.
+     */
+    private static function generateCode(string $name): string
+    {
+        $base = preg_replace('/[^a-z0-9]+/', '_', strtolower(Toolbox::slugify($name, 'critere_')));
+        $base = substr(trim((string) $base, '_'), 0, 90);
+        if ($base === '') {
+            $base = 'critere';
+        }
+
+        $code   = $base;
+        $suffix = 2;
+        while (countElementsInTable(self::getTable(), ['code' => $code]) > 0) {
+            $code = $base . '_' . $suffix++;
+        }
+        return $code;
     }
 }

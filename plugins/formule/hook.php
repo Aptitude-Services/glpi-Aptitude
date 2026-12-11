@@ -153,6 +153,7 @@ function plugin_formule_install(): bool
     }
 
     plugin_formule_seed();
+    plugin_formule_seed_criteria();
 
     // Paramètres (Configuration > Plugins > Formules de contrat : à venir).
     Config::setConfigurationValues('plugin:formule', [
@@ -200,6 +201,105 @@ function plugin_formule_seed(): void
 }
 
 /**
+ * Catalogue initial des critères (celui de l'application de ticketing), créé une seule fois.
+ *
+ * Un critère n'est pas recréé s'il existe déjà (même code ou même nom). Le marqueur
+ * « criteria_seeded » empêche aussi de recréer, à la mise à jour suivante, un critère
+ * supprimé volontairement depuis le catalogue.
+ */
+function plugin_formule_seed_criteria(): void
+{
+    /** @var \DBmysql $DB */
+    global $DB;
+
+    if ((string) Config::getConfigurationValue('plugin:formule', 'criteria_seeded') === '1') {
+        return;
+    }
+
+    $catalog = [
+        'Support & Niveaux' => [
+            'support_n1_n2'     => 'Support N1 / N2',
+            'support_n3_expert' => 'Support N3 expert',
+        ],
+        'Supervision & Monitoring' => [
+            'supervision_disponibilite' => 'Supervision disponibilité',
+            'supervision_performance'   => 'Supervision performance',
+        ],
+        'Sécurité, SOC & Incidents' => [
+            'analyse_logs_soc'               => 'Analyse logs sécurité (corrélée SOC)',
+            'detection_incidents_basique'    => 'Détection Incidents sécurité (Basique)',
+            'detection_incidents_avancee'    => 'Détection Incidents sécurité (Avancée SOC)',
+            'reponse_incidents_guidee'       => 'Réponse aux incidents (Guidée)',
+            'reponse_incidents_active'       => 'Réponse aux incidents (Active)',
+            'revue_firewall_periodique'      => 'Revue règles firewall (Périodique)',
+            'revue_firewall_trimestrielle'   => 'Revue règles firewall (Trimestrielle)',
+            'durcissement_recommande'        => 'Durcissement sécurité (Recommandé)',
+            'durcissement_proactif'          => 'Durcissement sécurité (Proactif)',
+            'gestion_vulnerabilites'         => 'Gestion des vulnérabilités',
+        ],
+        'Gestion des changements' => [
+            'changements_mineurs'   => 'Changements inclus : Mineurs',
+            'changements_standards' => 'Changements inclus : Standards',
+            'changements_illimites' => 'Changements inclus : Illimités (hors projet)',
+        ],
+        'Gouvernance & Conformité' => [
+            'reporting_trimestriel'    => 'Reporting trimestriel',
+            'reporting_mensuel_comite' => 'Reporting mensuel + Comité trimestriel',
+            'comite_pilotage'          => 'Comité de pilotage',
+            'conformite_partiel'       => 'Accompagnement conformité (Partiel)',
+            'conformite_iso_pci_audit' => 'Accompagnement conformité (ISO / PCI / Audit)',
+        ],
+        'Infrastructure & Matériel' => [
+            'gestion_spares' => 'Gestion des spares',
+        ],
+    ];
+
+    $now = date('Y-m-d H:i:s');
+    foreach ($catalog as $category_name => $criteria) {
+        $categories_id = plugin_formule_seed_category($category_name);
+        $ranking       = 0;
+        foreach ($criteria as $code => $name) {
+            $ranking++;
+            if (countElementsInTable('glpi_plugin_formule_criterions', ['OR' => ['code' => $code, 'name' => $name]]) > 0) {
+                continue;
+            }
+            $DB->insert('glpi_plugin_formule_criterions', [
+                'code'                                  => $code,
+                'name'                                  => $name,
+                'plugin_formule_criterioncategories_id' => $categories_id,
+                'ranking'                               => $ranking,
+                'is_active'                             => 1,
+                'date_creation'                         => $now,
+                'date_mod'                              => $now,
+            ]);
+        }
+    }
+
+    Config::setConfigurationValues('plugin:formule', ['criteria_seeded' => '1']);
+}
+
+/**
+ * Identifiant d'une catégorie du catalogue, créée à la fin de la liste si elle n'existe pas.
+ */
+function plugin_formule_seed_category(string $name): int
+{
+    /** @var \DBmysql $DB */
+    global $DB;
+
+    foreach ($DB->request(['SELECT' => 'id', 'FROM' => 'glpi_plugin_formule_criterioncategories', 'WHERE' => ['name' => $name], 'LIMIT' => 1]) as $row) {
+        return (int) $row['id'];
+    }
+
+    $DB->insert('glpi_plugin_formule_criterioncategories', [
+        'name'          => $name,
+        'ranking'       => countElementsInTable('glpi_plugin_formule_criterioncategories') + 1,
+        'date_creation' => date('Y-m-d H:i:s'),
+        'date_mod'      => date('Y-m-d H:i:s'),
+    ]);
+    return (int) $DB->insertId();
+}
+
+/**
  * Désinstallation : tables, configuration, tâche planifiée, journaux.
  */
 function plugin_formule_uninstall(): bool
@@ -211,7 +311,7 @@ function plugin_formule_uninstall(): bool
         $DB->dropTable($table, true);
     }
 
-    Config::deleteConfigurationValues('plugin:formule', ['license_alert_months']);
+    Config::deleteConfigurationValues('plugin:formule', ['license_alert_months', 'criteria_seeded']);
     CronTask::unregister('formule');
 
     $DB->delete('glpi_logs', ['itemtype' => ['LIKE', 'GlpiPlugin\\\\Formule\\\\%']]);

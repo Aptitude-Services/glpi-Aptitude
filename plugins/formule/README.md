@@ -5,17 +5,29 @@ le type de contrat est un modèle (SLA + critères + forfait) dont chaque contra
 
 **Contenu final d'un contrat = critères de la formule + suppléments − exclusions.**
 
-État : **squelette (0.1.0)**. Installé et testé sur GLPI 11.0.14 (dev, Docker) : 34 tests fonctionnels
+État : **0.2.0**. La version 0.1.0 a été installée et testée sur GLPI 11.0.14 (dev, Docker) : 34 tests fonctionnels
 (catalogue, formule, contrat, référence, offre, critère de règle, couverture, P3/P4, escalade, alertes) et rendu des onglets.
-Pas encore testé à la main dans l'interface.
+La 0.2.0 (onglets à interrupteurs, ajout de critères, catalogue initial) n'a pas encore été testée dans GLPI.
 
 ## Ce qui est en place
 
 | Besoin | Où |
 |---|---|
 | Catalogue des critères (code unique, catégorie, ordre, actif) | Configuration > Intitulés > Critères de service / Catégories de critère (`src/Criterion.php`, `src/CriterionCategory.php`) |
+| Catalogue initial : les 23 critères de l'application de ticketing, en 6 catégories | Créés une seule fois à l'installation ou à la mise à jour (`plugin_formule_seed_criteria()` dans `hook.php`) |
 | Formule = type de contrat natif + SLM obligatoire, critères inclus, forfait, actif | Onglet « Formule » du type de contrat (`src/Formula.php`) |
 | Héritage formule → contrat, suppléments, exclusions, badges | Onglet « Contenu de l'offre » du contrat (`src/ContractOffer.php`) |
+| Écran des critères : une carte par catégorie, un interrupteur par critère, compteurs « cochés / total », recherche | `src/CriteriaBoard.php`, commun aux deux onglets |
+| Ajouter un critère absent de la liste depuis l'onglet (nom, description) : créé dans le catalogue, puis inclus dans la formule ou ajouté en supplément du contrat | Bouton « Ajouter un critère » de chaque catégorie (droit de créer des intitulés requis) ; code unique déduit du nom |
+
+La description de la formule (couverture, clients visés…) reste dans le champ natif
+« Commentaires » du type de contrat. Ce qui est **inclus** se coche dans l'onglet « Formule ».
+
+### Mise à jour 0.1.0 → 0.2.0
+
+Configuration > Plugins > Formules de contrat : **Mettre à jour**, puis **Activer**.
+Les 23 critères sont créés à ce moment-là (sauf ceux qui existent déjà, même code ou même nom).
+Les tables ne changent pas.
 | Type de contrat obligatoire (formule active) | Hook `pre_item_add` / `pre_item_update` du contrat |
 | Référence `APT<n>-<JJMM>/COM/<AAAA>`, compteur journalier, figée | `src/Reference.php`, écrite dans le champ natif « Numéro » |
 | Critère de règle « Formule du contrat » | Règles métier des tickets (`hook.php`, `src/Coverage.php`) |

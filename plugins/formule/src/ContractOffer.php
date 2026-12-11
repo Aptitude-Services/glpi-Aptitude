@@ -225,44 +225,19 @@ class ContractOffer extends CommonDBTM
             . htmlescape((string) ($offer->fields['ticket_quota'] ?? '')) . '" placeholder="' . htmlescape(__('Illimité', 'formule')) . '"' . $disabled . '></div>';
         echo '</div></div>';
 
-        // Critères par catégorie, avec leur badge.
-        echo '<div class="card mb-3"><div class="card-header"><h3 class="card-title">' . htmlescape(__('Critères de service', 'formule')) . '</h3></div>';
-        echo '<div class="card-body row">';
-        foreach (Criterion::getActiveByCategory() as $category => $criteria) {
-            echo '<div class="col-md-6 mb-3"><h4 class="h5">' . htmlescape($category) . '</h4>';
-            echo '<table class="table table-sm align-middle mb-0"><tbody>';
-            foreach ($criteria as $c) {
-                $in_formula = in_array($c['id'], $content['included'], true);
-                $is_extra   = in_array($c['id'], $content['extras'], true);
-                $is_exclude = in_array($c['id'], $content['excluded'], true);
-
-                if ($in_formula && !$is_exclude) {
-                    $badge = '<span class="badge bg-blue-lt">' . htmlescape(__('Inclus dans la formule', 'formule')) . '</span>';
-                } elseif ($in_formula) {
-                    $badge = '<span class="badge bg-red-lt">' . htmlescape(__('Exclu pour ce contrat', 'formule')) . '</span>';
-                } elseif ($is_extra) {
-                    $badge = '<span class="badge bg-green-lt">' . htmlescape(__('Option personnalisée', 'formule')) . '</span>';
-                } else {
-                    $badge = '';
-                }
-
-                echo '<tr><td' . ($is_exclude ? ' class="text-decoration-line-through text-muted"' : '') . ' title="' . htmlescape($c['comment']) . '">'
-                    . htmlescape($c['name']) . ' <span class="text-muted small">' . htmlescape($c['code']) . '</span></td>';
-                echo '<td>' . $badge . '</td><td class="text-end text-nowrap">';
-                if ($in_formula) {
-                    // Critère de la formule : coché et grisé ; seule action possible = l'exclure.
-                    echo '<input class="form-check-input me-1" type="checkbox" checked disabled>';
-                    echo '<label class="small"><input class="form-check-input me-1" type="checkbox" name="excluded[]" value="' . $c['id'] . '"'
-                        . ($is_exclude ? ' checked' : '') . $disabled . '>' . htmlescape(__('Exclure', 'formule')) . '</label>';
-                } else {
-                    echo '<label class="small"><input class="form-check-input me-1" type="checkbox" name="extras[]" value="' . $c['id'] . '"'
-                        . ($is_extra ? ' checked' : '') . $disabled . '>' . htmlescape(__('Supplément', 'formule')) . '</label>';
-                }
-                echo '</td></tr>';
-            }
-            echo '</tbody></table></div>';
-        }
-        echo '</div></div>';
+        // Un interrupteur par critère : coché = dans le contrat. Décocher un critère de la
+        // formule l'exclut, cocher un autre critère l'ajoute en supplément.
+        echo Html::hidden('_board', ['value' => 1]);
+        echo '<div class="alert alert-info mb-3"><i class="ti ti-info-circle me-1"></i>'
+            . htmlescape(__('Contenu du contrat = critères de la formule + suppléments − exclusions. Décochez un critère de la formule pour l\'exclure de ce contrat ; cochez un autre critère pour l\'ajouter en supplément.', 'formule'))
+            . '</div>';
+        echo CriteriaBoard::render(Criterion::getBoardCatalog(), $content['final'], [
+            'canedit'    => $canedit,
+            'can_add'    => Criterion::canCreate(),
+            'title'      => __('Critères & prestations du contrat', 'formule'),
+            'add_hint'   => __('Le critère est ajouté au catalogue et en supplément de ce contrat à l\'enregistrement.', 'formule'),
+            'in_formula' => $content['included'],
+        ]);
 
         if ($canedit) {
             echo '<button type="submit" name="save" class="btn btn-primary">'
@@ -296,8 +271,35 @@ class ContractOffer extends CommonDBTM
             return false;
         }
 
-        $extras   = array_values(array_unique(array_filter(array_map('intval', (array) ($post['extras'] ?? [])))));
-        $excluded = array_values(array_unique(array_filter(array_map('intval', (array) ($post['excluded'] ?? [])))));
+        if (!empty($post['_board'])) {
+            // Onglet à interrupteurs : criteria[] = contenu final des critères affichés (actifs).
+            // Les suppléments et exclusions des critères non affichés (inactifs) sont conservés.
+            $displayed = Criterion::getActiveIds();
+            $final     = array_values(array_intersect(
+                array_unique(array_filter(array_map('intval', (array) ($post['criteria'] ?? [])))),
+                $displayed
+            ));
+
+            // Critères saisis avec « Ajouter un critère » : créés dans le catalogue, puis ajoutés.
+            $new_ids = Criterion::createFromPost((array) ($post['new_criteria'] ?? []));
+            if ($new_ids === null) {
+                return false;
+            }
+            $final     = array_values(array_unique(array_merge($final, $new_ids)));
+            $displayed = array_values(array_unique(array_merge($displayed, $new_ids)));
+
+            $excluded = array_values(array_unique(array_merge(
+                array_diff(array_intersect($included, $displayed), $final),
+                array_diff($content['excluded'], $displayed)
+            )));
+            $extras = array_values(array_unique(array_merge(
+                array_diff($final, $included),
+                array_diff($content['extras'], $displayed)
+            )));
+        } else {
+            $extras   = array_values(array_unique(array_filter(array_map('intval', (array) ($post['extras'] ?? [])))));
+            $excluded = array_values(array_unique(array_filter(array_map('intval', (array) ($post['excluded'] ?? [])))));
+        }
 
         // Règle : on ne peut exclure qu'un critère de la formule.
         if (array_diff($excluded, $included) !== []) {

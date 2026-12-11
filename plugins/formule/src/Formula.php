@@ -132,32 +132,24 @@ class Formula extends CommonDBTM
             . htmlescape((string) ($formula['ticket_quota'] ?? '')) . '" placeholder="' . htmlescape(__('Illimité', 'formule')) . '"' . $disabled . '>';
         echo '<div class="form-text">' . htmlescape(__('Recopié sur chaque nouveau contrat ; vide = illimité.', 'formule')) . '</div></div>';
 
-        echo '<div class="col-md-4"><label class="form-label">' . htmlescape(__('Formule active', 'formule')) . '</label><div>';
-        echo Dropdown::showYesNo('is_active', (int) ($formula['is_active'] ?? 1), -1, ['display' => false, 'disabled' => !$canedit]);
+        // Interrupteur : la case cachée envoie 0 quand il est éteint.
+        $is_active = (int) ($formula['is_active'] ?? 1);
+        echo '<div class="col-md-4"><label class="form-label" for="formule_active">' . htmlescape(__('Formule active', 'formule')) . '</label>';
+        echo '<div class="form-check form-switch mt-1">';
+        echo '<input type="hidden" name="is_active" value="0">';
+        echo '<input class="form-check-input" type="checkbox" role="switch" id="formule_active" name="is_active" value="1"'
+            . ($is_active ? ' checked' : '') . $disabled . '>';
+        echo '<label class="form-check-label" for="formule_active">' . htmlescape(__('Proposée pour les nouveaux contrats', 'formule')) . '</label>';
         echo '</div></div>';
 
         echo '</div></div>';
 
-        echo '<div class="card mb-3"><div class="card-header"><h3 class="card-title">'
-            . htmlescape(__('Critères inclus', 'formule')) . '</h3></div><div class="card-body row">';
-        $groups = Criterion::getActiveByCategory();
-        if ($groups === []) {
-            echo '<div class="text-muted">' . htmlescape(__('Le catalogue est vide : ajoutez des critères dans Configuration > Intitulés > Critères de service.', 'formule')) . '</div>';
-        }
-        foreach ($groups as $category => $criteria) {
-            echo '<div class="col-md-6 mb-3"><h4 class="h5">' . htmlescape($category) . '</h4>';
-            foreach ($criteria as $c) {
-                $id = 'formule_crit_' . $c['id'];
-                echo '<div class="form-check">';
-                echo '<input class="form-check-input" type="checkbox" name="criteria[]" value="' . $c['id'] . '" id="' . $id . '"'
-                    . (in_array($c['id'], $included, true) ? ' checked' : '') . $disabled . '>';
-                echo '<label class="form-check-label" for="' . $id . '" title="' . htmlescape($c['comment']) . '">'
-                    . htmlescape($c['name']) . ' <span class="text-muted small">' . htmlescape($c['code']) . '</span></label>';
-                echo '</div>';
-            }
-            echo '</div>';
-        }
-        echo '</div></div>';
+        echo CriteriaBoard::render(Criterion::getBoardCatalog(), $included, [
+            'canedit'  => $canedit,
+            'can_add'  => Criterion::canCreate(),
+            'title'    => __('Critères & prestations incluses', 'formule'),
+            'add_hint' => __('Le critère est ajouté au catalogue et inclus dans cette formule à l\'enregistrement.', 'formule'),
+        ]);
 
         if ($canedit) {
             echo '<button type="submit" name="save" class="btn btn-primary">'
@@ -210,6 +202,14 @@ class Formula extends CommonDBTM
                 'WHERE'  => ['id' => $criteria, 'is_active' => 1],
             ])), 'id'));
         }
+
+        // Critères saisis avec « Ajouter un critère » : créés dans le catalogue
+        // (après tous les contrôles), puis inclus dans la formule.
+        $new_ids = Criterion::createFromPost((array) ($post['new_criteria'] ?? []));
+        if ($new_ids === null) {
+            return false;
+        }
+        $criteria = array_values(array_unique(array_merge($criteria, $new_ids)));
 
         $fields = [
             'contracttypes_id' => $contracttypes_id,
