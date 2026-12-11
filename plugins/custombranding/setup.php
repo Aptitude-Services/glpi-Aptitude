@@ -80,6 +80,14 @@ function plugin_init_custombranding()
     $PLUGIN_HOOKS['add_css']['custombranding']                = ['front/branding.css.php'];
     $PLUGIN_HOOKS['add_css_anonymous_page']['custombranding'] = ['front/branding.css.php'];
 
+    // GLPI 11 et 12 servent le dossier « public/ » du plugin à la racine de son URL ;
+    // GLPI 10 attend un chemin relatif à la racine du plugin.
+    $js_dir = PluginCustombrandingToolbox::isGlpi11OrLater() ? 'js/' : 'public/js/';
+
+    // Sélecteur d'entités : chaque entité habilitée est nommée sans ses entités
+    // parentes (« HUDSON » au lieu de « Aptitude > HUDSON »). Pages authentifiées seulement.
+    $PLUGIN_HOOKS['add_javascript']['custombranding'] = [$js_dir . 'entitypath.js'];
+
     // Favicon : balise <link rel="icon"> + petit script qui retire l'icône native de GLPI
     // (GLPI insère les balises des plugins AVANT son propre favicon).
     // Rien n'est ajouté tant qu'aucun favicon n'a été déposé.
@@ -93,12 +101,13 @@ function plugin_init_custombranding()
         $PLUGIN_HOOKS['add_header_tag']['custombranding']                = $favicon_tags;
         $PLUGIN_HOOKS['add_header_tag_anonymous_page']['custombranding'] = $favicon_tags;
 
-        // GLPI 11 et 12 servent le dossier « public/ » du plugin à la racine de son URL ;
-        // GLPI 10 attend un chemin relatif à la racine du plugin.
-        $js_file = PluginCustombrandingToolbox::isGlpi11OrLater() ? 'js/branding.js' : 'public/js/branding.js';
-        $PLUGIN_HOOKS['add_javascript']['custombranding']                = [$js_file];
-        $PLUGIN_HOOKS['add_javascript_anonymous_page']['custombranding'] = [$js_file];
+        $PLUGIN_HOOKS['add_javascript']['custombranding'][]              = $js_dir . 'branding.js';
+        $PLUGIN_HOOKS['add_javascript_anonymous_page']['custombranding'] = [$js_dir . 'branding.js'];
     }
+
+    // En-tête et menu utilisateur : même règle pour le nom de l'entité active,
+    // recalculé par GLPI à la connexion et à chaque changement d'entité.
+    $PLUGIN_HOOKS['change_entity']['custombranding'] = 'plugin_custombranding_change_entity';
 
     // Clé à molette dans « Configuration > Plugins » : uniquement pour les administrateurs.
     if (Session::haveRight('config', UPDATE)) {

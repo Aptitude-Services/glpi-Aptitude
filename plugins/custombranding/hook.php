@@ -90,3 +90,27 @@ function plugin_custombranding_uninstall()
 
     return true;
 }
+
+/**
+ * Hook « change_entity » : appelé par GLPI à la connexion et à chaque changement
+ * d'entité, juste après le calcul du nom de l'entité active.
+ *
+ * Le nom affiché commence à la première entité habilitée de l'utilisateur
+ * (« HUDSON » plutôt que « Aptitude > HUDSON »).
+ *
+ * @param mixed $params Paramètres transmis par GLPI (inutilisés)
+ *
+ * @return void
+ */
+function plugin_custombranding_change_entity($params = null)
+{
+    try {
+        PluginCustombrandingEntitypath::applyToSession();
+    } catch (\Throwable $e) {
+        // Un libellé ne doit jamais empêcher la connexion : GLPI garde son nom d'origine.
+        trigger_error(
+            sprintf('Custom Branding : nom de l\'entité active non adapté : %s', $e->getMessage()),
+            E_USER_WARNING
+        );
+    }
+}

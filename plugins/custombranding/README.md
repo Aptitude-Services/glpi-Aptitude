@@ -6,7 +6,24 @@ Personnalise l'identité visuelle de GLPI **sans modifier le cœur** de l'applic
 - logo réduit (barre latérale repliée) ; à défaut, le logo principal est réutilisé ;
 - logo et arrière-plan (image et/ou couleur) de la page de connexion ;
 - favicon ;
-- palette : couleur primaire, texte sur primaire, liens, fond et texte du menu.
+- palette : couleur primaire, texte sur primaire, liens, fond et texte du menu ;
+- nom de l'entité : un utilisateur voit son entité sans les entités parentes
+  (voir ci-dessous).
+
+### Nom de l'entité affiché
+
+GLPI affiche le chemin complet de l'entité active (« Aptitude > HUDSON ») dans
+l'en-tête, le menu utilisateur et le sélecteur d'entités, même quand l'utilisateur
+n'est habilité que sur « HUDSON ». Le plugin fait commencer ce nom à la première
+entité sur laquelle l'utilisateur a une habilitation : il voit « HUDSON ».
+
+- En-tête et menu utilisateur : hook `change_entity` (`inc/entitypath.class.php`),
+  appliqué à la connexion et à chaque changement d'entité.
+- Sélecteur d'entités : `public/js/entitypath.js` raccourcit les entrées de premier
+  niveau de la réponse de `ajax/entitytreesons.php` (GLPI 11/12).
+- Un utilisateur habilité sur l'entité racine voit toujours le chemin complet.
+- Seul le libellé change : droits et données visibles restent ceux de GLPI.
+  Ailleurs (colonne « Entité » des listes, fiches), GLPI affiche toujours le chemin complet.
 
 Compatibilité : **GLPI 10.0.18 → 12.0.x** (sources de 10.0, 11.0 et 12.0 vérifiées).
 Le code reste compatible PHP 7.4 pour GLPI 10 ; GLPI 12 exige lui-même PHP 8.3+.
@@ -32,9 +49,10 @@ définie dans `setup.php` : la relever seulement après vérification sur GLPI 1
 ```
 custombranding/
 ├── setup.php                  Métadonnées, compatibilité, hooks, droits
-├── hook.php                   Installation / mise à jour / désinstallation
+├── hook.php                   Installation / mise à jour / désinstallation, hook change_entity
 ├── inc/
 │   ├── config.class.php       Configuration (API Config de GLPI) + formulaire
+│   ├── entitypath.class.php   Nom de l'entité active sans les entités parentes non habilitées
 │   ├── image.class.php        Validation des envois, stockage, diffusion des images
 │   ├── stylesheet.class.php   Génération de la feuille de style dynamique
 │   └── toolbox.class.php      Compatibilité GLPI 10/11, URL, échappement, couleurs, cache HTTP
@@ -43,6 +61,7 @@ custombranding/
 │   ├── asset.php              Diffusion sécurisée des images (public)
 │   └── branding.css.php       Feuille de style dynamique (public)
 ├── public/js/branding.js      Remplacement du favicon
+├── public/js/entitypath.js    Sélecteur d'entités : nom de l'entité sans son chemin
 └── locales/                   custombranding.pot, fr_FR.po, fr_FR.mo
 ```
 
