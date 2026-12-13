@@ -5,6 +5,8 @@ Personnalise l'identité visuelle de GLPI **sans modifier le cœur** de l'applic
 - logo principal (barre latérale dépliée) ;
 - logo réduit (barre latérale repliée) ; à défaut, le logo principal est réutilisé ;
 - logo et arrière-plan (image et/ou couleur) de la page de connexion ;
+- logo du tableau de bord en plein écran (ou intégré) : logo de la page de connexion
+  sur fond blanc, logo principal en thème sombre (chacun remplace l'autre s'il manque) ;
 - favicon ;
 - palette : couleur primaire, texte sur primaire, liens, fond et texte du menu ;
 - nom de l'entité : un utilisateur voit son entité sans les entités parentes

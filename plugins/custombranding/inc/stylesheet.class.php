@@ -25,6 +25,7 @@ if (!defined('GLPI_ROOT')) {
  *  - logo principal  : « .page .glpi-logo » (image de fond) ;
  *  - logo réduit     : « body.navbar-collapsed .navbar-brand .glpi-logo » (écrans ≥ 992 px) ;
  *  - page connexion  : « body.welcome-anonymous », logo « .page-anonymous .glpi-logo » (propriété content) ;
+ *  - tableau de bord plein écran / intégré : « .dashboard.fullscreen .glpi_logo » (vérifié sur GLPI 12) ;
  *  - couleurs        : variables CSS de GLPI 11/12 (--tblr-primary, --glpi-mainmenu-bg…) ;
  *                      GLPI 10 (Bootstrap 5.1) compile ses couleurs : surcharges explicites en complément.
  */
@@ -131,7 +132,49 @@ class PluginCustombrandingStylesheet
                 CSS;
         }
 
-        return $css;
+        return $css . self::buildDashboardLogoRules($main);
+    }
+
+    /**
+     * Tableau de bord en plein écran ou intégré : logo en haut à gauche
+     * (« .dashboard.fullscreen .glpi_logo », image GLPI fixe dans dashboard.css).
+     *
+     * Fond blanc : logo de la page de connexion (fait pour la carte blanche),
+     * à défaut le logo principal ; thème sombre : l'inverse.
+     *
+     * @param string|null $main URL du logo principal
+     *
+     * @return string
+     */
+    private static function buildDashboardLogoRules(?string $main): string
+    {
+        $login = PluginCustombrandingConfig::getImageUrl('login_logo');
+        $light = $login ?? $main;
+        $dark  = $main ?? $login;
+        if ($light === null || $dark === null) {
+            return '';
+        }
+        $light = self::cssUrl($light);
+        $dark  = self::cssUrl($dark);
+
+        return <<<CSS
+            /* Tableau de bord plein écran / intégré : logo */
+            .dashboard.fullscreen .glpi_logo,
+            .dashboard.embed .glpi_logo {
+                background-image: {$light} !important;
+                background-repeat: no-repeat !important;
+                background-position: left center !important;
+                background-size: contain !important;
+                width: 140px !important;
+            }
+            .dashboard.theme-dark.fullscreen .glpi_logo,
+            .dashboard.theme-dark.embed .glpi_logo,
+            .theme-dark .dashboard.fullscreen .glpi_logo,
+            .theme-dark .dashboard.embed .glpi_logo {
+                background-image: {$dark} !important;
+            }
+
+            CSS;
     }
 
     /**
