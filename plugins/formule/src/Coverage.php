@@ -20,6 +20,7 @@ use Ticket;
 
 /**
  * Ce que la formule pilote sur les tickets :
+ *  - contrat du ticket déduit de l'équipement mentionné (voir ItemContract) ;
  *  - critère de règle « Formule du contrat » (contrat → formule) pour affecter
  *    les SLA TTO/TTR par priorité avec les règles métier natives ;
  *  - blocage d'un ticket client hors des heures couvertes (calendrier du SLM
@@ -125,6 +126,9 @@ final class Coverage
         if (!is_array($ticket->input)) {
             return;
         }
+
+        // 0) Contrat déduit de l'équipement mentionné (onglet « Éléments » du contrat).
+        $ticket->input = ItemContract::completeTicketInput($ticket->input);
 
         // 1) Couverture.
         if (!self::isCovered($ticket->input)) {

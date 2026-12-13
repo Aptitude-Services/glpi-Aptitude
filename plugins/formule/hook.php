@@ -16,6 +16,7 @@ use GlpiPlugin\Formule\ContractOffer;
 use GlpiPlugin\Formule\Coverage;
 use GlpiPlugin\Formule\Criterion;
 use GlpiPlugin\Formule\CriterionCategory;
+use GlpiPlugin\Formule\ItemContract;
 use GlpiPlugin\Formule\LicenseAlert;
 
 /**
@@ -416,4 +417,9 @@ function plugin_formule_ticket_add(Ticket $ticket): void
 function plugin_formule_ticket_update(Ticket $ticket): void
 {
     Coverage::afterUpdateTicket($ticket);
+}
+
+function plugin_formule_item_ticket_add(Item_Ticket $link): void
+{
+    ItemContract::afterItemLinked($link);
 }

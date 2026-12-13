@@ -23,7 +23,7 @@ use GlpiPlugin\Formule\Coverage;
 use GlpiPlugin\Formule\Formula;
 use GlpiPlugin\Formule\LicenseAlert;
 
-define('PLUGIN_FORMULE_VERSION', '0.2.0');
+define('PLUGIN_FORMULE_VERSION', '0.3.0');
 define('PLUGIN_FORMULE_MIN_GLPI', '11.0.0');
 define('PLUGIN_FORMULE_MAX_GLPI', '12.0.99');
 
@@ -47,7 +47,8 @@ function plugin_init_formule(): void
     Plugin::registerClass(LicenseAlert::class);
 
     // Contrat : type obligatoire, référence automatique et figée, offre initialisée.
-    // Ticket : blocage hors couverture, ouverture en P3/P4, escalade justifiée.
+    // Ticket : contrat déduit de l'équipement, blocage hors couverture,
+    // ouverture en P3/P4, escalade justifiée.
     $PLUGIN_HOOKS[Hooks::PRE_ITEM_ADD]['formule'] = [
         'Contract' => 'plugin_formule_contract_pre_add',
         'Ticket'   => 'plugin_formule_ticket_pre_add',
@@ -56,9 +57,11 @@ function plugin_init_formule(): void
         'Contract' => 'plugin_formule_contract_pre_update',
         'Ticket'   => 'plugin_formule_ticket_pre_update',
     ];
+    // Équipement ajouté à un ticket sans contrat : contrat de l'équipement.
     $PLUGIN_HOOKS[Hooks::ITEM_ADD]['formule'] = [
-        'Contract' => 'plugin_formule_contract_add',
-        'Ticket'   => 'plugin_formule_ticket_add',
+        'Contract'    => 'plugin_formule_contract_add',
+        'Ticket'      => 'plugin_formule_ticket_add',
+        'Item_Ticket' => 'plugin_formule_item_ticket_add',
     ];
     $PLUGIN_HOOKS[Hooks::ITEM_UPDATE]['formule'] = [
         'Contract' => 'plugin_formule_contract_update',
