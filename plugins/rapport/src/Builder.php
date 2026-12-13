@@ -15,7 +15,9 @@ use CommonDBTM;
 use CommonITILObject;
 use Contract;
 use Glpi\RichText\RichText;
+use GlpiPlugin\Formule\ItemContract;
 use Location;
+use Plugin;
 use Session;
 use SLM;
 use Ticket;
@@ -54,6 +56,20 @@ class Builder
                 'timeline'       => self::timeline($ticket),
             ],
         ];
+    }
+
+    /**
+     * Contrat du ticket, sans saisie : celui qui y est lié, sinon (plugin
+     * Formules actif) celui qui couvre un de ses équipements ou le contrat par
+     * défaut de son entité. 0 si aucun.
+     */
+    public static function ticketContract(int $tickets_id): int
+    {
+        $contracts_id = self::firstContract($tickets_id);
+        if ($contracts_id === 0 && Plugin::isPluginActive('formule') && class_exists(ItemContract::class)) {
+            $contracts_id = ItemContract::forTicket($tickets_id);
+        }
+        return $contracts_id;
     }
 
     /** Premier contrat lié au ticket (0 si aucun). */

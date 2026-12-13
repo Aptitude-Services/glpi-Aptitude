@@ -528,10 +528,10 @@ class Report extends CommonDBTM
             return false;
         }
 
-        $contracts_id = (int) ($input['contracts_id'] ?? 0) ?: Builder::firstContract($ticket->getID());
+        $contracts_id = (int) ($input['contracts_id'] ?? 0) ?: Builder::ticketContract($ticket->getID());
         $contract     = new Contract();
         if (!$contract->getFromDB($contracts_id) || !$contract->canViewItem()) {
-            Session::addMessageAfterRedirect(__('Choisissez le contrat du ticket (onglet « Rapport curatif » du ticket) : sans contrat, le rapport ne peut être rattaché à aucun client ni compté dans le trimestriel.', 'rapport'), false, ERROR);
+            Session::addMessageAfterRedirect(__('Aucun contrat trouvé pour ce ticket : ajoutez au ticket l\'équipement concerné et vérifiez qu\'il figure dans l\'onglet « Éléments » de son contrat (ou choisissez le contrat dans l\'onglet « Rapport curatif » du ticket).', 'rapport'), false, ERROR);
             return false;
         }
 
@@ -1165,7 +1165,7 @@ class Report extends CommonDBTM
         }
         echo '<label class="form-label">' . htmlescape(Ticket::getTypeName(1)) . '</label>';
         Dropdown::showFromArray('tickets_id', $tickets, ['width' => '100%', 'display_emptychoice' => true]);
-        echo '<div class="form-text mb-2">' . htmlescape(__('Le contrat lié au ticket est repris ; à défaut, créez le rapport depuis l\'onglet « Rapport curatif » du ticket.', 'rapport')) . '</div>';
+        echo '<div class="form-text mb-2">' . htmlescape(__('Le contrat est repris automatiquement : celui du ticket, sinon celui qui couvre son équipement (onglet « Éléments » du contrat).', 'rapport')) . '</div>';
         echo self::createButton('');
     }
 
@@ -1303,7 +1303,7 @@ class Report extends CommonDBTM
         echo '<div><label class="form-label">' . htmlescape(Contract::getTypeName(1)) . '</label>';
         Contract::dropdown([
             'name'   => 'contracts_id',
-            'value'  => Builder::firstContract($ticket->getID()),
+            'value'  => Builder::ticketContract($ticket->getID()),
             'entity' => (int) $ticket->fields['entities_id'],
             'width'  => '24rem',
         ]);

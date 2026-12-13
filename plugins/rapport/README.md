@@ -4,7 +4,7 @@ Rapports d'intervention Aptitude Support, avec un circuit de validation commun.
 
 | Rapport | Créé depuis | Contenu |
 |---|---|---|
-| **Curatif** | onglet *Rapport curatif* d'un ticket (un seul par ticket) | Repris automatiquement : description, chronologie (suivis, tâches et solution publics), contrat, délais TTO/TTR tenus ou dépassés. Saisi par l'ingénieur : impact, catégorie de cause, cause, solution, tests, actions de suivi, durée d'interruption, état de la correction définitive. |
+| **Curatif** | onglet *Rapport curatif* d'un ticket (un seul par ticket) | Repris automatiquement : description, chronologie (suivis, tâches et solution publics), contrat (celui du ticket, sinon celui qui couvre l'équipement du ticket, avec le plugin Formules), délais TTO/TTR tenus ou dépassés. Saisi par l'ingénieur : impact, catégorie de cause, cause, solution, tests, actions de suivi, durée d'interruption, état de la correction définitive. |
 | **Préventif** | onglet *Rapports* d'un contrat (une visite = un rapport) | Équipements du contrat et contrôles types actifs proposés d'office. Chaque élément est noté *Conforme*, *À surveiller*, *Non conforme* ou *Sans objet*. Recommandations avec priorité et conclusion. |
 | **Trimestriel** | onglet *Rapports* d'un contrat (trimestre + année) | Calculé à partir des curatifs et préventifs **validés** de la période : volumes, délais tenus, disponibilité, causes, corrections, contrôles, état du parc, plan d'action. Saisi : commentaires du plan d'action et synthèse. |
 
