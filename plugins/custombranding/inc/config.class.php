@@ -22,7 +22,8 @@ if (!defined('GLPI_ROOT')) {
  * Clés :
  *  - logo_main, logo_reduced, login_logo, login_background, favicon :
  *    nom du fichier stocké (ex. « logo_main.png ») ou chaîne vide ;
- *  - color_* : couleur « #rrggbb » ou chaîne vide (= couleur native de GLPI).
+ *  - color_* : couleur « #rrggbb » ou chaîne vide (= couleur native de GLPI) ;
+ *  - login_hide_help : « 1 » pour masquer le lien « Aide » des pages anonymes, sinon chaîne vide.
  */
 class PluginCustombrandingConfig
 {
@@ -54,8 +55,22 @@ class PluginCustombrandingConfig
      */
     public static function getDefaults(): array
     {
-        $keys = array_merge(PluginCustombrandingImage::getSlotKeys(), array_keys(self::COLORS), ['font_family']);
+        $keys = array_merge(
+            PluginCustombrandingImage::getSlotKeys(),
+            array_keys(self::COLORS),
+            ['font_family', 'login_hide_help']
+        );
         return array_fill_keys($keys, '');
+    }
+
+    /**
+     * Lien « Aide » des pages anonymes (sous le cadre de connexion, GLPI 12) masqué ?
+     *
+     * @return bool
+     */
+    public static function isHelpLinkHidden(): bool
+    {
+        return self::get('login_hide_help') === '1';
     }
 
     /**
@@ -256,7 +271,10 @@ class PluginCustombrandingConfig
             $values['font_family'] = isset(self::FONTS[$font]) ? $font : '';
         }
 
-        // 3. Images : suppression demandée, puis éventuel nouvel envoi (prioritaire).
+        // 3. Page de connexion : case non cochée => lien « Aide » natif de GLPI.
+        $values['login_hide_help'] = empty($post['login_hide_help']) ? '' : '1';
+
+        // 4. Images : suppression demandée, puis éventuel nouvel envoi (prioritaire).
         foreach (PluginCustombrandingImage::getSlots() as $slot => $slot_meta) {
             if (!empty($post['delete_' . $slot])) {
                 PluginCustombrandingImage::delete($slot);
@@ -365,6 +383,34 @@ class PluginCustombrandingConfig
         echo '</select>';
         echo '</div>';
         echo '</div>';
+        echo '</div></div>';
+
+        // --- Page de connexion ----------------------------------------------------
+        $hide_help = self::isHelpLinkHidden();
+        echo '<div class="card mb-3">';
+        echo '<div class="card-header"><h3 class="card-title"><i class="ti ti-login me-2"></i>'
+            . PluginCustombrandingToolbox::e(__('Login page', 'custombranding')) . '</h3></div>';
+        echo '<div class="card-body">';
+        echo '<div class="row g-3 align-items-center py-2 border-bottom">';
+        echo '<div class="col-12 col-lg-4">';
+        echo '<label class="form-label fw-bold mb-1" for="custombranding_login_hide_help">'
+            . PluginCustombrandingToolbox::e(__('Help link', 'custombranding')) . '</label>';
+        echo '<div class="small text-muted">'
+            . PluginCustombrandingToolbox::e(__('Below the login form (login, forgotten password…).', 'custombranding'))
+            . '</div>';
+        echo '</div>';
+        echo '<div class="col-12 col-lg-8">';
+        echo '<label class="form-check form-switch mb-0">'
+            . '<input type="checkbox" class="form-check-input" id="custombranding_login_hide_help"'
+            . ' name="login_hide_help" value="1"' . ($hide_help ? ' checked' : '') . '>'
+            . '<span class="form-check-label">' . PluginCustombrandingToolbox::e(__('Hide this link', 'custombranding')) . '</span>'
+            . '</label>';
+        echo '</div>';
+        echo '</div>';
+        // La liste « Source de connexion » est une option native de GLPI : on indique où la trouver.
+        echo '<p class="small text-muted mt-3 mb-0"><i class="ti ti-info-circle me-1"></i>' . PluginCustombrandingToolbox::e(
+            __('To hide the login source dropdown: Setup > General > General setup, option "Display source dropdown on login page".', 'custombranding')
+        ) . '</p>';
         echo '</div></div>';
 
         echo '<div class="mb-4">';

@@ -25,6 +25,8 @@ if (!defined('GLPI_ROOT')) {
  *  - logo principal  : « .page .glpi-logo » (image de fond) ;
  *  - logo réduit     : « body.navbar-collapsed .navbar-brand .glpi-logo » (écrans ≥ 992 px) ;
  *  - page connexion  : « body.welcome-anonymous », logo « .page-anonymous .glpi-logo » (propriété content) ;
+ *  - lien « Aide »   : bloc « .text-center » enfant de « .page-anonymous .container-tight »
+ *                      contenant l'icône « .ti-help » (ajouté en GLPI 12.0, absent de 10 et 11) ;
  *  - tableau de bord plein écran / intégré : « .dashboard.fullscreen .glpi_logo » (vérifié sur GLPI 12) ;
  *  - couleurs        : variables CSS de GLPI 11/12 (--tblr-primary, --glpi-mainmenu-bg…) ;
  *                      GLPI 10 (Bootstrap 5.1) compile ses couleurs : surcharges explicites en complément.
@@ -178,7 +180,7 @@ class PluginCustombrandingStylesheet
     }
 
     /**
-     * Page de connexion (et autres pages anonymes) : logo et arrière-plan.
+     * Page de connexion (et autres pages anonymes) : logo, arrière-plan et lien « Aide ».
      *
      * @return string
      */
@@ -285,6 +287,17 @@ class PluginCustombrandingStylesheet
             $css .= "/* Page de connexion : arrière-plan */\n"
                 . "body.welcome-anonymous {\n    " . implode("\n    ", $rules) . "\n}\n"
                 . "body.welcome-anonymous .page-anonymous {\n    background: transparent !important;\n}\n";
+        }
+
+        if (PluginCustombrandingConfig::isHelpLinkHidden()) {
+            // Ciblé par son icône : le pied de page (copyright) et le bouton FAQ restent visibles.
+            $css .= <<<CSS
+                /* Pages anonymes : lien « Aide » masqué */
+                .page-anonymous .container-tight > .text-center:has(> a > .ti-help) {
+                    display: none !important;
+                }
+
+                CSS;
         }
 
         return $css;

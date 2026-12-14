@@ -5,6 +5,10 @@ Personnalise l'identité visuelle de GLPI **sans modifier le cœur** de l'applic
 - logo principal (barre latérale dépliée) ;
 - logo réduit (barre latérale repliée) ; à défaut, le logo principal est réutilisé ;
 - logo et arrière-plan (image et/ou couleur) de la page de connexion ;
+- lien « Aide » sous le cadre de connexion (GLPI 12) : masquable. La liste
+  « Source de connexion » se masque, elle, par l'option native de GLPI
+  (*Configuration > Générale > Configuration générale*, « Afficher la liste des sources
+  d'authentification sur la page de login ») ;
 - logo du tableau de bord en plein écran (ou intégré) : logo de la page de connexion
   sur fond blanc, logo principal en thème sombre (chacun remplace l'autre s'il manque) ;
 - favicon ;

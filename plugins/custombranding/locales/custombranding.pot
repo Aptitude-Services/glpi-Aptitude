@@ -24,6 +24,10 @@ msgstr ""
 msgid "Automatic when disabled."
 msgstr ""
 
+#: inc/config.class.php:399
+msgid "Below the login form (login, forgotten password…)."
+msgstr ""
+
 #: inc/image.class.php:151
 msgid "Browser tab, 32 × 32 px."
 msgstr ""
@@ -89,6 +93,14 @@ msgstr ""
 msgid "GLPI default"
 msgstr ""
 
+#: inc/config.class.php:397
+msgid "Help link"
+msgstr ""
+
+#: inc/config.class.php:406
+msgid "Hide this link"
+msgstr ""
+
 #: inc/config.class.php:386
 msgid "I confirm the deletion of all custom images and colours"
 msgstr ""
@@ -112,6 +124,10 @@ msgstr ""
 
 #: inc/config.class.php:90
 msgid "Links in pages."
+msgstr ""
+
+#: inc/config.class.php:392
+msgid "Login page"
 msgstr ""
 
 #: inc/image.class.php:146
@@ -213,6 +229,10 @@ msgstr ""
 
 #: front/config.form.php:43
 msgid "The submitted data exceeds the maximum size allowed by the server (post_max_size)."
+msgstr ""
+
+#: inc/config.class.php:412
+msgid "To hide the login source dropdown: Setup > General > General setup, option \"Display source dropdown on login page\"."
 msgstr ""
 
 #: hook.php:49
