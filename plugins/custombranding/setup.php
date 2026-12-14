@@ -125,6 +125,10 @@ function plugin_init_custombranding()
     // recalculé par GLPI à la connexion et à chaque changement d'entité.
     $PLUGIN_HOOKS['change_entity']['custombranding'] = 'plugin_custombranding_change_entity';
 
+    // Entrées du menu masquées dans la configuration, appliquées juste avant chaque affichage
+    // du menu. Toujours déclaré : il rétablit aussi les entrées qu'on réaffiche.
+    $PLUGIN_HOOKS['redefine_menus']['custombranding'] = 'plugin_custombranding_redefine_menus';
+
     // Clé à molette dans « Configuration > Plugins » : uniquement pour les administrateurs.
     if (Session::haveRight('config', UPDATE)) {
         $PLUGIN_HOOKS['config_page']['custombranding'] = 'front/config.form.php';

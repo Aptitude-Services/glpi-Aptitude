@@ -18,6 +18,8 @@ Personnalise l'identité visuelle de GLPI **sans modifier le cœur** de l'applic
 - favicon ;
 - palette : couleur primaire, texte sur primaire, liens, fond et texte du menu ;
 - nom de l'entité : un utilisateur voit son entité sans les entités parentes
+  (voir ci-dessous) ;
+- menu : masquer les entrées inutiles (PDU, Baies, Global…) pour tous les profils
   (voir ci-dessous).
 
 ### Page de connexion en deux colonnes
@@ -43,6 +45,29 @@ anonymes (mot de passe oublié, erreur de connexion…) gardent la présentation
   traduits (les traductions du plugin ne sont chargées qu'après `plugin_init`). Sans
   JavaScript, la page reste utilisable : le titre reste celui de GLPI et le lien
   « Mot de passe oublié ? » reste sous le bouton.
+
+### Entrées du menu masquées
+
+Carte *Menu* du formulaire : une case par entrée du menu principal (interface standard),
+groupées par secteur (Parc, Assistance, Gestion…), plus le lien « Tableau de bord » des
+secteurs qui en ont un. Les entrées cochées disparaissent, pour tous les profils :
+
+- du menu latéral ; un secteur dont toutes les entrées sont masquées disparaît aussi ;
+- de la recherche « Chercher dans le menu ».
+
+Ce n'est pas un réglage de droits : une page masquée reste accessible par son adresse et
+par les liens des autres pages, avec ses boutons « Ajouter », « Modèles »… en haut de page
+(le fil d'Ariane s'arrête alors au secteur : « Accueil > Parc »). Pour interdire une page, retirer le droit dans le profil. L'interface simplifiée
+(Self-Service) n'est pas concernée.
+
+- Hook `redefine_menus` (`inc/menu.class.php`), appelé par GLPI avant chaque affichage du
+  menu : un changement s'applique dès la page suivante, y compris pour les utilisateurs
+  déjà connectés.
+- La liste proposée est le menu de l'administrateur qui configure : une entrée masquée
+  qui n'y figure pas (droit absent, plugin désactivé) reste masquée à l'enregistrement.
+- *Configuration > Plugins* n'est jamais masquable : il mène à la page de réglage.
+- Stockage : clé `menu_hidden`, objet JSON `{ secteur: [clé d'entrée, …] }` ;
+  `__dashboard` désigne le lien « Tableau de bord ».
 
 ### Nom de l'entité affiché
 
@@ -83,12 +108,13 @@ définie dans `setup.php` : la relever seulement après vérification sur GLPI 1
 ```
 custombranding/
 ├── setup.php                  Métadonnées, compatibilité, hooks, droits
-├── hook.php                   Installation / mise à jour / désinstallation, hook change_entity
+├── hook.php                   Installation / mise à jour / désinstallation, hooks change_entity et redefine_menus
 ├── inc/
 │   ├── config.class.php       Configuration (API Config de GLPI) + formulaire
 │   ├── entitypath.class.php   Nom de l'entité active sans les entités parentes non habilitées
 │   ├── image.class.php        Validation des envois, stockage, diffusion des images
 │   ├── login.class.php        Page de connexion en deux colonnes (style, script, illustration)
+│   ├── menu.class.php         Entrées du menu principal masquées
 │   ├── stylesheet.class.php   Génération de la feuille de style dynamique
 │   └── toolbox.class.php      Compatibilité GLPI 10/11, URL, échappement, couleurs, cache HTTP
 ├── front/
@@ -224,7 +250,12 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
     curl -s -o /dev/null -w '%{http_code}\n' "$BASE/plugins/custombranding/front/config.form.php"
     ```
 
-11. **Désinstallation** : le dossier `files/_plugins/custombranding` disparaît et la requête
+11. **Menu** : masquer *Parc > PDU* et le *Tableau de bord* de l'Assistance : ils
+    disparaissent du menu et de « Chercher dans le menu » ; l'adresse
+    `front/pdu.php` s'ouvre toujours, avec le bouton « Ajouter ». Masquer toutes les
+    entrées de *Gestion* : le secteur disparaît. Décocher : tout revient à la page suivante,
+    sans reconnexion.
+12. **Désinstallation** : le dossier `files/_plugins/custombranding` disparaît et la requête
     `SELECT * FROM glpi_configs WHERE context = 'plugin:custombranding';` ne renvoie rien.
 
 ## Limites connues
@@ -237,6 +268,8 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
 - Page de connexion en deux colonnes : elle repose sur le sélecteur CSS `:has()`
   (navigateurs depuis fin 2023) ; un navigateur plus ancien affiche la présentation de GLPI.
   Ses couleurs (fond crème, orange) sont fixes et ne suivent pas la palette.
+- Menu : sur une page masquée ouverte par son adresse, le fil d'Ariane s'arrête au secteur
+  (le modèle de GLPI n'affiche ce niveau que pour une entrée qui a un lien dans le menu).
 - Le favicon est remplacé par un petit script : sans JavaScript, le navigateur peut
   conserver l'icône native de GLPI.
 

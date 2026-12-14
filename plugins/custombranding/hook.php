@@ -92,6 +92,28 @@ function plugin_custombranding_uninstall()
 }
 
 /**
+ * Hook « redefine_menus » : appelé par GLPI juste avant d'afficher le menu.
+ * Retire les entrées masquées dans la configuration du plugin.
+ *
+ * @param mixed $menu Menu fourni par GLPI
+ *
+ * @return mixed Menu à afficher
+ */
+function plugin_custombranding_redefine_menus($menu)
+{
+    try {
+        return PluginCustombrandingMenu::apply($menu);
+    } catch (\Throwable $e) {
+        // Le menu doit toujours s'afficher : en cas d'erreur, il reste complet.
+        trigger_error(
+            sprintf('Custom Branding : entrées du menu non masquées : %s', $e->getMessage()),
+            E_USER_WARNING
+        );
+        return $menu;
+    }
+}
+
+/**
  * Hook « change_entity » : appelé par GLPI à la connexion et à chaque changement
  * d'entité, juste après le calcul du nom de l'entité active.
  *

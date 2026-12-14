@@ -7,6 +7,10 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
+#: inc/menu.class.php:244
+msgid "\"Setup > Plugins\" always stays visible: it leads to this page."
+msgstr ""
+
 #: inc/config.class.php:460
 #, php-format
 msgid "%1$s – max. %2$s"
@@ -182,6 +186,10 @@ msgstr ""
 msgid "Main logo"
 msgstr ""
 
+#: inc/menu.class.php:205
+msgid "Menu"
+msgstr ""
+
 #: inc/config.class.php:93
 msgid "Menu background"
 msgstr ""
@@ -204,6 +212,10 @@ msgstr ""
 
 #: inc/config.class.php:390
 msgid "Restore GLPI defaults"
+msgstr ""
+
+#: inc/menu.class.php:213
+msgid "Rights do not change: a hidden page remains reachable from its address and from links in other pages."
 msgstr ""
 
 #: inc/login.class.php:92
@@ -269,6 +281,10 @@ msgstr ""
 
 #: front/config.form.php:43
 msgid "The submitted data exceeds the maximum size allowed by the server (post_max_size)."
+msgstr ""
+
+#: inc/menu.class.php:210
+msgid "Tick the entries to hide from the side menu and from \"Find menu\", for all profiles."
 msgstr ""
 
 #: inc/config.class.php:494

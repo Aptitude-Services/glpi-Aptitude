@@ -7,6 +7,10 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
+#: inc/menu.class.php:244
+msgid "\"Setup > Plugins\" always stays visible: it leads to this page."
+msgstr "« Configuration > Plugins » reste toujours affiché : il mène à cette page."
+
 #: inc/config.class.php:460
 #, php-format
 msgid "%1$s – max. %2$s"
@@ -182,6 +186,10 @@ msgstr "Logos et images"
 msgid "Main logo"
 msgstr "Logo principal"
 
+#: inc/menu.class.php:205
+msgid "Menu"
+msgstr "Menu"
+
 #: inc/config.class.php:93
 msgid "Menu background"
 msgstr "Fond du menu"
@@ -205,6 +213,10 @@ msgstr "Remplace le copyright de GLPI sous le cadre de connexion. {year} = anné
 #: inc/config.class.php:390
 msgid "Restore GLPI defaults"
 msgstr "Restaurer l’apparence par défaut de GLPI"
+
+#: inc/menu.class.php:213
+msgid "Rights do not change: a hidden page remains reachable from its address and from links in other pages."
+msgstr "Les droits ne changent pas : une page masquée reste accessible par son adresse et par les liens des autres pages."
 
 #: inc/login.class.php:92
 msgid "Show password"
@@ -270,6 +282,10 @@ msgstr "Le dossier de stockage n’est pas accessible en écriture."
 #: front/config.form.php:43
 msgid "The submitted data exceeds the maximum size allowed by the server (post_max_size)."
 msgstr "Les données envoyées dépassent la taille maximale autorisée par le serveur (post_max_size)."
+
+#: inc/menu.class.php:210
+msgid "Tick the entries to hide from the side menu and from \"Find menu\", for all profiles."
+msgstr "Cochez les entrées à masquer du menu latéral et de « Chercher dans le menu », pour tous les profils."
 
 #: inc/config.class.php:494
 msgid "To hide the login source dropdown: Setup > General > General setup, option \"Display source dropdown on login page\"."

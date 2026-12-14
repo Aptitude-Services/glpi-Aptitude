@@ -28,7 +28,9 @@ if (!defined('GLPI_ROOT')) {
  *    (« {year} » = année en cours), chaîne vide = texte de GLPI ;
  *  - login_hide_copyright : « 1 » pour n'afficher aucun copyright (le texte ci-dessus est ignoré) ;
  *  - login_layout : « split » pour la page de connexion en deux colonnes (illustration à gauche,
- *    formulaire à droite), chaîne vide = présentation de GLPI.
+ *    formulaire à droite), chaîne vide = présentation de GLPI ;
+ *  - menu_hidden : entrées masquées du menu principal, objet JSON { secteur: [clé, …] }
+ *    (voir PluginCustombrandingMenu), chaîne vide = menu complet.
  */
 class PluginCustombrandingConfig
 {
@@ -66,7 +68,7 @@ class PluginCustombrandingConfig
         $keys = array_merge(
             PluginCustombrandingImage::getSlotKeys(),
             array_keys(self::COLORS),
-            ['font_family', 'login_hide_help', 'login_footer_text', 'login_hide_copyright', 'login_layout']
+            ['font_family', 'login_hide_help', 'login_footer_text', 'login_hide_copyright', 'login_layout', 'menu_hidden']
         );
         return array_fill_keys($keys, '');
     }
@@ -349,7 +351,19 @@ class PluginCustombrandingConfig
             $values['login_footer_text'] = $text;
         }
 
-        // 4. Images : suppression demandée, puis éventuel nouvel envoi (prioritaire).
+        // 4. Menu : seulement si la section a été envoyée (aucune case cochée = aucune valeur).
+        if (!empty($post['menu_form'])) {
+            $is_glpi10 = !PluginCustombrandingToolbox::isGlpi11OrLater();
+            $menu      = PluginCustombrandingMenu::buildFromPost($post['menu_hidden'] ?? null, $is_glpi10);
+            if ($is_glpi10) {
+                /** @var \DBmysql $DB */
+                global $DB;
+                $menu = $DB->escape($menu);
+            }
+            $values['menu_hidden'] = $menu;
+        }
+
+        // 5. Images : suppression demandée, puis éventuel nouvel envoi (prioritaire).
         foreach (PluginCustombrandingImage::getSlots() as $slot => $slot_meta) {
             if (!empty($post['delete_' . $slot])) {
                 PluginCustombrandingImage::delete($slot);
@@ -384,7 +398,7 @@ class PluginCustombrandingConfig
     }
 
     /**
-     * Supprime toutes les personnalisations (images et couleurs).
+     * Supprime toutes les personnalisations (images, couleurs, options, entrées du menu masquées).
      *
      * @return void
      */
@@ -523,6 +537,9 @@ class PluginCustombrandingConfig
             __('To hide the login source dropdown: Setup > General > General setup, option "Display source dropdown on login page".', 'custombranding')
         ) . '</p>';
         echo '</div></div>';
+
+        // --- Menu -----------------------------------------------------------------
+        PluginCustombrandingMenu::showFormCard();
 
         echo '<div class="mb-4">';
         echo '<button type="submit" name="update" value="1" class="btn btn-primary">'
