@@ -47,6 +47,10 @@ class PluginCustombrandingImage
             'extensions' => ['png', 'jpg', 'jpeg', 'webp', 'svg'],
             'max_size'   => 5242880, // 5 Mio
         ],
+        'login_illustration' => [
+            'extensions' => ['png', 'jpg', 'jpeg', 'webp', 'svg'],
+            'max_size'   => 5242880,
+        ],
         'favicon' => [
             'extensions' => ['ico', 'png', 'gif', 'svg'],
             'max_size'   => 524288, // 512 Kio
@@ -145,6 +149,10 @@ class PluginCustombrandingImage
             'login_background' => [
                 __('Login page background', 'custombranding'),
                 __('Full screen.', 'custombranding'),
+            ],
+            'login_illustration' => [
+                __('Login page illustration', 'custombranding'),
+                __('Left panel of the two-column layout, about 900 × 1100 px. Default: support technician.', 'custombranding'),
             ],
             'favicon' => [
                 __('Favicon', 'custombranding'),

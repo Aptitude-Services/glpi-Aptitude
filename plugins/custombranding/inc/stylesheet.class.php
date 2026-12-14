@@ -28,6 +28,8 @@ if (!defined('GLPI_ROOT')) {
  *  - lien « Aide »   : bloc « .text-center » enfant de « .page-anonymous .container-tight »
  *                      contenant l'icône « .ti-help » (ajouté en GLPI 12.0, absent de 10 et 11) ;
  *  - copyright       : lien « a.copyright » (Html::getCopyrightMessage()) dans le pied du cadre de connexion ;
+ *  - deux colonnes   : cadre « .page-anonymous .container-tight » qui contient « #login_name »
+ *                      (resources/login-split.css) ;
  *  - tableau de bord plein écran / intégré : « .dashboard.fullscreen .glpi_logo » (vérifié sur GLPI 12) ;
  *  - couleurs        : variables CSS de GLPI 11/12 (--tblr-primary, --glpi-mainmenu-bg…) ;
  *                      GLPI 10 (Bootstrap 5.1) compile ses couleurs : surcharges explicites en complément.
@@ -190,6 +192,9 @@ class PluginCustombrandingStylesheet
         $logo       = PluginCustombrandingConfig::getImageUrl('login_logo');
         $background = PluginCustombrandingConfig::getImageUrl('login_background');
         $bg_color   = PluginCustombrandingConfig::getColor('color_login_bg');
+        // Deux colonnes : la carte, le fond et la taille du logo de la page de connexion
+        // viennent de resources/login-split.css (voir buildLoginSplitRules()).
+        $split      = PluginCustombrandingLogin::isEnabled();
 
         $css = '';
 
@@ -207,6 +212,11 @@ class PluginCustombrandingStylesheet
                     margin-bottom: 0 !important;
                 }
 
+                CSS;
+        }
+
+        if ($logo !== null && !$split) {
+            $css .= <<<CSS
                 /* Le bloc du logo et la carte du formulaire forment un seul cadre. */
                 .page-anonymous .container-tight > .text-center:first-child {
                     background: var(--tblr-card-bg, var(--tblr-bg-surface));
@@ -274,7 +284,7 @@ class PluginCustombrandingStylesheet
                 CSS;
         }
 
-        if ($background !== null || $bg_color !== '') {
+        if (!$split && ($background !== null || $bg_color !== '')) {
             $rules = [];
             if ($bg_color !== '') {
                 $rules[] = 'background-color: ' . $bg_color . ' !important;';
@@ -322,6 +332,39 @@ class PluginCustombrandingStylesheet
                 /* Page de connexion : copyright de l'entreprise à la place de celui de GLPI */
                 .page-anonymous .container-tight > .text-center:has(> a.copyright)::before {
                     content: {$content};
+                }
+
+                CSS;
+        }
+
+        if ($split) {
+            $css .= self::buildLoginSplitRules();
+        }
+
+        return $css;
+    }
+
+    /**
+     * Page de connexion en deux colonnes : règles de resources/login-split.css et illustration.
+     * Les autres pages anonymes ne sont pas concernées (règles limitées au cadre de « #login_name »).
+     *
+     * @return string
+     */
+    private static function buildLoginSplitRules(): string
+    {
+        $css = PluginCustombrandingLogin::getStylesheet();
+        if ($css === '') {
+            return '';
+        }
+
+        $illustration = PluginCustombrandingLogin::getIllustrationUrl();
+        if ($illustration !== null) {
+            $url  = self::cssUrl($illustration);
+            $css .= <<<CSS
+
+                /* Page de connexion en deux colonnes : illustration */
+                body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) {
+                    --cb-login-illustration: {$url};
                 }
 
                 CSS;

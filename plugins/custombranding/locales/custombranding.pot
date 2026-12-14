@@ -36,6 +36,10 @@ msgstr ""
 msgid "Buttons and active elements."
 msgstr ""
 
+#: inc/login.class.php:94
+msgid "Caps Lock is on"
+msgstr ""
+
 #: inc/image.class.php:139
 msgid "Collapsed menu, 40 × 40 px."
 msgstr ""
@@ -101,6 +105,10 @@ msgstr ""
 msgid "Help link"
 msgstr ""
 
+#: inc/login.class.php:93
+msgid "Hide password"
+msgstr ""
+
 #: inc/config.class.php:472
 msgid "Hide the copyright"
 msgstr ""
@@ -111,6 +119,10 @@ msgstr ""
 
 #: inc/config.class.php:386
 msgid "I confirm the deletion of all custom images and colours"
+msgstr ""
+
+#: inc/config.class.php:474
+msgid "Illustration on the left, form on the right. The background colour and image are then not used."
 msgstr ""
 
 #: inc/image.class.php:508
@@ -126,12 +138,20 @@ msgstr ""
 msgid "Interface font"
 msgstr ""
 
+#: inc/image.class.php:155
+msgid "Left panel of the two-column layout, about 900 × 1100 px. Default: support technician."
+msgstr ""
+
 #: inc/config.class.php:89
 msgid "Link colour"
 msgstr ""
 
 #: inc/config.class.php:90
 msgid "Links in pages."
+msgstr ""
+
+#: inc/login.class.php:91
+msgid "Log in"
 msgstr ""
 
 #: inc/config.class.php:454
@@ -144,6 +164,10 @@ msgstr ""
 
 #: inc/config.class.php:101
 msgid "Login page background colour"
+msgstr ""
+
+#: inc/image.class.php:154
+msgid "Login page illustration"
 msgstr ""
 
 #: inc/image.class.php:142
@@ -180,6 +204,10 @@ msgstr ""
 
 #: inc/config.class.php:390
 msgid "Restore GLPI defaults"
+msgstr ""
+
+#: inc/login.class.php:92
+msgid "Show password"
 msgstr ""
 
 #: inc/config.class.php:94
@@ -247,6 +275,10 @@ msgstr ""
 msgid "To hide the login source dropdown: Setup > General > General setup, option \"Display source dropdown on login page\"."
 msgstr ""
 
+#: inc/config.class.php:472
+msgid "Two-column layout"
+msgstr ""
+
 #: hook.php:49
 #, php-format
 msgid "Unable to create or write to the directory \"%s\". Check the permissions of the web server user."
@@ -262,6 +294,10 @@ msgstr ""
 
 #: inc/config.class.php:504
 msgid "Use this colour"
+msgstr ""
+
+#: inc/config.class.php:481
+msgid "Use this layout"
 msgstr ""
 
 #: inc/config.class.php:102

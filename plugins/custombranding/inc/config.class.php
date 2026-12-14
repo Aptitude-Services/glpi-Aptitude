@@ -20,13 +20,15 @@ if (!defined('GLPI_ROOT')) {
  * contexte « plugin:custombranding ») : aucune table dédiée n'est nécessaire.
  *
  * Clés :
- *  - logo_main, logo_reduced, login_logo, login_background, favicon :
+ *  - logo_main, logo_reduced, login_logo, login_background, login_illustration, favicon :
  *    nom du fichier stocké (ex. « logo_main.png ») ou chaîne vide ;
  *  - color_* : couleur « #rrggbb » ou chaîne vide (= couleur native de GLPI) ;
  *  - login_hide_help : « 1 » pour masquer le lien « Aide » des pages anonymes, sinon chaîne vide ;
  *  - login_footer_text : texte affiché à la place du copyright de GLPI sur la page de connexion
  *    (« {year} » = année en cours), chaîne vide = texte de GLPI ;
- *  - login_hide_copyright : « 1 » pour n'afficher aucun copyright (le texte ci-dessus est ignoré).
+ *  - login_hide_copyright : « 1 » pour n'afficher aucun copyright (le texte ci-dessus est ignoré) ;
+ *  - login_layout : « split » pour la page de connexion en deux colonnes (illustration à gauche,
+ *    formulaire à droite), chaîne vide = présentation de GLPI.
  */
 class PluginCustombrandingConfig
 {
@@ -64,9 +66,19 @@ class PluginCustombrandingConfig
         $keys = array_merge(
             PluginCustombrandingImage::getSlotKeys(),
             array_keys(self::COLORS),
-            ['font_family', 'login_hide_help', 'login_footer_text', 'login_hide_copyright']
+            ['font_family', 'login_hide_help', 'login_footer_text', 'login_hide_copyright', 'login_layout']
         );
         return array_fill_keys($keys, '');
+    }
+
+    /**
+     * Page de connexion en deux colonnes (illustration à gauche, formulaire à droite) ?
+     *
+     * @return bool
+     */
+    public static function isLoginSplit(): bool
+    {
+        return self::get('login_layout') === 'split';
     }
 
     /**
@@ -317,6 +329,7 @@ class PluginCustombrandingConfig
         // 3. Page de connexion : case non cochée => lien « Aide » natif de GLPI.
         $values['login_hide_help']      = empty($post['login_hide_help']) ? '' : '1';
         $values['login_hide_copyright'] = empty($post['login_hide_copyright']) ? '' : '1';
+        $values['login_layout']         = empty($post['login_layout_split']) ? '' : 'split';
 
         // Texte de copyright. GLPI 10 transmet $_POST échappé pour SQL et encodé en HTML,
         // et attend des valeurs déjà échappées pour SQL : on nettoie le texte réellement saisi.
@@ -453,6 +466,22 @@ class PluginCustombrandingConfig
         echo '<div class="card-header"><h3 class="card-title"><i class="ti ti-login me-2"></i>'
             . PluginCustombrandingToolbox::e(__('Login page', 'custombranding')) . '</h3></div>';
         echo '<div class="card-body">';
+        echo '<div class="row g-3 align-items-center py-2 border-bottom">';
+        echo '<div class="col-12 col-lg-4">';
+        echo '<label class="form-label fw-bold mb-1" for="custombranding_login_layout_split">'
+            . PluginCustombrandingToolbox::e(__('Two-column layout', 'custombranding')) . '</label>';
+        echo '<div class="small text-muted">' . PluginCustombrandingToolbox::e(
+            __('Illustration on the left, form on the right. The background colour and image are then not used.', 'custombranding')
+        ) . '</div>';
+        echo '</div>';
+        echo '<div class="col-12 col-lg-8">';
+        echo '<label class="form-check form-switch mb-0">'
+            . '<input type="checkbox" class="form-check-input" id="custombranding_login_layout_split"'
+            . ' name="login_layout_split" value="1"' . (self::isLoginSplit() ? ' checked' : '') . '>'
+            . '<span class="form-check-label">' . PluginCustombrandingToolbox::e(__('Use this layout', 'custombranding')) . '</span>'
+            . '</label>';
+        echo '</div>';
+        echo '</div>';
         echo '<div class="row g-3 align-items-center py-2 border-bottom">';
         echo '<div class="col-12 col-lg-4">';
         echo '<label class="form-label fw-bold mb-1" for="custombranding_login_footer_text">'

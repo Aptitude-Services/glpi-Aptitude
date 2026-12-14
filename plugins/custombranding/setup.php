@@ -58,14 +58,14 @@ function plugin_init_custombranding()
     }
 
     // GLPI 11 et 12 : les scripts « front/ » des plugins exigent par défaut une session
-    // authentifiée. Les images et la feuille de style doivent aussi être servies
-    // sur la page de connexion (visiteur anonyme). Le formulaire de configuration
+    // authentifiée. Les images, la feuille de style et le script de la page de connexion
+    // doivent aussi être servis au visiteur anonyme. Le formulaire de configuration
     // est réservé aux administrateurs (contrôle doublé dans le script lui-même).
     // GLPI 10 (>= 10.0.10) laisse ces scripts accessibles par défaut : rien à déclarer.
     if (method_exists('Glpi\Http\Firewall', 'addPluginStrategyForLegacyScripts')) {
         \Glpi\Http\Firewall::addPluginStrategyForLegacyScripts(
             'custombranding',
-            '#^/front/(asset|branding\.css)\.php$#',
+            '#^/front/(asset|branding\.css|login\.js)\.php$#',
             \Glpi\Http\Firewall::STRATEGY_NO_CHECK
         );
         \Glpi\Http\Firewall::addPluginStrategyForLegacyScripts(
@@ -97,12 +97,28 @@ function plugin_init_custombranding()
         // Ne jamais bloquer l'affichage de GLPI à cause du branding.
         $favicon_tags = [];
     }
+    $anonymous_js = [];
     if (count($favicon_tags) > 0) {
         $PLUGIN_HOOKS['add_header_tag']['custombranding']                = $favicon_tags;
         $PLUGIN_HOOKS['add_header_tag_anonymous_page']['custombranding'] = $favicon_tags;
 
-        $PLUGIN_HOOKS['add_javascript']['custombranding'][]              = $js_dir . 'branding.js';
-        $PLUGIN_HOOKS['add_javascript_anonymous_page']['custombranding'] = [$js_dir . 'branding.js'];
+        $PLUGIN_HOOKS['add_javascript']['custombranding'][] = $js_dir . 'branding.js';
+        $anonymous_js[]                                     = $js_dir . 'branding.js';
+    }
+
+    // Page de connexion en deux colonnes : script servi par PHP (textes traduits),
+    // identique en GLPI 10, 11 et 12. Sa feuille de style passe par branding.css.php.
+    try {
+        $login_split = PluginCustombrandingLogin::isEnabled();
+    } catch (\Throwable $e) {
+        $login_split = false;
+    }
+    if ($login_split) {
+        $anonymous_js[] = 'front/login.js.php';
+    }
+
+    if (count($anonymous_js) > 0) {
+        $PLUGIN_HOOKS['add_javascript_anonymous_page']['custombranding'] = $anonymous_js;
     }
 
     // En-tête et menu utilisateur : même règle pour le nom de l'entité active,

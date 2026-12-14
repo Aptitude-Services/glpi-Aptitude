@@ -11,12 +11,38 @@ Personnalise l'identité visuelle de GLPI **sans modifier le cœur** de l'applic
   d'authentification sur la page de login ») ;
 - copyright de la page de connexion : le texte de GLPI (« GLPI Copyright (C) … Teclib' »)
   peut être remplacé par celui de l'entreprise (`{year}` = année en cours) ou masqué ;
+- page de connexion en deux colonnes (option) : illustration à gauche, formulaire à droite
+  (voir ci-dessous) ;
 - logo du tableau de bord en plein écran (ou intégré) : logo de la page de connexion
   sur fond blanc, logo principal en thème sombre (chacun remplace l'autre s'il manque) ;
 - favicon ;
 - palette : couleur primaire, texte sur primaire, liens, fond et texte du menu ;
 - nom de l'entité : un utilisateur voit son entité sans les entités parentes
   (voir ci-dessous).
+
+### Page de connexion en deux colonnes
+
+Option *Page de connexion > Mise en page en deux colonnes*. La page de connexion devient
+une carte blanche posée sur un fond crème :
+
+- à gauche, l'illustration : celle livrée avec le plugin (technicien du support,
+  `public/images/login-illustration.jpg`) ou l'image déposée dans *Illustration de la page
+  de connexion* (environ 900 × 1100 px, portrait) ; masquée sur les écrans étroits ;
+- à droite, le logo de la page de connexion (affiché à 38 px de haut : préférer le logo
+  horizontal), le titre « Connexion », les champs avec leur icône, « Se souvenir de moi »
+  et « Mot de passe oublié ? » sur une même ligne, le bouton orange, puis le copyright ;
+- un bouton pour afficher le mot de passe et une alerte « Majuscules verrouillées ».
+
+La couleur et l'image d'arrière-plan de la page de connexion ne sont alors pas utilisées.
+Le lien « Aide » et le copyright suivent leurs réglages habituels. Les autres pages
+anonymes (mot de passe oublié, erreur de connexion…) gardent la présentation de GLPI.
+
+- Feuille de style : `resources/login-split.css`, insérée dans `front/branding.css.php` ;
+  elle ne vise que le cadre qui contient `#login_name`.
+- Script : `resources/login-split.js`, servi par `front/login.js.php` avec ses textes
+  traduits (les traductions du plugin ne sont chargées qu'après `plugin_init`). Sans
+  JavaScript, la page reste utilisable : le titre reste celui de GLPI et le lien
+  « Mot de passe oublié ? » reste sous le bouton.
 
 ### Nom de l'entité affiché
 
@@ -62,12 +88,18 @@ custombranding/
 │   ├── config.class.php       Configuration (API Config de GLPI) + formulaire
 │   ├── entitypath.class.php   Nom de l'entité active sans les entités parentes non habilitées
 │   ├── image.class.php        Validation des envois, stockage, diffusion des images
+│   ├── login.class.php        Page de connexion en deux colonnes (style, script, illustration)
 │   ├── stylesheet.class.php   Génération de la feuille de style dynamique
 │   └── toolbox.class.php      Compatibilité GLPI 10/11, URL, échappement, couleurs, cache HTTP
 ├── front/
 │   ├── config.form.php        Page d'administration (clé à molette)
 │   ├── asset.php              Diffusion sécurisée des images (public)
-│   └── branding.css.php       Feuille de style dynamique (public)
+│   ├── branding.css.php       Feuille de style dynamique (public)
+│   └── login.js.php           Script de la page de connexion en deux colonnes (public)
+├── resources/
+│   ├── login-split.css        Style de la page de connexion en deux colonnes
+│   └── login-split.js         Titre, œil du mot de passe, alerte majuscules, lien déplacé
+├── public/images/login-illustration.jpg   Illustration par défaut
 ├── public/js/branding.js      Remplacement du favicon
 ├── public/js/entitypath.js    Sélecteur d'entités : nom de l'entité sans son chemin
 └── locales/                   custombranding.pot, fr_FR.po, fr_FR.mo
@@ -82,7 +114,8 @@ custombranding/
 | Noms de fichiers | Imposés : `<emplacement>.<ext>` (ex. `logo_main.png`) | Le nom envoyé n'est jamais utilisé : pas de path traversal possible |
 | CSS dynamique | `front/branding.css.php` (et non `css/`) | GLPI 11/12 n'exécutent les PHP de plugins que dans `front/`, `ajax/`, `report/` |
 | Script favicon | `public/js/branding.js` | GLPI 11/12 ne servent les fichiers statiques des plugins que depuis `public/` |
-| Accès anonyme (GLPI 11/12) | `Firewall::addPluginStrategyForLegacyScripts()` | `asset.php` et `branding.css.php` doivent fonctionner sur la page de connexion |
+| Script de la page de connexion | `front/login.js.php` (PHP) | Porte les textes traduits ; revalidé à chaque chargement comme la feuille de style |
+| Accès anonyme (GLPI 11/12) | `Firewall::addPluginStrategyForLegacyScripts()` | `asset.php`, `branding.css.php` et `login.js.php` doivent fonctionner sur la page de connexion |
 | Couleurs GLPI 11/12 | Variables CSS (`--tblr-primary`, `--glpi-mainmenu-bg`…) | Toute l'interface s'appuie dessus |
 | Couleurs GLPI 10 | Variables + surcharges explicites (boutons, badges, liens, menu) | Bootstrap 5.1 compile ses couleurs |
 
@@ -125,8 +158,9 @@ custombranding/
    # SELinux (RHEL) : le dossier files/ doit déjà porter le contexte httpd_sys_rw_content_t
    ```
 
-3. PHP : vérifier `upload_max_filesize` ≥ 5M et `post_max_size` ≥ 16M (cinq images
-   peuvent être envoyées en une fois ; l'arrière-plan peut atteindre 5 Mio).
+3. PHP : vérifier `upload_max_filesize` ≥ 5M et `post_max_size` ≥ 20M (six images
+   peuvent être envoyées en une fois ; l'arrière-plan et l'illustration peuvent atteindre
+   5 Mio chacun).
 4. Installer et activer : *Configuration > Plugins* > **Installer** puis **Activer**,
    ou en ligne de commande (GLPI 10, 11 et 12) :
 
@@ -159,6 +193,10 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
 3. **Logos** : déposer logo principal et logo réduit, replier/déplier le menu (écran
    ≥ 992 px), passer en menu horizontal (préférences utilisateur).
 4. **Page de connexion** : déposer logo et arrière-plan, se déconnecter, vérifier le rendu.
+   Activer ensuite *Mise en page en deux colonnes* : carte avec l'illustration à gauche,
+   titre « Connexion », œil du mot de passe, « Mot de passe oublié ? » à droite de
+   « Se souvenir de moi » ; formulaire seul sous 768 px de large ; page « Mot de passe
+   oublié » inchangée ; `front/login.js.php` répond 200 sans session.
 5. **Favicon** : déposer une icône, recharger : l'onglet affiche la nouvelle icône
    (vider le cache si besoin : les navigateurs mémorisent fortement les favicons).
 6. **Couleurs** : activer la couleur primaire et le fond du menu ; vérifier boutons, liens,
@@ -196,6 +234,9 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
 - GLPI 10 : les couleurs compilées par Bootstrap 5.1 sont surchargées pour les composants
   principaux ; quelques éléments secondaires peuvent garder la couleur de la palette.
 - Les couleurs activées s'appliquent à toutes les palettes, y compris les palettes sombres.
+- Page de connexion en deux colonnes : elle repose sur le sélecteur CSS `:has()`
+  (navigateurs depuis fin 2023) ; un navigateur plus ancien affiche la présentation de GLPI.
+  Ses couleurs (fond crème, orange) sont fixes et ne suivent pas la palette.
 - Le favicon est remplacé par un petit script : sans JavaScript, le navigateur peut
   conserver l'icône native de GLPI.
 

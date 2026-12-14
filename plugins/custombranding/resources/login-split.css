@@ -1,0 +1,355 @@
+/*
+ * Custom Branding : page de connexion en deux colonnes.
+ * Illustration à gauche, formulaire à droite, dans une carte posée sur un fond crème.
+ *
+ * Insérée dans la feuille dynamique (front/branding.css.php) quand l'option est active.
+ * Elle ne vise que le cadre qui contient le champ « #login_name » : les autres pages
+ * anonymes (mot de passe oublié, erreur de connexion…) gardent leur présentation.
+ * L'illustration est fournie par la variable « --cb-login-illustration » (ajoutée par le plugin).
+ *
+ * Structure de GLPI (templates/layout/page_card_notlogged.html.twig, pages/login.html.twig) :
+ *   main.page-anonymous > .flex-fill > .container-tight
+ *     > .text-center (logo « .glpi-logo »)
+ *     > main > .card.main-content-card > .card-body > form (champs, bouton)
+ *     > .text-center.text-muted (copyright)
+ *     > .text-center (lien « Aide »)
+ * Les utilitaires de GLPI (« mb-4 », « py-6 »…) sont déclarés « !important » :
+ * les surcharger en demande autant.
+ */
+
+/* ---------- Fond de la page ---------- */
+body.welcome-anonymous:has(#login_name) {
+    background: radial-gradient(120% 90% at 50% 0%, #fff8ec 0%, #fbeedb 100%) fixed #fbeedb !important;
+}
+body.welcome-anonymous .page-anonymous:has(#login_name) {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: transparent !important;
+}
+body.welcome-anonymous .page-anonymous:has(#login_name) > .flex-fill {
+    flex: 1 0 auto;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    margin: 0 !important;
+    padding: 2rem 1rem !important;
+}
+
+/* ---------- Carte : illustration (colonne 1) + formulaire (colonne 2) ---------- */
+body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    /* logo, formulaire, copyright (poussé en bas), lien « Aide » */
+    grid-template-rows: auto auto 1fr auto;
+    width: 100%;
+    max-width: 56.25rem !important;
+    min-height: 34rem;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    color: #1f2937;
+    background: #fff;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(120, 70, 20, 0.06), 0 24px 60px rgba(120, 70, 20, 0.14);
+}
+body.welcome-anonymous .page-anonymous .container-tight:has(#login_name)::before {
+    content: "";
+    grid-column: 1;
+    grid-row: 1 / -1;
+    background-color: #fbc15f;
+    background-image: var(--cb-login-illustration, none), linear-gradient(160deg, #fdd88c 0%, #fbc15f 55%, #f8ad45 100%);
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
+}
+body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) > * {
+    grid-column: 2;
+    min-width: 0;
+}
+
+/* ---------- Logo ---------- */
+body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) > .text-center:first-child {
+    margin: 0 !important;
+    padding: 34px 40px 0 !important;
+    background: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+}
+body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) .glpi-logo {
+    display: block !important;
+    width: auto !important;
+    max-width: 100% !important;
+    height: 38px !important;
+    margin: 4px auto 0 !important;
+    object-fit: contain;
+}
+
+/* ---------- Formulaire ---------- */
+body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) > main {
+    padding: 0 40px;
+}
+body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) .main-content-card {
+    max-width: 330px;
+    margin: 0 auto !important;
+    color: inherit;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) .main-content-card > .card-body {
+    padding: 0 !important;
+}
+body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) .card-body > form > .row {
+    --tblr-gutter-x: 0;
+    --tblr-gutter-y: 0;
+    margin: 0 !important;
+}
+body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) .card-body > form > .row > [class*="col"] {
+    flex: 0 0 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+}
+
+/* Titre « Connexion » (le texte court est posé par le script du plugin) */
+body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) .card-header.mb-4 {
+    display: block !important;
+    min-height: 0;
+    margin: 44px 0 24px !important;
+    padding: 0 !important;
+    text-align: center;
+    background: none !important;
+    border: 0 !important;
+}
+body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) .card-header.mb-4 h2 {
+    margin: 0 !important;
+    font-size: 1.625rem;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    color: #1f2937;
+}
+
+/* Champs */
+body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) .col-md-5 > .mb-3,
+body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) .col-md-5 > .mb-4 {
+    margin-bottom: 16px !important;
+}
+body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) .form-label {
+    margin-bottom: 7px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #1f2937;
+}
+body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) :is(#login_name, #login_password) {
+    height: 44px;
+    padding: 0 12px 0 38px;
+    font-size: 0.875rem;
+    color: #1f2937;
+    background-color: #fff;
+    background-repeat: no-repeat;
+    background-position: 12px center;
+    background-size: 17px 17px;
+    border: 1px solid #d8cfc4;
+    border-radius: 8px;
+    box-shadow: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) #login_name {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b8178' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21a8 8 0 0 1 16 0'/%3E%3C/svg%3E");
+}
+body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) #login_password {
+    padding-right: 46px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b8178' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='11' width='16' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E");
+}
+body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) :is(#login_name, #login_password):hover {
+    border-color: #bfb4a7;
+}
+body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) :is(#login_name, #login_password):focus {
+    border-color: #b8540f;
+    outline: 0;
+    box-shadow: 0 0 0 1px #b8540f, 0 0 0 4px rgba(232, 120, 26, 0.18);
+}
+
+/* Œil « afficher le mot de passe » et alerte majuscules (ajoutés par le script du plugin) */
+body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) .cb-password {
+    position: relative;
+}
+body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) .cb-password-toggle {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    color: #6b6259;
+    background: transparent;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+}
+body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) .cb-password-toggle:hover {
+    color: #1f2937;
+    background: #f6efe6;
+}
+body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) .cb-password-toggle:focus-visible {
+    outline: 2px solid #b8540f;
+    outline-offset: 0;
+}
+body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) .cb-caps-lock {
+    margin-top: 7px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #8a4a0b;
+}
+
+/* « Se souvenir de moi » et « Mot de passe oublié ? » sur une ligne */
+body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) :is(.mb-2:has(#login_remember), .cb-login-options) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 10px;
+    margin: 2px 0 20px !important;
+}
+body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) .form-check:has(#login_remember) {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    font-size: 0.8125rem;
+    cursor: pointer;
+}
+body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) #login_remember {
+    float: none;
+    flex: none;
+    width: 17px;
+    height: 17px;
+    margin: 0;
+    border: 1.5px solid #a39b91;
+    border-radius: 4px;
+    box-shadow: none;
+    cursor: pointer;
+}
+body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) #login_remember:checked {
+    background-color: #e8781a;
+    border-color: #e8781a;
+}
+body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) #login_remember:focus-visible {
+    outline: 2px solid #b8540f;
+    outline-offset: 2px;
+}
+body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) .forgot_password {
+    margin: 0 !important;
+    text-align: right !important;
+}
+/* Sans le script, le lien reste sous le bouton : centré. */
+body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) .form-footer .forgot_password {
+    margin-top: 12px !important;
+    text-align: center !important;
+}
+body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) .forgot_password a {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #b8540f;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) .forgot_password a:hover {
+    color: #8a3f0a;
+}
+body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) .forgot_password a:focus-visible {
+    outline: 2px solid #b8540f;
+    outline-offset: 2px;
+    border-radius: 3px;
+}
+
+/* Bouton « Se connecter », puis trait de séparation */
+body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) .form-footer {
+    margin: 0 !important;
+    padding-bottom: 26px;
+    border-bottom: 1px solid #efe7dc;
+}
+body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) .form-footer .btn-primary {
+    height: 46px;
+    margin: 0 !important;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: #fff !important;
+    background: linear-gradient(180deg, #f59a3a 0%, #ee8420 100%) !important;
+    border: 0 !important;
+    border-radius: 8px;
+    box-shadow: 0 6px 14px rgba(238, 132, 32, 0.28);
+    transition: filter 0.15s;
+}
+body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) .form-footer .btn-primary:hover {
+    filter: brightness(0.95);
+}
+body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) .form-footer .btn-primary:focus-visible {
+    outline: 2px solid #b8540f;
+    outline-offset: 3px;
+}
+
+/* ---------- Pied de page (copyright) et lien « Aide » ---------- */
+body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) > .text-center.text-muted {
+    align-self: end;
+    margin: 0 !important;
+    padding: 28px 40px 22px;
+    font-size: 0.75rem;
+    color: #6b7280 !important;
+}
+body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) > .text-center:has(> a > .ti-help) {
+    margin: -12px 0 0 !important;
+    padding: 0 40px 20px;
+    font-size: 0.75rem;
+}
+
+/* ---------- Écrans étroits : formulaire seul ---------- */
+@media (max-width: 767.98px) {
+    body.welcome-anonymous .page-anonymous:has(#login_name) > .flex-fill {
+        justify-content: flex-start !important;
+        padding: 1rem !important;
+    }
+    body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) {
+        grid-template-columns: minmax(0, 1fr);
+        max-width: 26rem !important;
+        min-height: 0;
+        border-radius: 14px;
+    }
+    body.welcome-anonymous .page-anonymous .container-tight:has(#login_name)::before {
+        display: none;
+    }
+    body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) > * {
+        grid-column: 1;
+    }
+    body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) > .text-center:first-child {
+        padding: 28px 22px 0 !important;
+    }
+    body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) .glpi-logo {
+        height: 32px !important;
+    }
+    body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) > main {
+        padding: 0 22px;
+    }
+    body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) .card-header.mb-4 {
+        margin: 32px 0 20px !important;
+    }
+    body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) > .text-center.text-muted {
+        padding: 24px 22px 18px;
+    }
+    body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) > .text-center:has(> a > .ti-help) {
+        padding: 0 22px 18px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) * {
+        transition: none !important;
+    }
+}

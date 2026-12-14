@@ -36,6 +36,10 @@ msgstr "Onglet du navigateur, 32 × 32 px."
 msgid "Buttons and active elements."
 msgstr "Boutons et éléments actifs."
 
+#: inc/login.class.php:94
+msgid "Caps Lock is on"
+msgstr "Majuscules verrouillées"
+
 #: inc/image.class.php:139
 msgid "Collapsed menu, 40 × 40 px."
 msgstr "Menu replié, 40 × 40 px."
@@ -101,6 +105,10 @@ msgstr "Valeur par défaut de GLPI"
 msgid "Help link"
 msgstr "Lien « Aide »"
 
+#: inc/login.class.php:93
+msgid "Hide password"
+msgstr "Masquer le mot de passe"
+
 #: inc/config.class.php:472
 msgid "Hide the copyright"
 msgstr "Masquer le copyright"
@@ -112,6 +120,10 @@ msgstr "Masquer ce lien"
 #: inc/config.class.php:386
 msgid "I confirm the deletion of all custom images and colours"
 msgstr "Je confirme la suppression de toutes les images et couleurs personnalisées"
+
+#: inc/config.class.php:474
+msgid "Illustration on the left, form on the right. The background colour and image are then not used."
+msgstr "Illustration à gauche, formulaire à droite. La couleur et l’image d’arrière-plan ne sont alors pas utilisées."
 
 #: inc/image.class.php:508
 #, php-format
@@ -126,6 +138,10 @@ msgstr "Icônes comprises."
 msgid "Interface font"
 msgstr "Police de l’interface"
 
+#: inc/image.class.php:155
+msgid "Left panel of the two-column layout, about 900 × 1100 px. Default: support technician."
+msgstr "Panneau gauche de la mise en page en deux colonnes, environ 900 × 1100 px. Par défaut : technicien du support."
+
 #: inc/config.class.php:89
 msgid "Link colour"
 msgstr "Couleur des liens"
@@ -133,6 +149,10 @@ msgstr "Couleur des liens"
 #: inc/config.class.php:90
 msgid "Links in pages."
 msgstr "Liens dans les pages."
+
+#: inc/login.class.php:91
+msgid "Log in"
+msgstr "Connexion"
 
 #: inc/config.class.php:454
 msgid "Login page"
@@ -145,6 +165,10 @@ msgstr "Arrière-plan de la page de connexion"
 #: inc/config.class.php:101
 msgid "Login page background colour"
 msgstr "Couleur de fond de la page de connexion"
+
+#: inc/image.class.php:154
+msgid "Login page illustration"
+msgstr "Illustration de la page de connexion"
 
 #: inc/image.class.php:142
 msgid "Login page logo"
@@ -181,6 +205,10 @@ msgstr "Remplace le copyright de GLPI sous le cadre de connexion. {year} = anné
 #: inc/config.class.php:390
 msgid "Restore GLPI defaults"
 msgstr "Restaurer l’apparence par défaut de GLPI"
+
+#: inc/login.class.php:92
+msgid "Show password"
+msgstr "Afficher le mot de passe"
 
 #: inc/config.class.php:94
 msgid "Sidebar and top bar."
@@ -247,6 +275,10 @@ msgstr "Les données envoyées dépassent la taille maximale autorisée par le s
 msgid "To hide the login source dropdown: Setup > General > General setup, option \"Display source dropdown on login page\"."
 msgstr "Pour masquer la liste « Source de connexion » : Configuration > Générale > Configuration générale, option « Afficher la liste des sources d’authentification sur la page de login »."
 
+#: inc/config.class.php:472
+msgid "Two-column layout"
+msgstr "Mise en page en deux colonnes"
+
 #: hook.php:49
 #, php-format
 msgid "Unable to create or write to the directory \"%s\". Check the permissions of the web server user."
@@ -263,6 +295,10 @@ msgstr "Emplacement d’image inconnu."
 #: inc/config.class.php:504
 msgid "Use this colour"
 msgstr "Utiliser cette couleur"
+
+#: inc/config.class.php:481
+msgid "Use this layout"
+msgstr "Utiliser cette mise en page"
 
 #: inc/config.class.php:102
 msgid "When there is no background image."
