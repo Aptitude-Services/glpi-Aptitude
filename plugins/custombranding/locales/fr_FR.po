@@ -24,7 +24,7 @@ msgstr "Toutes les pages, connexion comprise."
 msgid "Automatic when disabled."
 msgstr "Automatique si désactivée."
 
-#: inc/config.class.php:399
+#: inc/config.class.php:481
 msgid "Below the login form (login, forgotten password…)."
 msgstr "Sous le cadre de connexion (connexion, mot de passe oublié…)."
 
@@ -51,6 +51,10 @@ msgstr "Configuration partiellement enregistrée."
 #: inc/config.class.php:287
 msgid "Configuration saved."
 msgstr "Configuration enregistrée."
+
+#: inc/config.class.php:459
+msgid "Copyright text"
+msgstr "Texte de copyright"
 
 #: front/config.form.php:64
 msgid "Custom Branding"
@@ -93,11 +97,15 @@ msgstr "Plein écran."
 msgid "GLPI default"
 msgstr "Valeur par défaut de GLPI"
 
-#: inc/config.class.php:397
+#: inc/config.class.php:479
 msgid "Help link"
 msgstr "Lien « Aide »"
 
-#: inc/config.class.php:406
+#: inc/config.class.php:472
+msgid "Hide the copyright"
+msgstr "Masquer le copyright"
+
+#: inc/config.class.php:488
 msgid "Hide this link"
 msgstr "Masquer ce lien"
 
@@ -126,7 +134,7 @@ msgstr "Couleur des liens"
 msgid "Links in pages."
 msgstr "Liens dans les pages."
 
-#: inc/config.class.php:392
+#: inc/config.class.php:454
 msgid "Login page"
 msgstr "Page de connexion"
 
@@ -165,6 +173,10 @@ msgstr "Couleur primaire"
 #: inc/image.class.php:138
 msgid "Reduced logo"
 msgstr "Logo réduit"
+
+#: inc/config.class.php:461
+msgid "Replaces the GLPI copyright under the login form. {year} = current year; empty = GLPI text."
+msgstr "Remplace le copyright de GLPI sous le cadre de connexion. {year} = année en cours ; vide = texte de GLPI."
 
 #: inc/config.class.php:390
 msgid "Restore GLPI defaults"
@@ -231,7 +243,7 @@ msgstr "Le dossier de stockage n’est pas accessible en écriture."
 msgid "The submitted data exceeds the maximum size allowed by the server (post_max_size)."
 msgstr "Les données envoyées dépassent la taille maximale autorisée par le serveur (post_max_size)."
 
-#: inc/config.class.php:412
+#: inc/config.class.php:494
 msgid "To hide the login source dropdown: Setup > General > General setup, option \"Display source dropdown on login page\"."
 msgstr "Pour masquer la liste « Source de connexion » : Configuration > Générale > Configuration générale, option « Afficher la liste des sources d’authentification sur la page de login »."
 
@@ -259,3 +271,7 @@ msgstr "Sans image de fond."
 #: inc/config.class.php:243
 msgid "invalid colour, the previous value has been kept."
 msgstr "couleur invalide, la valeur précédente est conservée."
+
+#: inc/config.class.php:468
+msgid "© {year} Your company"
+msgstr "© {year} Votre entreprise"

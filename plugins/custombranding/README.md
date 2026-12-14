@@ -9,6 +9,8 @@ Personnalise l'identité visuelle de GLPI **sans modifier le cœur** de l'applic
   « Source de connexion » se masque, elle, par l'option native de GLPI
   (*Configuration > Générale > Configuration générale*, « Afficher la liste des sources
   d'authentification sur la page de login ») ;
+- copyright de la page de connexion : le texte de GLPI (« GLPI Copyright (C) … Teclib' »)
+  peut être remplacé par celui de l'entreprise (`{year}` = année en cours) ou masqué ;
 - logo du tableau de bord en plein écran (ou intégré) : logo de la page de connexion
   sur fond blanc, logo principal en thème sombre (chacun remplace l'autre s'il manque) ;
 - favicon ;

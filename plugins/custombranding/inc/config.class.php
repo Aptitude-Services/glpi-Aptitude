@@ -23,7 +23,10 @@ if (!defined('GLPI_ROOT')) {
  *  - logo_main, logo_reduced, login_logo, login_background, favicon :
  *    nom du fichier stocké (ex. « logo_main.png ») ou chaîne vide ;
  *  - color_* : couleur « #rrggbb » ou chaîne vide (= couleur native de GLPI) ;
- *  - login_hide_help : « 1 » pour masquer le lien « Aide » des pages anonymes, sinon chaîne vide.
+ *  - login_hide_help : « 1 » pour masquer le lien « Aide » des pages anonymes, sinon chaîne vide ;
+ *  - login_footer_text : texte affiché à la place du copyright de GLPI sur la page de connexion
+ *    (« {year} » = année en cours), chaîne vide = texte de GLPI ;
+ *  - login_hide_copyright : « 1 » pour n'afficher aucun copyright (le texte ci-dessus est ignoré).
  */
 class PluginCustombrandingConfig
 {
@@ -45,6 +48,9 @@ class PluginCustombrandingConfig
         'montserrat' => 'Montserrat',
     ];
 
+    /** Longueur maximale du texte de copyright de la page de connexion (caractères). */
+    public const FOOTER_MAX_LENGTH = 150;
+
     /** @var array<string, string>|null Cache mémoire : au plus une requête SQL par hit. */
     private static $cache = null;
 
@@ -58,7 +64,7 @@ class PluginCustombrandingConfig
         $keys = array_merge(
             PluginCustombrandingImage::getSlotKeys(),
             array_keys(self::COLORS),
-            ['font_family', 'login_hide_help']
+            ['font_family', 'login_hide_help', 'login_footer_text', 'login_hide_copyright']
         );
         return array_fill_keys($keys, '');
     }
@@ -71,6 +77,43 @@ class PluginCustombrandingConfig
     public static function isHelpLinkHidden(): bool
     {
         return self::get('login_hide_help') === '1';
+    }
+
+    /**
+     * Aucun copyright sur la page de connexion (ni celui de GLPI, ni texte personnalisé) ?
+     *
+     * @return bool
+     */
+    public static function isCopyrightHidden(): bool
+    {
+        return self::get('login_hide_copyright') === '1';
+    }
+
+    /**
+     * Texte de copyright de la page de connexion, « {year} » remplacé par l'année en cours.
+     *
+     * @return string texte brut (non échappé) ou chaîne vide (texte de GLPI)
+     */
+    public static function getLoginFooterText(): string
+    {
+        return str_replace('{year}', date('Y'), self::cleanFooterText(self::get('login_footer_text')));
+    }
+
+    /**
+     * Texte sur une ligne : caractères de contrôle remplacés, espaces de bord retirés,
+     * longueur bornée. Un texte qui n'est pas de l'UTF-8 valide est refusé (chaîne vide).
+     *
+     * @param mixed $value
+     *
+     * @return string
+     */
+    private static function cleanFooterText($value): string
+    {
+        $text = preg_replace('/[\x00-\x1F\x7F]+/u', ' ', (string) $value);
+        if ($text === null) {
+            return '';
+        }
+        return mb_substr(trim($text), 0, self::FOOTER_MAX_LENGTH, 'UTF-8');
     }
 
     /**
@@ -272,7 +315,26 @@ class PluginCustombrandingConfig
         }
 
         // 3. Page de connexion : case non cochée => lien « Aide » natif de GLPI.
-        $values['login_hide_help'] = empty($post['login_hide_help']) ? '' : '1';
+        $values['login_hide_help']      = empty($post['login_hide_help']) ? '' : '1';
+        $values['login_hide_copyright'] = empty($post['login_hide_copyright']) ? '' : '1';
+
+        // Texte de copyright. GLPI 10 transmet $_POST échappé pour SQL et encodé en HTML,
+        // et attend des valeurs déjà échappées pour SQL : on nettoie le texte réellement saisi.
+        // GLPI 11 et 12 transmettent le texte brut et l'échappent eux-mêmes.
+        if (array_key_exists('login_footer_text', $post)) {
+            $is_glpi10 = !PluginCustombrandingToolbox::isGlpi11OrLater();
+            $text      = (string) $post['login_footer_text'];
+            if ($is_glpi10) {
+                $text = html_entity_decode(stripslashes($text), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            }
+            $text = self::cleanFooterText($text);
+            if ($is_glpi10) {
+                /** @var \DBmysql $DB */
+                global $DB;
+                $text = $DB->escape($text);
+            }
+            $values['login_footer_text'] = $text;
+        }
 
         // 4. Images : suppression demandée, puis éventuel nouvel envoi (prioritaire).
         foreach (PluginCustombrandingImage::getSlots() as $slot => $slot_meta) {
@@ -391,6 +453,26 @@ class PluginCustombrandingConfig
         echo '<div class="card-header"><h3 class="card-title"><i class="ti ti-login me-2"></i>'
             . PluginCustombrandingToolbox::e(__('Login page', 'custombranding')) . '</h3></div>';
         echo '<div class="card-body">';
+        echo '<div class="row g-3 align-items-center py-2 border-bottom">';
+        echo '<div class="col-12 col-lg-4">';
+        echo '<label class="form-label fw-bold mb-1" for="custombranding_login_footer_text">'
+            . PluginCustombrandingToolbox::e(__('Copyright text', 'custombranding')) . '</label>';
+        echo '<div class="small text-muted">' . PluginCustombrandingToolbox::e(
+            __('Replaces the GLPI copyright under the login form. {year} = current year; empty = GLPI text.', 'custombranding')
+        ) . '</div>';
+        echo '</div>';
+        echo '<div class="col-12 col-lg-8 d-flex flex-wrap align-items-center gap-3">';
+        echo '<input type="text" class="form-control" id="custombranding_login_footer_text" name="login_footer_text"'
+            . ' maxlength="' . self::FOOTER_MAX_LENGTH . '" style="max-width: 30rem;"'
+            . ' value="' . PluginCustombrandingToolbox::e(self::cleanFooterText(self::get('login_footer_text'))) . '"'
+            . ' placeholder="' . PluginCustombrandingToolbox::e(__('© {year} Your company', 'custombranding')) . '">';
+        echo '<label class="form-check form-switch mb-0">'
+            . '<input type="checkbox" class="form-check-input" id="custombranding_login_hide_copyright"'
+            . ' name="login_hide_copyright" value="1"' . (self::isCopyrightHidden() ? ' checked' : '') . '>'
+            . '<span class="form-check-label">' . PluginCustombrandingToolbox::e(__('Hide the copyright', 'custombranding')) . '</span>'
+            . '</label>';
+        echo '</div>';
+        echo '</div>';
         echo '<div class="row g-3 align-items-center py-2 border-bottom">';
         echo '<div class="col-12 col-lg-4">';
         echo '<label class="form-label fw-bold mb-1" for="custombranding_login_hide_help">'

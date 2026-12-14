@@ -27,6 +27,7 @@ if (!defined('GLPI_ROOT')) {
  *  - page connexion  : « body.welcome-anonymous », logo « .page-anonymous .glpi-logo » (propriété content) ;
  *  - lien « Aide »   : bloc « .text-center » enfant de « .page-anonymous .container-tight »
  *                      contenant l'icône « .ti-help » (ajouté en GLPI 12.0, absent de 10 et 11) ;
+ *  - copyright       : lien « a.copyright » (Html::getCopyrightMessage()) dans le pied du cadre de connexion ;
  *  - tableau de bord plein écran / intégré : « .dashboard.fullscreen .glpi_logo » (vérifié sur GLPI 12) ;
  *  - couleurs        : variables CSS de GLPI 11/12 (--tblr-primary, --glpi-mainmenu-bg…) ;
  *                      GLPI 10 (Bootstrap 5.1) compile ses couleurs : surcharges explicites en complément.
@@ -180,7 +181,7 @@ class PluginCustombrandingStylesheet
     }
 
     /**
-     * Page de connexion (et autres pages anonymes) : logo, arrière-plan et lien « Aide ».
+     * Page de connexion (et autres pages anonymes) : logo, arrière-plan, lien « Aide » et copyright.
      *
      * @return string
      */
@@ -300,7 +301,56 @@ class PluginCustombrandingStylesheet
                 CSS;
         }
 
+        $hide_copyright = PluginCustombrandingConfig::isCopyrightHidden();
+        $footer         = $hide_copyright ? '' : PluginCustombrandingConfig::getLoginFooterText();
+        if ($hide_copyright || $footer !== '') {
+            // Seul le lien est masqué, jamais le bloc qui le contient : ce bloc porte aussi l'appel
+            // du cron de GLPI (image de fond « front/cron.php »), qu'un « display: none » bloquerait.
+            $css .= <<<CSS
+                /* Page de connexion : copyright de GLPI masqué */
+                .page-anonymous .container-tight > .text-center > a.copyright {
+                    display: none !important;
+                }
+
+                CSS;
+        }
+        if ($footer !== '') {
+            // Texte affiché par le bloc du lien masqué (même couleur atténuée et même taille
+            // que le pied de page natif). Navigateur sans « :has() » : aucun copyright affiché.
+            $content = self::cssString($footer);
+            $css .= <<<CSS
+                /* Page de connexion : copyright de l'entreprise à la place de celui de GLPI */
+                .page-anonymous .container-tight > .text-center:has(> a.copyright)::before {
+                    content: {$content};
+                }
+
+                CSS;
+        }
+
         return $css;
+    }
+
+    /**
+     * Chaîne CSS sûre pour la propriété « content » : tout caractère autre qu'une lettre
+     * ASCII, un chiffre ou une espace est écrit en échappement hexadécimal sur 6 chiffres
+     * (aucun guillemet, antislash, retour à la ligne ou commentaire ne peut sortir de la chaîne).
+     * Chaque échappement est suivi d'une espace : le navigateur la consomme comme terminateur,
+     * une vraie espace qui suit (« © 2026 ») est donc conservée.
+     *
+     * @param string $text texte UTF-8
+     *
+     * @return string
+     */
+    private static function cssString(string $text): string
+    {
+        $out   = '';
+        $chars = preg_split('//u', $text, -1, PREG_SPLIT_NO_EMPTY);
+        foreach (is_array($chars) ? $chars : [] as $char) {
+            $out .= preg_match('/^[A-Za-z0-9 ]$/', $char) === 1
+                ? $char
+                : sprintf('\\%06X ', mb_ord($char, 'UTF-8'));
+        }
+        return '"' . $out . '"';
     }
 
     /**
