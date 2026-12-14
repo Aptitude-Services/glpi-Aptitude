@@ -33,6 +33,9 @@ use User;
  *
  * Circuit : Brouillon → Soumis → Validé → Envoyé au client → [Réception confirmée]
  *                         ↘ À corriger (motif obligatoire) → retour au rédacteur.
+ *
+ * Le client voit un rapport envoyé dans l'onglet « Rapport curatif » de son ticket
+ * et dans son menu « Rapports », et en confirme la réception (droit ACKNOWLEDGE).
  */
 class Report extends CommonDBTM
 {
@@ -449,8 +452,15 @@ class Report extends CommonDBTM
 
     public function getTabNameForItem(CommonGLPI $item, $withtemplate = 0)
     {
-        if (!self::canView() || !self::isTeamMember() || $withtemplate) {
+        if (!self::canView() || $withtemplate) {
             return '';
+        }
+        // Client : l'onglet n'apparaît sur son ticket qu'une fois le rapport envoyé.
+        if (!self::isTeamMember()) {
+            if (!$item instanceof Ticket || self::clientReportForTicket($item->getID()) === null) {
+                return '';
+            }
+            return self::createTabEntry(__('Rapport curatif', 'rapport'), 1, $item::class, self::getIcon());
         }
         if ($item instanceof Ticket) {
             $nb = $_SESSION['glpishow_count_on_tabs']
@@ -469,7 +479,9 @@ class Report extends CommonDBTM
 
     public static function displayTabContentForItem(CommonGLPI $item, $tabnum = 1, $withtemplate = 0)
     {
-        if ($item instanceof Ticket) {
+        if ($item instanceof Ticket && !self::isTeamMember()) {
+            self::showForTicketClient($item);
+        } elseif ($item instanceof Ticket) {
             self::showForTicket($item);
         } elseif ($item instanceof Contract) {
             self::showForContract($item);
@@ -1311,6 +1323,37 @@ class Report extends CommonDBTM
             . htmlescape(__('Créer le rapport curatif', 'rapport')) . '</button></div>';
         Html::closeForm();
         echo '</div>';
+    }
+
+    /**
+     * Rapport curatif d'un ticket tel que le client connecté peut le voir :
+     * envoyé (statuts visibles par le client) et dans ses entités. Sinon null.
+     */
+    public static function clientReportForTicket(int $tickets_id): ?self
+    {
+        $report = new self();
+        if (
+            $tickets_id <= 0
+            || !$report->getFromDBByCrit([
+                'type'       => self::TYPE_CURATIF,
+                'tickets_id' => $tickets_id,
+                'status'     => self::CLIENT_VISIBLE_STATUSES,
+            ] + getEntitiesRestrictCriteria(self::getTable(), '', '', true))
+        ) {
+            return null;
+        }
+        return $report->canViewItem() ? $report : null;
+    }
+
+    /** Onglet du ticket côté client : rapport envoyé et confirmation de réception. */
+    public static function showForTicketClient(Ticket $ticket): void
+    {
+        $report = self::clientReportForTicket($ticket->getID());
+        if ($report === null) {
+            echo '<div class="p-3 text-muted">' . htmlescape(__('Aucun rapport envoyé pour ce ticket.', 'rapport')) . '</div>';
+            return;
+        }
+        $report->showForm($report->getID());
     }
 
     /** Onglet du contrat : rapports du contrat et création préventif / trimestriel. */

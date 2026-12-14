@@ -119,7 +119,7 @@ if ($id <= 0 && $type !== '') {
 }
 
 if (Session::getCurrentInterface() === 'helpdesk') {
-    Html::helpHeader($title);
+    Html::helpHeader($title, Menu::SECTOR, $active);
     $report->display($options);
     Html::helpFooter();
 } else {

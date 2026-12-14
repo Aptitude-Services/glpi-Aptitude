@@ -111,6 +111,40 @@ class Menu extends CommonGLPI
         ];
     }
 
+    /** Types proposés au client dans sa rubrique « Rapports ». */
+    public const CLIENT_TYPES = [Report::TYPE_CURATIF, Report::TYPE_TRIMESTRIEL];
+
+    /**
+     * Interface simplifiée (clients) : rubrique « Rapports » avec Curatif et
+     * Trimestriel (hook « redefine_menus »). Les listes n'affichent que les rapports
+     * envoyés (plugin_rapport_addDefaultWhere). L'interface standard n'est pas touchée.
+     *
+     * @param array<string, mixed> $menu
+     *
+     * @return array<string, mixed>
+     */
+    public static function redefineHelpdeskMenu(array $menu): array
+    {
+        if (Session::getCurrentInterface() !== 'helpdesk' || !Session::haveRight(Report::$rightname, READ)) {
+            return $menu;
+        }
+        $types   = Report::getTypes();
+        $content = [];
+        foreach (self::CLIENT_TYPES as $type) {
+            $content[$type] = [
+                'title' => $types[$type],
+                'page'  => self::listURL($type, false),
+                'icon'  => self::typeIcon($type),
+            ];
+        }
+        $menu[self::SECTOR] = [
+            'title'   => self::getTypeName(2),
+            'icon'    => self::getIcon(),
+            'content' => $content,
+        ];
+        return $menu;
+    }
+
     /**
      * Le menu est mis en cache dans la session et GLPI ne le recalcule pas quand
      * l'utilisateur change d'entité active. Si la visibilité du COMEX ne correspond

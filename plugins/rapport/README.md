@@ -21,6 +21,10 @@ Brouillon ──soumettre──▶ À valider ──valider──▶ Validé (fi
 - À la validation, le contenu complet est figé en JSON (`frozen_content`). L'affichage, le PDF et l'envoi n'utilisent plus que ce contenu figé.
 - **Envoyer** : PDF en pièce jointe, et un lien de confirmation de réception unique pour le client (page publique `front/ack.php`, confirmation par bouton).
 - La réception peut aussi être saisie par l'équipe (*Marquer comme reçu*).
+- **Côté client** (interface simplifiée) : une fois envoyé, le rapport curatif apparaît dans l'onglet
+  *Rapport curatif* de son ticket, avec le bouton *Je confirme avoir reçu ce rapport*. Son menu a une
+  rubrique *Rapports* > *Curatif*, *Trimestriel* (rapports envoyés de ses entités). Avant l'envoi, le
+  client ne voit rien.
 
 ## Règles de calcul du trimestriel
 
@@ -38,6 +42,8 @@ Brouillon ──soumettre──▶ À valider ──valider──▶ Validé (fi
 3. *Administration > Profils > (profil) > onglet Rapports* : attribuer les droits.
    - Ingénieurs : Lire, Créer, Modifier.
    - Responsables : la même chose, plus **Valider**.
+   - Clients (profil Self-Service) : **Lire** et **Confirmer la réception** (seuls droits proposés
+     sur un profil de l'interface simplifiée). Le client doit se reconnecter.
    - Le profil Super-Admin et le profil utilisé pour l'installation reçoivent tous les droits.
    - **COMEX › Lire** : profil « Direction ». Le droit ne suffit pas : le profil doit être attribué
      à l'utilisateur sur l'**entité racine, en récursif**, et l'entité active doit être la racine.

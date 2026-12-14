@@ -60,10 +60,17 @@ function plugin_init_rapport(): void
     }
     Menu::refreshSessionCache();
 
-    // Interface simplifiée (clients) : entrée de menu dédiée, rapports envoyés seulement.
-    if (Session::haveRight(Report::$rightname, READ)) {
-        $PLUGIN_HOOKS['helpdesk_menu_entry']['rapport']      = '/front/report.php';
-        $PLUGIN_HOOKS['helpdesk_menu_entry_icon']['rapport'] = Report::getIcon();
+    // Interface simplifiée (clients) : GLPI ne garde dans la session d'un profil client
+    // que les droits listés dans Profile::$helpdesk_rights ; sans cette ligne, le droit
+    // « Rapports » (Lire, Confirmer la réception) d'un profil Self-Service serait ignoré.
+    if (!in_array(Report::$rightname, Profile::$helpdesk_rights, true)) {
+        Profile::$helpdesk_rights[] = Report::$rightname;
+    }
+
+    // Interface simplifiée (clients) : rubrique « Rapports » > Curatif, Trimestriel
+    // (rapports envoyés seulement).
+    if (Session::getCurrentInterface() === 'helpdesk' && Session::haveRight(Report::$rightname, READ)) {
+        $PLUGIN_HOOKS['redefine_menus']['rapport'] = [Menu::class, 'redefineHelpdeskMenu'];
     }
 
     // Lien de confirmation de réception envoyé au client : accessible sans session.

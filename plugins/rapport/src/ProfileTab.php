@@ -21,6 +21,9 @@ use Session;
  *
  * Exemple de répartition : ingénieurs = Lire + Créer + Modifier ;
  * responsables = idem + Valider (ils ne pourront jamais valider leurs propres rapports).
+ *
+ * Profil de l'interface simplifiée (clients) : Lire + Confirmer la réception
+ * seulement (Report::getRights('helpdesk')), sans le COMEX.
  */
 class ProfileTab extends CommonGLPI
 {
@@ -33,7 +36,7 @@ class ProfileTab extends CommonGLPI
 
     public function getTabNameForItem(CommonGLPI $item, $withtemplate = 0)
     {
-        if ($item instanceof Profile && $item->fields['interface'] === 'central') {
+        if ($item instanceof Profile && in_array($item->fields['interface'] ?? '', ['central', 'helpdesk'], true)) {
             return self::createTabEntry(Report::getTypeName(2), 0, $item::class, Report::getIcon());
         }
         return '';
@@ -45,7 +48,8 @@ class ProfileTab extends CommonGLPI
             return false;
         }
 
-        $canedit = Session::haveRight('profile', UPDATE);
+        $canedit  = Session::haveRight('profile', UPDATE);
+        $helpdesk = ($item->fields['interface'] ?? '') === 'helpdesk';
 
         // Charge les valeurs actuelles (le profil ne connaît pas encore les droits du plugin).
         $profile = new Profile();
@@ -64,6 +68,7 @@ class ProfileTab extends CommonGLPI
                 'itemtype' => Report::class,
                 'label'    => Report::getTypeName(2),
                 'field'    => Report::$rightname,
+                'rights'   => (new Report())->getRights($helpdesk ? 'helpdesk' : 'central'),
             ]],
             [
                 'canedit' => $canedit,
@@ -71,22 +76,30 @@ class ProfileTab extends CommonGLPI
             ]
         );
 
+        if ($helpdesk) {
+            echo '<div class="alert alert-info mt-2 mb-0"><i class="ti ti-info-circle me-1"></i>'
+                . htmlescape(__('Le client voit les rapports une fois envoyés : dans l\'onglet « Rapport curatif » de son ticket et dans son menu « Rapports ». Les droits modifiés s\'appliquent à la reconnexion.', 'rapport'))
+                . '</div>';
+        }
+
         // Le droit COMEX n'a d'effet que si ce profil est attribué sur l'entité racine, en récursif.
-        $profile->displayRightsChoiceMatrix(
-            [[
-                'itemtype' => Comex::class,
-                'label'    => Comex::getTypeName(),
-                'field'    => Comex::$rightname,
-                'rights'   => [READ => __('Read')],
-            ]],
-            [
-                'canedit' => $canedit,
-                'title'   => __('Synthèse de direction', 'rapport'),
-            ]
-        );
-        echo '<div class="alert alert-info mt-2 mb-0"><i class="ti ti-info-circle me-1"></i>'
-            . htmlescape(__('Le COMEX n\'est accessible qu\'aux utilisateurs à qui ce profil est attribué sur l\'entité racine, en récursif, et seulement lorsque l\'entité active est la racine. Ailleurs, il est entièrement masqué.', 'rapport'))
-            . '</div>';
+        if (!$helpdesk) {
+            $profile->displayRightsChoiceMatrix(
+                [[
+                    'itemtype' => Comex::class,
+                    'label'    => Comex::getTypeName(),
+                    'field'    => Comex::$rightname,
+                    'rights'   => [READ => __('Read')],
+                ]],
+                [
+                    'canedit' => $canedit,
+                    'title'   => __('Synthèse de direction', 'rapport'),
+                ]
+            );
+            echo '<div class="alert alert-info mt-2 mb-0"><i class="ti ti-info-circle me-1"></i>'
+                . htmlescape(__('Le COMEX n\'est accessible qu\'aux utilisateurs à qui ce profil est attribué sur l\'entité racine, en récursif, et seulement lorsque l\'entité active est la racine. Ailleurs, il est entièrement masqué.', 'rapport'))
+                . '</div>';
+        }
 
         if ($canedit) {
             echo '<input type="hidden" name="id" value="' . (int) $item->getID() . '">';

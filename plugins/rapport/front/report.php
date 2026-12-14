@@ -61,7 +61,7 @@ if ($active === '' && is_array($_GET['criteria'] ?? null)) {
 $title = $active !== '' ? sprintf(__('Rapports – %s', 'rapport'), $types[$active]) : Report::getTypeName(2);
 
 if (Session::getCurrentInterface() === 'helpdesk') {
-    Html::helpHeader($title);
+    Html::helpHeader($title, Menu::SECTOR, $active);
     Search::show(Report::class);
     Html::helpFooter();
 } else {
