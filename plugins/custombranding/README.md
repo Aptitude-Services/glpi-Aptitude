@@ -16,11 +16,16 @@ Personnalise l'identité visuelle de GLPI **sans modifier le cœur** de l'applic
 - logo du tableau de bord en plein écran (ou intégré) : logo de la page de connexion
   sur fond blanc, logo principal en thème sombre (chacun remplace l'autre s'il manque) ;
 - favicon ;
-- palette : couleur primaire, texte sur primaire, liens, fond et texte du menu ;
+- palette : couleur primaire, texte sur primaire, liens, fond et texte du menu ; chaque
+  couleur se choisit dans la fenêtre du navigateur ou se tape en code hexadécimal
+  (`#1a2b3c`, `#abc`, avec ou sans `#`, minuscules acceptées) ;
 - nom de l'entité : un utilisateur voit son entité sans les entités parentes
   (voir ci-dessous) ;
 - menu : masquer les entrées inutiles (PDU, Baies, Global…) pour tous les profils
-  (voir ci-dessous).
+  (voir ci-dessous) ;
+- formulaires du catalogue de services (« Signaler un incident »…, GLPI 11/12) : dans
+  une réponse longue (Description…), la première lettre tapée passe en majuscule.
+  Le texte collé n'est pas modifié ; sur mobile, c'est le clavier qui s'en charge.
 
 ### Page de connexion en deux colonnes
 
@@ -128,6 +133,7 @@ custombranding/
 ├── public/images/login-illustration.jpg   Illustration par défaut
 ├── public/js/branding.js      Remplacement du favicon
 ├── public/js/entitypath.js    Sélecteur d'entités : nom de l'entité sans son chemin
+├── public/js/autocapitalize.js  Formulaires : majuscule à la première lettre d'une réponse longue
 └── locales/                   custombranding.pot, fr_FR.po, fr_FR.mo
 ```
 
@@ -226,7 +232,9 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
 5. **Favicon** : déposer une icône, recharger : l'onglet affiche la nouvelle icône
    (vider le cache si besoin : les navigateurs mémorisent fortement les favicons).
 6. **Couleurs** : activer la couleur primaire et le fond du menu ; vérifier boutons, liens,
-   menu ; tester avec une palette sombre dans les préférences utilisateur.
+   menu ; tester avec une palette sombre dans les préférences utilisateur. Taper `#abc` dans
+   le champ du code : la pastille passe à `#aabbcc` et l'interrupteur s'active ; taper `zz`
+   : le champ passe en rouge puis reprend la couleur en cours à la sortie du champ.
 7. **Envois refusés** (message d'erreur attendu, aucune image remplacée) :
    - fichier `.php` renommé en `.png` (contenu ≠ extension) ;
    - SVG contenant `<script>` ou `onload=` ;
@@ -250,12 +258,14 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
     curl -s -o /dev/null -w '%{http_code}\n' "$BASE/plugins/custombranding/front/config.form.php"
     ```
 
-11. **Menu** : masquer *Parc > PDU* et le *Tableau de bord* de l'Assistance : ils
+11. **Formulaire client** : en libre-service, ouvrir « Signaler un incident », taper
+    « bonjour » dans la Description : « Bonjour ». Le suivi d'un ticket n'est pas modifié.
+12. **Menu** : masquer *Parc > PDU* et le *Tableau de bord* de l'Assistance : ils
     disparaissent du menu et de « Chercher dans le menu » ; l'adresse
     `front/pdu.php` s'ouvre toujours, avec le bouton « Ajouter ». Masquer toutes les
     entrées de *Gestion* : le secteur disparaît. Décocher : tout revient à la page suivante,
     sans reconnexion.
-12. **Désinstallation** : le dossier `files/_plugins/custombranding` disparaît et la requête
+13. **Désinstallation** : le dossier `files/_plugins/custombranding` disparaît et la requête
     `SELECT * FROM glpi_configs WHERE context = 'plugin:custombranding';` ne renvoie rien.
 
 ## Limites connues

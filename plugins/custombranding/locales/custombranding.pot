@@ -16,6 +16,11 @@ msgstr ""
 msgid "%1$s – max. %2$s"
 msgstr ""
 
+#: inc/config.class.php:749
+#, php-format
+msgid "%s (hexadecimal code)"
+msgstr ""
+
 #: inc/image.class.php:143
 msgid "Above the login form, 70 px high."
 msgstr ""

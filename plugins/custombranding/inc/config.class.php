@@ -569,15 +569,81 @@ class PluginCustombrandingConfig
         echo '</div>';
 
         // Confort : modifier une couleur active automatiquement son interrupteur.
+        // Le champ « code hexadécimal » et le sélecteur de couleur restent synchronisés :
+        // un code valide (#abc, #aabbcc, avec ou sans #, majuscules ou minuscules) met à jour
+        // la couleur ; un code impossible est signalé, et tout code invalide est remplacé
+        // par la couleur en cours à la sortie du champ.
         echo Html::scriptBlock(<<<'JS'
-            document.querySelectorAll('.custombranding-config input[type="color"]').forEach(function (input) {
-                input.addEventListener('input', function () {
-                    var toggle = document.getElementById(input.id + '_enabled');
-                    if (toggle) {
-                        toggle.checked = true;
+            (function () {
+                var HEX = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i;
+                // Début de code encore possible (« #ff0 » en cours de frappe) : pas d'alerte.
+                var PARTIAL = /^#?[0-9a-f]{0,6}$/i;
+
+                function toHex(text) {
+                    var match = HEX.exec(text.trim());
+                    if (!match) {
+                        return null;
                     }
+                    var hex = match[1].toLowerCase();
+                    if (hex.length === 3) {
+                        hex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2];
+                    }
+                    return '#' + hex;
+                }
+
+                document.querySelectorAll('.custombranding-config input[type="color"]').forEach(function (input) {
+                    var toggle = document.getElementById(input.id + '_enabled');
+                    var code = document.getElementById(input.id + '_hex');
+
+                    function enable() {
+                        if (toggle) {
+                            toggle.checked = true;
+                        }
+                    }
+
+                    function markInvalid(invalid) {
+                        code.classList.toggle('is-invalid', invalid);
+                        if (invalid) {
+                            code.setAttribute('aria-invalid', 'true');
+                        } else {
+                            code.removeAttribute('aria-invalid');
+                        }
+                    }
+
+                    function showCurrent() {
+                        code.value = input.value;
+                        markInvalid(false);
+                    }
+
+                    input.addEventListener('input', function () {
+                        enable();
+                        if (code) {
+                            showCurrent();
+                        }
+                    });
+                    if (!code) {
+                        return;
+                    }
+
+                    code.addEventListener('input', function () {
+                        var hex = toHex(code.value);
+                        markInvalid(hex === null && !PARTIAL.test(code.value.trim()));
+                        if (hex !== null && hex !== input.value) {
+                            input.value = hex;
+                            enable();
+                        }
+                    });
+                    // Sortie du champ : code réécrit au format #rrggbb (ou couleur en cours si invalide).
+                    code.addEventListener('change', showCurrent);
+                    // Entrée applique le code au lieu d'enregistrer tout le formulaire.
+                    code.addEventListener('keydown', function (event) {
+                        if (event.key === 'Enter') {
+                            event.preventDefault();
+                            showCurrent();
+                        }
+                    });
                 });
-            });
+            })();
             JS);
     }
 
@@ -669,9 +735,19 @@ class PluginCustombrandingConfig
         echo '</div>';
 
         echo '<div class="col-12 col-lg-8 d-flex align-items-center gap-3">';
+        $shown = $enabled ? $value : $field['default'];
         echo '<input type="color" class="form-control form-control-color" id="' . PluginCustombrandingToolbox::e($id)
             . '" name="' . PluginCustombrandingToolbox::e($key) . '" value="'
-            . PluginCustombrandingToolbox::e($enabled ? $value : $field['default']) . '">';
+            . PluginCustombrandingToolbox::e($shown) . '">';
+        // Code hexadécimal tapé ou collé (minuscules acceptées) : la fenêtre de couleur du
+        // navigateur ne s'y prête pas. Sans attribut name : seul le champ couleur est envoyé,
+        // le script de showForm() synchronise les deux.
+        echo '<input type="text" class="form-control font-monospace" id="' . PluginCustombrandingToolbox::e($id . '_hex')
+            . '" value="' . PluginCustombrandingToolbox::e($shown) . '" maxlength="7" placeholder="#rrggbb"'
+            . ' spellcheck="false" autocomplete="off" autocapitalize="off" style="width: 8rem; flex: 0 0 auto;"'
+            . ' aria-label="' . PluginCustombrandingToolbox::e(
+                sprintf(__('%s (hexadecimal code)', 'custombranding'), $field['label'])
+            ) . '">';
         echo '<label class="form-check form-switch mb-0">'
             . '<input type="checkbox" class="form-check-input" id="' . PluginCustombrandingToolbox::e($id . '_enabled')
             . '" name="' . PluginCustombrandingToolbox::e($key . '_enabled') . '" value="1"' . ($enabled ? ' checked' : '') . '>'

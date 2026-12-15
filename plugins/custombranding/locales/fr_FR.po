@@ -16,6 +16,11 @@ msgstr "« Configuration > Plugins » reste toujours affiché : il mène à cett
 msgid "%1$s – max. %2$s"
 msgstr "%1$s – max. %2$s"
 
+#: inc/config.class.php:749
+#, php-format
+msgid "%s (hexadecimal code)"
+msgstr "%s (code hexadécimal)"
+
 #: inc/image.class.php:143
 msgid "Above the login form, 70 px high."
 msgstr "Au-dessus du formulaire, 70 px de haut."

@@ -86,7 +86,8 @@ function plugin_init_custombranding()
 
     // Sélecteur d'entités : chaque entité habilitée est nommée sans ses entités
     // parentes (« HUDSON » au lieu de « Aptitude > HUDSON »). Pages authentifiées seulement.
-    $PLUGIN_HOOKS['add_javascript']['custombranding'] = [$js_dir . 'entitypath.js'];
+    // Formulaires du catalogue de services : première lettre d'une réponse longue en majuscule.
+    $PLUGIN_HOOKS['add_javascript']['custombranding'] = [$js_dir . 'entitypath.js', $js_dir . 'autocapitalize.js'];
 
     // Favicon : balise <link rel="icon"> + petit script qui retire l'icône native de GLPI
     // (GLPI insère les balises des plugins AVANT son propre favicon).
