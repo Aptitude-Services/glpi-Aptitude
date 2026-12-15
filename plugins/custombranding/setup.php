@@ -82,12 +82,23 @@ function plugin_init_custombranding()
 
     // GLPI 11 et 12 servent le dossier « public/ » du plugin à la racine de son URL ;
     // GLPI 10 attend un chemin relatif à la racine du plugin.
-    $js_dir = PluginCustombrandingToolbox::isGlpi11OrLater() ? 'js/' : 'public/js/';
+    $is_glpi11 = PluginCustombrandingToolbox::isGlpi11OrLater();
+    $js_dir    = $is_glpi11 ? 'js/' : 'public/js/';
+    // GLPI 11/12 suffixent l'adresse des scripts de la seule version du plugin et les font
+    // garder un mois par le navigateur : un script modifié sans changement de version
+    // resterait l'ancien. La date du fichier, ajoutée à l'adresse, change à chaque
+    // déploiement et force le rechargement. Pas sous GLPI 10 : il vérifie que le fichier
+    // existe sous ce nom exact (paramètre compris) et refuserait le script.
+    $js = static function (string $file) use ($js_dir, $is_glpi11): string {
+        $path  = __DIR__ . '/public/js/' . $file;
+        $mtime = $is_glpi11 && is_file($path) ? filemtime($path) : false;
+        return $js_dir . $file . ($mtime !== false ? '?h=' . $mtime : '');
+    };
 
     // Sélecteur d'entités : chaque entité habilitée est nommée sans ses entités
     // parentes (« HUDSON » au lieu de « Aptitude > HUDSON »). Pages authentifiées seulement.
     // Formulaires du catalogue de services : première lettre d'une réponse texte (Titre, Description…) en majuscule.
-    $PLUGIN_HOOKS['add_javascript']['custombranding'] = [$js_dir . 'entitypath.js', $js_dir . 'autocapitalize.js'];
+    $PLUGIN_HOOKS['add_javascript']['custombranding'] = [$js('entitypath.js'), $js('autocapitalize.js')];
 
     // Favicon : balise <link rel="icon"> + petit script qui retire l'icône native de GLPI
     // (GLPI insère les balises des plugins AVANT son propre favicon).
@@ -103,8 +114,8 @@ function plugin_init_custombranding()
         $PLUGIN_HOOKS['add_header_tag']['custombranding']                = $favicon_tags;
         $PLUGIN_HOOKS['add_header_tag_anonymous_page']['custombranding'] = $favicon_tags;
 
-        $PLUGIN_HOOKS['add_javascript']['custombranding'][] = $js_dir . 'branding.js';
-        $anonymous_js[]                                     = $js_dir . 'branding.js';
+        $PLUGIN_HOOKS['add_javascript']['custombranding'][] = $js('branding.js');
+        $anonymous_js[]                                     = $js('branding.js');
     }
 
     // Page de connexion en deux colonnes : script servi par PHP (textes traduits),

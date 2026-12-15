@@ -147,6 +147,7 @@ custombranding/
 | Noms de fichiers | Imposés : `<emplacement>.<ext>` (ex. `logo_main.png`) | Le nom envoyé n'est jamais utilisé : pas de path traversal possible |
 | CSS dynamique | `front/branding.css.php` (et non `css/`) | GLPI 11/12 n'exécutent les PHP de plugins que dans `front/`, `ajax/`, `report/` |
 | Script favicon | `public/js/branding.js` | GLPI 11/12 ne servent les fichiers statiques des plugins que depuis `public/` |
+| Adresse des scripts `public/js/` (GLPI 11/12) | Date du fichier ajoutée (`?h=…`) | GLPI les fait garder un mois et ne suffixe que la version du plugin : sans ce repère, un script modifié resterait l'ancien jusqu'à un changement de version. Pas sous GLPI 10, qui refuse un nom de fichier suivi d'un paramètre |
 | Script de la page de connexion | `front/login.js.php` (PHP) | Porte les textes traduits ; revalidé à chaque chargement comme la feuille de style |
 | Accès anonyme (GLPI 11/12) | `Firewall::addPluginStrategyForLegacyScripts()` | `asset.php`, `branding.css.php` et `login.js.php` doivent fonctionner sur la page de connexion |
 | Couleurs GLPI 11/12 | Variables CSS (`--tblr-primary`, `--glpi-mainmenu-bg`…) | Toute l'interface s'appuie dessus |
