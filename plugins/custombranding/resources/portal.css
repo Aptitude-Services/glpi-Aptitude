@@ -308,7 +308,7 @@ body.helpdesk .page-wrapper > .page-body.container-xl {
 }
 
 /* ------------------------------------------------------------------------------------------ */
-/* Barre du haut                                                                              */
+/* Barre du haut : recherche à gauche, cloche et « Nouveau ticket » à droite                  */
 /* ------------------------------------------------------------------------------------------ */
 
 .cb-topbar {
@@ -324,42 +324,10 @@ body.helpdesk .page-wrapper > .page-body.container-xl {
     background: var(--cb-card-bg);
 }
 
-.cb-breadcrumb ol {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    font-size: 1.05rem;
-    white-space: nowrap;
-}
-
-.cb-breadcrumb li + li::before {
-    content: "/";
-    margin-right: 8px;
-    color: var(--cb-muted);
-    font-weight: 400;
-}
-
-.cb-breadcrumb a {
-    color: var(--cb-muted);
-    text-decoration: none;
-}
-
-.cb-breadcrumb a:hover {
-    color: var(--cb-strong);
-}
-
-.cb-breadcrumb [aria-current] {
-    color: var(--cb-strong);
-    font-weight: 600;
-}
-
 .cb-search {
     position: relative;
-    flex: 0 1 360px;
-    margin-left: auto;
+    flex: 0 1 440px;
+    margin-right: auto;
 }
 
 .cb-search > .ti {
@@ -464,13 +432,8 @@ body.helpdesk .page-wrapper > .page-body.container-xl {
         padding: 10px 16px;
     }
 
-    .cb-breadcrumb {
-        display: none;
-    }
-
     .cb-search {
         flex: 1 1 200px;
-        margin-left: 0;
     }
 }
 

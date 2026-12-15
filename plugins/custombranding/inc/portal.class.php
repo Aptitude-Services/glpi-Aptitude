@@ -21,7 +21,7 @@ if (!defined('GLPI_ROOT')) {
  *    en colonne à gauche (écrans d'au moins 992 px). Le hook « redefine_menus » y ajoute les
  *    formulaires des tuiles de l'accueil (« Signaler un incident »…) et renomme « Accueil »
  *    et « Tickets » ;
- *  - barre du haut : fil d'Ariane, recherche de tickets, cloche et bouton « Nouveau ticket »,
+ *  - barre du haut : recherche de tickets, cloche et bouton « Nouveau ticket »,
  *    construite par resources/portal.js, servi par front/portal.js.php avec ses textes et
  *    ses données ;
  *  - accueil : le hook « display_central » affiche quatre indicateurs et le tableau des
@@ -909,8 +909,6 @@ class PluginCustombrandingPortal
             'waiting'     => self::countWaiting(),
             'newTicket'   => self::getNewTicketLinks(),
             'texts'       => [
-                'home'          => __('Home'),
-                'dashboard'     => __('Dashboard'),
                 'search'        => __('Search a ticket by title or number…', 'custombranding'),
                 'searchLabel'   => __('Search a ticket', 'custombranding'),
                 'newTicket'     => __('New ticket', 'custombranding'),

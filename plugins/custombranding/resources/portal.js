@@ -6,7 +6,8 @@
  *
  *  - menu : repère l'entrée de la page courante (GLPI ne le fait pas sur le self-service) et
  *    garde dépliées, dans la colonne, les rubriques à sous-menu ;
- *  - barre du haut : fil d'Ariane, recherche de tickets, cloche, bouton « Nouveau ticket » ;
+ *  - barre du haut : recherche de tickets, cloche, bouton « Nouveau ticket » (absent des pages
+ *    de création : formulaires, catalogue de services) ;
  *  - accueil : onglets, filtres, tri et pagination du tableau rendu par le serveur.
  *    Sans ce script, le tableau affiche simplement tous les tickets.
  */
@@ -75,14 +76,11 @@
     // Menu
     // ---------------------------------------------------------------------------------------
 
-    /**
-     * Repère le lien du menu qui correspond à la page courante (le plus long préfixe).
-     * Retourne son libellé, ou null.
-     */
+    /** Repère le lien du menu qui correspond à la page courante (le plus long préfixe). */
     function enhanceMenu() {
         var menu = document.querySelector('header.topbar #navbar-menu');
         if (!menu) {
-            return null;
+            return;
         }
 
         // Rubriques à sous-menu (Rapports…) : pas de fermeture au clic ailleurs dans la page.
@@ -113,7 +111,7 @@
             }
         });
         if (best === null) {
-            return null;
+            return;
         }
 
         best.classList.add('active');
@@ -131,25 +129,17 @@
                 toggle.setAttribute('aria-expanded', 'true');
             }
         }
-        var label = best.querySelector('.menu-label, .text-wrap');
-        return (label || best).textContent.trim();
     }
 
     // ---------------------------------------------------------------------------------------
     // Barre du haut
     // ---------------------------------------------------------------------------------------
 
-    function buildTopbar(pageLabel, isHome) {
+    function buildTopbar() {
         var wrapper = document.querySelector('.page > .page-wrapper');
         if (!wrapper || wrapper.querySelector('.cb-topbar')) {
             return null;
         }
-
-        var trail = el('ol', {}, [
-            el('li', {}, [el('a', {href: config.homeUrl, text: texts.home})]),
-            el('li', {'aria-current': 'page', text: pageLabel}),
-        ]);
-        var breadcrumb = el('nav', {className: 'cb-breadcrumb', 'aria-label': texts.home}, [trail]);
 
         var input = el('input', {
             type: 'search',
@@ -178,15 +168,40 @@
             waiting > 0 ? el('span', {className: 'cb-badge', 'aria-hidden': 'true', text: waiting > 9 ? '9+' : String(waiting)}) : null,
         ]);
 
-        var topbar = el('div', {className: 'cb-topbar'}, [breadcrumb, search, bell, buildNewTicket()]);
+        var topbar = el('div', {className: 'cb-topbar'}, [search, bell, buildNewTicket()]);
         wrapper.insertBefore(topbar, wrapper.firstChild);
-        return {input: input, form: search, isHome: isHome};
+        return {input: input, form: search};
+    }
+
+    /**
+     * Page de création d'un ticket (formulaire, catalogue de services, ancien formulaire de GLPI) :
+     * le bouton « Nouveau ticket » y est inutile.
+     */
+    function isCreationPage() {
+        var current = normalizePath(window.location.pathname);
+        var root = normalizePath(new URL(config.homeUrl, window.location.href).pathname).replace(/\/Helpdesk$/, '');
+        var prefixes = [root + '/Form/Render/', root + '/ServiceCatalog/'];
+        if (current === root + '/ServiceCatalog' || /\/front\/tracking\.injector\.php$/.test(current)) {
+            return true;
+        }
+        for (var i = 0; i < prefixes.length; i++) {
+            if (current.indexOf(prefixes[i]) === 0) {
+                return true;
+            }
+        }
+        return (Array.isArray(config.newTicket) ? config.newTicket : []).some(function (link) {
+            try {
+                return normalizePath(new URL(link.url, window.location.href).pathname) === current;
+            } catch (e) {
+                return false;
+            }
+        });
     }
 
     /** Bouton « Nouveau ticket » : lien direct s'il n'y a qu'un formulaire, sinon menu déroulant. */
     function buildNewTicket() {
         var links = Array.isArray(config.newTicket) ? config.newTicket : [];
-        if (links.length === 0) {
+        if (links.length === 0 || isCreationPage()) {
             return null;
         }
         if (links.length === 1) {
@@ -487,9 +502,8 @@
         document.body.classList.add('cb-portal-ready');
 
         var home = document.querySelector('[data-cb-portal]');
-        var menuLabel = enhanceMenu();
-        var pageLabel = home ? texts.dashboard : (menuLabel || document.title.split(' - ')[0]);
-        var topSearch = buildTopbar(pageLabel, !!home);
+        enhanceMenu();
+        var topSearch = buildTopbar();
 
         if (home) {
             initHome(home, topSearch);

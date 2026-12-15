@@ -20,6 +20,9 @@ if (!defined('GLPI_ROOT')) {
  * l'utilisateur n'est habilité que sur « HUDSON ». Le nom affiché commence ici à
  * la première entité sur laquelle l'utilisateur a une habilitation.
  *
+ * Sur l'interface simplifiée (Self-Service), le suffixe « (arborescence) » ou
+ * « (arborescence complète) » ajouté par GLPI est aussi retiré : il n'a pas de sens pour un client.
+ *
  * Seul le libellé change : les droits et les données visibles restent ceux de GLPI.
  *
  * Code volontairement compatible PHP 7.4 (minimum de GLPI 10).
@@ -30,6 +33,20 @@ class PluginCustombrandingEntitypath
     private const MAX_DEPTH = 50;
 
     /**
+     * Adapte le nom de l'entité active en session (appelé à la connexion et à chaque
+     * changement d'entité ou de profil).
+     *
+     * @return void
+     */
+    public static function applyToSession(): void
+    {
+        self::shortenPath();
+        if (Session::getCurrentInterface() === 'helpdesk') {
+            self::removeStructureSuffix();
+        }
+    }
+
+    /**
      * Réécrit $_SESSION['glpiactive_entity_name'] à partir de la première entité habilitée.
      *
      * Exemple : habilité sur « HUDSON » seulement, l'utilisateur voit
@@ -38,7 +55,7 @@ class PluginCustombrandingEntitypath
      *
      * @return void
      */
-    public static function applyToSession(): void
+    private static function shortenPath(): void
     {
         if (
             !isset($_SESSION['glpiactive_entity'], $_SESSION['glpiactiveprofile']['entities'])
@@ -84,6 +101,34 @@ class PluginCustombrandingEntitypath
         }
 
         $_SESSION['glpiactive_entity_name'] = $name;
+    }
+
+    /**
+     * Retire le suffixe « (arborescence) » / « (arborescence complète) » des noms de l'entité
+     * active (nom complet et nom court, affichés dans l'en-tête et le menu utilisateur).
+     *
+     * @return void
+     */
+    private static function removeStructureSuffix(): void
+    {
+        $suffixes = [];
+        foreach ([__('tree structure'), __('full structure')] as $structure) {
+            // Même format que GLPI (Session::changeActiveEntities()) : « %1$s (%2$s) ».
+            $suffixes[] = sprintf(__('%1$s (%2$s)'), '', $structure);
+        }
+
+        foreach (['glpiactive_entity_name', 'glpiactive_entity_shortname'] as $key) {
+            if (!isset($_SESSION[$key]) || !is_string($_SESSION[$key])) {
+                continue;
+            }
+            foreach ($suffixes as $suffix) {
+                $length = strlen($suffix);
+                if ($length > 0 && strlen($_SESSION[$key]) > $length && substr($_SESSION[$key], -$length) === $suffix) {
+                    $_SESSION[$key] = substr($_SESSION[$key], 0, -$length);
+                    break;
+                }
+            }
+        }
     }
 
     /**

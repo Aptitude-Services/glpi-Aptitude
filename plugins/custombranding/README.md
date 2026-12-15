@@ -90,10 +90,11 @@ Elle ne change que l'interface simplifiée (profil Self-Service) :
   dans la colonne) ; l'utilisateur, son profil et son entité en bas. L'entrée de la page
   courante est surlignée (un ticket ouvert surligne *Mes tickets*). Sous 992 px, le menu
   natif (bouton ☰) est conservé ;
-- **barre du haut** sur toutes les pages : fil d'Ariane, recherche d'un ticket (titre ou
+- **barre du haut** sur toutes les pages : recherche d'un ticket (titre ou
   numéro ; depuis une autre page, elle ouvre l'accueil filtré), cloche avec le nombre de
   tickets en attente (elle ouvre l'onglet *En attente*), bouton « Nouveau ticket » (un seul
-  formulaire : lien direct ; plusieurs : menu déroulant) ;
+  formulaire : lien direct ; plusieurs : menu déroulant ; absent des pages de création :
+  formulaires, catalogue de services) ;
 - **accueil** : quatre indicateurs (tickets en cours avec demandes / incidents et part prise
   en charge, tickets en attente d'action, résolus ce mois avec l'écart au mois dernier,
   temps moyen de prise en charge sur 90 jours), puis le tableau *Mes demandes et tickets* :
@@ -128,6 +129,10 @@ entité sur laquelle l'utilisateur a une habilitation : il voit « HUDSON ».
 - Sélecteur d'entités : `public/js/entitypath.js` raccourcit les entrées de premier
   niveau de la réponse de `ajax/entitytreesons.php` (GLPI 11/12).
 - Un utilisateur habilité sur l'entité racine voit toujours le chemin complet.
+- Interface simplifiée (Self-Service) : le suffixe « (Arborescence) » ou « (Arborescence
+  complète) » ajouté par GLPI est retiré (« ANAGED » au lieu de « ANAGED (Arborescence) »).
+  Il reste affiché sur l'interface standard, où il indique aux techniciens que les
+  sous-entités sont incluses.
 - Seul le libellé change : droits et données visibles restent ceux de GLPI.
   Ailleurs (colonne « Entité » des listes, fiches), GLPI affiche toujours le chemin complet.
 
