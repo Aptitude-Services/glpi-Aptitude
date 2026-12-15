@@ -160,14 +160,26 @@ final class Coverage
         }
     }
 
+    /**
+     * Passage en P2/P1 : refusé sans justification d'escalade.
+     *
+     * Le contrôle porte sur la priorité que GLPI va enregistrer, y compris celle
+     * qu'il recalcule depuis l'urgence et l'impact. En cas de refus, l'urgence et
+     * l'impact saisis sont aussi abandonnés, sinon GLPI recalculerait la même
+     * priorité juste après ce hook.
+     */
     public static function preUpdateTicket(Ticket $ticket): void
     {
-        if (!is_array($ticket->input) || !isset($ticket->input['priority'])) {
+        if (!is_array($ticket->input)) {
+            return;
+        }
+
+        $new = self::priorityAfterUpdate($ticket);
+        if ($new === null) {
             return;
         }
 
         $old = (int) ($ticket->fields['priority'] ?? 0);
-        $new = (int) $ticket->input['priority'];
         if ($new <= self::MAX_OPENING_PRIORITY || $new <= $old) {
             return;
         }
@@ -178,8 +190,35 @@ final class Coverage
                 false,
                 ERROR
             );
-            unset($ticket->input['priority']);
+            unset($ticket->input['priority'], $ticket->input['urgency'], $ticket->input['impact']);
         }
+    }
+
+    /**
+     * Priorité qu'aura le ticket après la mise à jour, ou null si elle ne change pas.
+     *
+     * Reprend la règle de Ticket::prepareInputForUpdate(), appelé après le hook
+     * pre_item_update : si l'urgence ou l'impact change, GLPI recalcule la
+     * priorité, sauf si l'utilisateur a le droit « Modifier la priorité » et
+     * envoie lui-même une priorité.
+     */
+    private static function priorityAfterUpdate(Ticket $ticket): ?int
+    {
+        $input  = $ticket->input;
+        $fields = $ticket->fields;
+
+        $urgency_changed = isset($input['urgency']) && (int) $input['urgency'] !== (int) ($fields['urgency'] ?? 0);
+        $impact_changed  = isset($input['impact']) && (int) $input['impact'] !== (int) ($fields['impact'] ?? 0);
+        $can_priority    = Session::haveRight(Ticket::$rightname, Ticket::CHANGEPRIORITY);
+
+        if (($urgency_changed || $impact_changed) && (!$can_priority || !isset($input['priority']))) {
+            return (int) Ticket::computePriority(
+                (int) ($input['urgency'] ?? $fields['urgency'] ?? 0),
+                (int) ($input['impact'] ?? $fields['impact'] ?? 0)
+            );
+        }
+
+        return isset($input['priority']) ? (int) $input['priority'] : null;
     }
 
     public static function afterAddTicket(Ticket $ticket): void

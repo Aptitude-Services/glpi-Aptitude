@@ -39,7 +39,7 @@ Les tables ne changent pas.
 | Critère de règle « Formule du contrat » | Règles métier des tickets (`hook.php`, `src/Coverage.php`) |
 | Contrat du ticket déduit de l'équipement : le ticket prend le contrat qui liste l'équipement dans son onglet « Éléments » (contrat non supprimé, non échu, de l'entité du ticket ou d'une entité parente récursive). Un contrat choisi à la main reste prioritaire ; sans équipement couvert, GLPI garde le contrat par défaut de l'entité | Hook `pre_item_add` du ticket (avant les règles métier, donc SLA de la bonne formule) et hook `item_add` de `Item_Ticket` pour un équipement ajouté plus tard à un ticket sans contrat (`src/ItemContract.php`) |
 | Blocage hors couverture (client) / marquage (technicien) | Hook `pre_item_add` du ticket (`src/Coverage.php`) |
-| Ouverture limitée à P3/P4, escalade P2/P1 justifiée (suivi privé) | Hooks du ticket (`src/Coverage.php`) |
+| Ouverture limitée à P3/P4, escalade P2/P1 justifiée (suivi privé). Le contrôle porte sur la priorité que GLPI enregistrera, y compris celle qu'il recalcule quand l'urgence ou l'impact change ; en cas de refus, l'urgence et l'impact saisis sont aussi abandonnés | Hooks du ticket (`src/Coverage.php`) |
 | Alertes de fin de licence à seuils multiples (5, 3, 1 mois par défaut) | Tâche planifiée `licensealert` (`src/LicenseAlert.php`) |
 
 ## Paramétrage dans GLPI (natif)
@@ -57,8 +57,10 @@ Les tables ne changent pas.
 7. **Matrice de priorité** (Configuration > Générale > Assistance) : aucune combinaison
    urgence × impact accessible au client ne doit dépasser *Moyenne* (P3).
    Le plugin ramène à P3 une priorité saisie plus haute, mais la matrice est calculée après son contrôle.
-8. **Ingénieurs affectés** : onglet natif « Utilisateurs » du contrat.
-9. **Solutions couvertes** : onglet natif « Éléments » du contrat (licences, ordinateurs, actifs personnalisés).
+8. **Profils des techniciens** (onglet Assistance, ligne Tickets) : droit « Modifier la priorité » pour escalader
+   avec le champ Priorité. Sans ce droit, l'escalade passe par l'urgence et l'impact, avec la même justification.
+9. **Ingénieurs affectés** : onglet natif « Utilisateurs » du contrat.
+10. **Solutions couvertes** : onglet natif « Éléments » du contrat (licences, ordinateurs, actifs personnalisés).
 
 Correspondance des priorités : P1 = 5 (Très haute) ou 6 (Majeure), P2 = 4 (Haute), P3 = 3 (Moyenne), P4 = 2 (Basse).
 
@@ -67,6 +69,7 @@ Correspondance des priorités : P1 = 5 (Très haute) ou 6 (Majeure), P2 = 4 (Hau
 - [x] Tester sur une instance (installation, onglets, hooks, critère de règle).
 - [x] Champ de justification d'escalade (`post_item_form`) : placé dans le formulaire principal du ticket (vérifié dans les gabarits 11 et 12).
 - [ ] Recette manuelle dans l'interface (saisie d'une formule, d'un contrat, d'un ticket).
+- [ ] Ouverture en P3/P4 pour un technicien sans le droit « Modifier la priorité » : GLPI recalcule la priorité depuis l'urgence et l'impact après le contrôle du plugin, un ticket peut donc s'ouvrir en P2/P1.
 - [ ] Envoi réel des alertes de licence : `NotificationTarget` dédié (ESN, client final, managers) et page de réglage des seuils.
 - [ ] Alertes pour le matériel (fin de garantie) et les actifs personnalisés.
 - [ ] Import Excel des solutions (PhpSpreadsheet est fourni par GLPI) : modèle téléchargeable, contrôle de tout le fichier avant enregistrement, rapport des lignes fautives.
