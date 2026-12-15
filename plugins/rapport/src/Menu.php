@@ -112,10 +112,10 @@ class Menu extends CommonGLPI
     }
 
     /** Types proposés au client dans sa rubrique « Rapports ». */
-    public const CLIENT_TYPES = [Report::TYPE_CURATIF, Report::TYPE_TRIMESTRIEL];
+    public const CLIENT_TYPES = [Report::TYPE_CURATIF, Report::TYPE_PREVENTIF, Report::TYPE_TRIMESTRIEL];
 
     /**
-     * Interface simplifiée (clients) : rubrique « Rapports » avec Curatif et
+     * Interface simplifiée (clients) : rubrique « Rapports » avec Curatif, Préventif et
      * Trimestriel (hook « redefine_menus »). Les listes n'affichent que les rapports
      * envoyés (plugin_rapport_addDefaultWhere). L'interface standard n'est pas touchée.
      *

@@ -89,8 +89,9 @@
         });
 
         var current = normalizePath(window.location.pathname);
+        var currentParams = new URLSearchParams(window.location.search);
         var best = null;
-        var bestLength = -1;
+        var bestScore = -1;
         menu.querySelectorAll('a.nav-link[href], a.dropdown-item[href]').forEach(function (link) {
             var url;
             try {
@@ -102,12 +103,24 @@
                 return;
             }
             var path = normalizePath(url.pathname);
-            if (path === '') {
+            if (path === '' || (current !== path && current.indexOf(path + '/') !== 0)) {
                 return;
             }
-            if ((current === path || current.indexOf(path + '/') === 0) && path.length > bestLength) {
+            // Liens d'une même page filtrée (Rapports : ?type=curatif, ?type=preventif…) :
+            // seul celui dont les paramètres figurent dans l'adresse courante correspond.
+            var paramsMatch = true;
+            url.searchParams.forEach(function (value, key) {
+                if (currentParams.get(key) !== value) {
+                    paramsMatch = false;
+                }
+            });
+            if (!paramsMatch) {
+                return;
+            }
+            var score = path.length * 2 + (url.search !== '' ? 1 : 0);
+            if (score > bestScore) {
                 best = link;
-                bestLength = path.length;
+                bestScore = score;
             }
         });
         if (best === null) {

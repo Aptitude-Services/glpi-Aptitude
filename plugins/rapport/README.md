@@ -23,7 +23,7 @@ Brouillon ──soumettre──▶ À valider ──valider──▶ Validé (fi
 - La réception peut aussi être saisie par l'équipe (*Marquer comme reçu*).
 - **Côté client** (interface simplifiée) : une fois envoyé, le rapport curatif apparaît dans l'onglet
   *Rapport curatif* de son ticket, avec le bouton *Je confirme avoir reçu ce rapport*. Son menu a une
-  rubrique *Rapports* > *Curatif*, *Trimestriel* (rapports envoyés de ses entités). Avant l'envoi, le
+  rubrique *Rapports* > *Curatif*, *Préventif*, *Trimestriel* (rapports envoyés de ses entités). Avant l'envoi, le
   client ne voit rien.
 
 ## Règles de calcul du trimestriel

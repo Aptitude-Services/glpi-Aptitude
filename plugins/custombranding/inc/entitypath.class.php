@@ -20,8 +20,8 @@ if (!defined('GLPI_ROOT')) {
  * l'utilisateur n'est habilité que sur « HUDSON ». Le nom affiché commence ici à
  * la première entité sur laquelle l'utilisateur a une habilitation.
  *
- * Sur l'interface simplifiée (Self-Service), le suffixe « (arborescence) » ou
- * « (arborescence complète) » ajouté par GLPI est aussi retiré : il n'a pas de sens pour un client.
+ * Le suffixe « (arborescence) » ou « (arborescence complète) » ajouté par GLPI est aussi
+ * retiré, pour tous les profils.
  *
  * Seul le libellé change : les droits et les données visibles restent ceux de GLPI.
  *
@@ -41,9 +41,7 @@ class PluginCustombrandingEntitypath
     public static function applyToSession(): void
     {
         self::shortenPath();
-        if (Session::getCurrentInterface() === 'helpdesk') {
-            self::removeStructureSuffix();
-        }
+        self::removeStructureSuffix();
     }
 
     /**

@@ -19,8 +19,8 @@ Personnalise l'identité visuelle de GLPI **sans modifier le cœur** de l'applic
 - palette : couleur primaire, texte sur primaire, liens, fond et texte du menu ; chaque
   couleur se choisit dans la fenêtre du navigateur ou se tape en code hexadécimal
   (`#1a2b3c`, `#abc`, avec ou sans `#`, minuscules acceptées) ;
-- nom de l'entité : un utilisateur voit son entité sans les entités parentes
-  (voir ci-dessous) ;
+- nom de l'entité : un utilisateur voit son entité sans les entités parentes ni
+  « (Arborescence) » (voir ci-dessous) ;
 - menu : masquer les entrées inutiles (PDU, Baies, Global…) pour tous les profils
   (voir ci-dessous) ;
 - portail self-service moderne (option, GLPI 11/12) : menu en colonne à gauche, barre du
@@ -129,10 +129,9 @@ entité sur laquelle l'utilisateur a une habilitation : il voit « HUDSON ».
 - Sélecteur d'entités : `public/js/entitypath.js` raccourcit les entrées de premier
   niveau de la réponse de `ajax/entitytreesons.php` (GLPI 11/12).
 - Un utilisateur habilité sur l'entité racine voit toujours le chemin complet.
-- Interface simplifiée (Self-Service) : le suffixe « (Arborescence) » ou « (Arborescence
-  complète) » ajouté par GLPI est retiré (« ANAGED » au lieu de « ANAGED (Arborescence) »).
-  Il reste affiché sur l'interface standard, où il indique aux techniciens que les
-  sous-entités sont incluses.
+- Le suffixe « (Arborescence) » ou « (Arborescence complète) » ajouté par GLPI est retiré,
+  pour tous les profils (« ANAGED » au lieu de « ANAGED (Arborescence) ») : les sous-entités
+  restent incluses, seul le libellé change.
 - Seul le libellé change : droits et données visibles restent ceux de GLPI.
   Ailleurs (colonne « Entité » des listes, fiches), GLPI affiche toujours le chemin complet.
 
