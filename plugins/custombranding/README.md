@@ -24,8 +24,9 @@ Personnalise l'identité visuelle de GLPI **sans modifier le cœur** de l'applic
 - menu : masquer les entrées inutiles (PDU, Baies, Global…) pour tous les profils
   (voir ci-dessous) ;
 - formulaires du catalogue de services (« Signaler un incident »…, GLPI 11/12) : dans
-  une réponse longue (Description…), la première lettre tapée passe en majuscule.
-  Le texte collé n'est pas modifié ; sur mobile, c'est le clavier qui s'en charge.
+  une réponse texte, courte (Titre…) ou longue (Description…), la première lettre tapée
+  passe en majuscule. Les réponses e-mail et nombre ne changent pas, le texte collé non
+  plus ; sur mobile, c'est le clavier qui s'en charge.
 
 ### Page de connexion en deux colonnes
 
@@ -133,7 +134,7 @@ custombranding/
 ├── public/images/login-illustration.jpg   Illustration par défaut
 ├── public/js/branding.js      Remplacement du favicon
 ├── public/js/entitypath.js    Sélecteur d'entités : nom de l'entité sans son chemin
-├── public/js/autocapitalize.js  Formulaires : majuscule à la première lettre d'une réponse longue
+├── public/js/autocapitalize.js  Formulaires : majuscule à la première lettre d'une réponse texte
 └── locales/                   custombranding.pot, fr_FR.po, fr_FR.mo
 ```
 
@@ -259,7 +260,8 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
     ```
 
 11. **Formulaire client** : en libre-service, ouvrir « Signaler un incident », taper
-    « bonjour » dans la Description : « Bonjour ». Le suivi d'un ticket n'est pas modifié.
+    « bonjour » dans le Titre puis dans la Description : « Bonjour » les deux fois.
+    Le suivi d'un ticket n'est pas modifié.
 12. **Menu** : masquer *Parc > PDU* et le *Tableau de bord* de l'Assistance : ils
     disparaissent du menu et de « Chercher dans le menu » ; l'adresse
     `front/pdu.php` s'ouvre toujours, avec le bouton « Ajouter ». Masquer toutes les
