@@ -101,6 +101,10 @@ msgstr "Toutes les pages, connexion comprise."
 msgid "All statuses"
 msgstr "Tous statuts"
 
+#: inc/config.class.php:479
+msgid "Application name"
+msgstr "Nom de l'application"
+
 #: inc/config.class.php:86
 msgid "Automatic when disabled."
 msgstr "Automatique si désactivée."
@@ -116,6 +120,10 @@ msgstr "En attente d'action"
 #: inc/config.class.php:481
 msgid "Below the login form (login, forgotten password…)."
 msgstr "Sous le cadre de connexion (connexion, mot de passe oublié…)."
+
+#: inc/config.class.php:486
+msgid "Browser tab titles, footer of notification e-mails and label in authenticator apps (two-factor authentication). Empty = GLPI."
+msgstr "Titre des onglets du navigateur, pied des e-mails de notification et libellé dans les applications d'authentification (double authentification). Vide = GLPI."
 
 #: inc/image.class.php:151
 msgid "Browser tab, 32 × 32 px."
@@ -327,6 +335,10 @@ msgstr "Mes demandes et tickets"
 #: inc/portal.class.php:115
 msgid "My tickets"
 msgstr "Mes tickets"
+
+#: inc/config.class.php:484
+msgid "Name shown instead of GLPI"
+msgstr "Nom affiché à la place de GLPI"
 
 #: inc/portal.class.php:916
 msgid "New ticket"

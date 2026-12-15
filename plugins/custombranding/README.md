@@ -2,6 +2,10 @@
 
 Personnalise l'identité visuelle de GLPI **sans modifier le cœur** de l'application :
 
+- nom de l'application (GLPI 11/12) : remplace « GLPI » dans le titre des onglets
+  (« Accueil - Aptitude » au lieu de « Accueil - GLPI »), dans le pied des e-mails de
+  notification (« Généré automatiquement par Aptitude ») et dans le libellé affiché par les
+  applications de double authentification ; vide = « GLPI » ;
 - logo principal (barre latérale dépliée) ;
 - logo réduit (barre latérale repliée) ; à défaut, le logo principal est réutilisé ;
 - logo et arrière-plan (image et/ou couleur) de la page de connexion ;
@@ -116,6 +120,22 @@ récemment ; au-delà, un message renvoie vers la recherche avancée.
   utilisateur connecté sur l'interface simplifiée.
 - Script : `resources/portal.js`, servi par `front/portal.js.php` avec ses textes traduits.
 - Stockage : clé `portal_layout` (`modern` ou vide).
+
+### Nom de l'application
+
+GLPI 11 et 12 lisent le nom de l'application dans `$CFG_GLPI['app_name']` (« GLPI » par
+défaut) : titre des onglets (`templates/layout/parts/head.html.twig`), pied des notifications
+(`NotificationTemplate`) et émetteur affiché par les applications de double authentification
+(`TOTPManager::getIssuer()`, simple libellé : les codes déjà configurés restent valables).
+
+- `setup.php` remplace cette valeur à l'initialisation du plugin, sur toutes les pages
+  (connexion comprise), en CLI et pour les tâches automatiques : GLPI charge sa
+  configuration avant d'initialiser les plugins.
+- Texte sur une ligne, 50 caractères au plus, échappé à l'affichage par GLPI.
+- Le nom complète le titre, il ne peut pas le supprimer : un nom vide garderait le tiret
+  final (« Accueil - »), d'où le retour à « GLPI ».
+- GLPI 10 écrit « GLPI » en dur dans le titre : le champ y est désactivé.
+- Stockage : clé `app_name` (texte ou vide).
 
 ### Nom de l'entité affiché
 
@@ -309,26 +329,31 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
     curl -s -o /dev/null -w '%{http_code}\n' "$BASE/plugins/custombranding/front/config.form.php"
     ```
 
-11. **Formulaire client** : en libre-service, ouvrir « Signaler un incident », taper
+11. **Nom de l'application** : saisir « Aptitude », enregistrer : l'onglet affiche
+    « Custom Branding - Aptitude », la page de connexion « Authentification - Aptitude ».
+    Vider le champ : retour à « GLPI ».
+12. **Formulaire client** : en libre-service, ouvrir « Signaler un incident », taper
     « bonjour » dans le Titre puis dans la Description : « Bonjour » les deux fois.
     Le suivi d'un ticket n'est pas modifié.
-12. **Menu** : masquer *Parc > PDU* et le *Tableau de bord* de l'Assistance : ils
+13. **Menu** : masquer *Parc > PDU* et le *Tableau de bord* de l'Assistance : ils
     disparaissent du menu et de « Chercher dans le menu » ; l'adresse
     `front/pdu.php` s'ouvre toujours, avec le bouton « Ajouter ». Masquer toutes les
     entrées de *Gestion* : le secteur disparaît. Décocher : tout revient à la page suivante,
     sans reconnexion.
-13. **Portail self-service** : activer *Présentation moderne*, se connecter avec un profil
+14. **Portail self-service** : activer *Présentation moderne*, se connecter avec un profil
     Self-Service : menu à gauche, barre du haut, indicateurs et tableau. Tester onglets,
     filtres, tri, pagination, recherche de la barre du haut (depuis l'accueil et depuis un
     ticket), cloche, « Nouveau ticket » ; ouvrir un ticket (*Mes tickets* surligné) ; réduire
     la fenêtre sous 992 px (menu natif, tableau défilant horizontalement). Désactiver
     l'option : retour à l'accueil de GLPI.
-14. **Désinstallation** : le dossier `files/_plugins/custombranding` disparaît et la requête
+15. **Désinstallation** : le dossier `files/_plugins/custombranding` disparaît et la requête
     `SELECT * FROM glpi_configs WHERE context = 'plugin:custombranding';` ne renvoie rien.
 
 ## Limites connues
 
 - GLPI < 10.0.18 : non pris en charge (pas de hook pour la page de connexion).
+- Nom de l'application : GLPI 11/12 uniquement. Il ne change pas le logo ni les mentions
+  « GLPI » des textes de GLPI eux-mêmes (pages d'aide, à propos…).
 - GLPI 13 et au-delà : refusé par la borne `12.0.99` tant que la compatibilité n'a pas été vérifiée.
 - GLPI 10 : les couleurs compilées par Bootstrap 5.1 sont surchargées pour les composants
   principaux ; quelques éléments secondaires peuvent garder la couleur de la palette.

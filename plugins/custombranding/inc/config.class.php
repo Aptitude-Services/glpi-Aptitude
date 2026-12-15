@@ -32,7 +32,9 @@ if (!defined('GLPI_ROOT')) {
  *  - menu_hidden : entrées masquées du menu principal, objet JSON { secteur: [clé, …] }
  *    (voir PluginCustombrandingMenu), chaîne vide = menu complet ;
  *  - portal_layout : « modern » pour le portail self-service moderne (menu à gauche, tableau de
- *    bord des tickets ; GLPI 11 et 12, voir PluginCustombrandingPortal), chaîne vide = portail de GLPI.
+ *    bord des tickets ; GLPI 11 et 12, voir PluginCustombrandingPortal), chaîne vide = portail de GLPI ;
+ *  - app_name : nom affiché à la place de « GLPI » (titre des onglets, pied des notifications,
+ *    libellé de la double authentification ; GLPI 11 et 12), chaîne vide = « GLPI ».
  */
 class PluginCustombrandingConfig
 {
@@ -57,6 +59,9 @@ class PluginCustombrandingConfig
     /** Longueur maximale du texte de copyright de la page de connexion (caractères). */
     public const FOOTER_MAX_LENGTH = 150;
 
+    /** Longueur maximale du nom de l'application (caractères). */
+    public const APP_NAME_MAX_LENGTH = 50;
+
     /** @var array<string, string>|null Cache mémoire : au plus une requête SQL par hit. */
     private static $cache = null;
 
@@ -70,7 +75,7 @@ class PluginCustombrandingConfig
         $keys = array_merge(
             PluginCustombrandingImage::getSlotKeys(),
             array_keys(self::COLORS),
-            ['font_family', 'login_hide_help', 'login_footer_text', 'login_hide_copyright', 'login_layout', 'menu_hidden', 'portal_layout']
+            ['font_family', 'login_hide_help', 'login_footer_text', 'login_hide_copyright', 'login_layout', 'menu_hidden', 'portal_layout', 'app_name']
         );
         return array_fill_keys($keys, '');
     }
@@ -127,20 +132,41 @@ class PluginCustombrandingConfig
     }
 
     /**
-     * Texte sur une ligne : caractères de contrôle remplacés, espaces de bord retirés,
-     * longueur bornée. Un texte qui n'est pas de l'UTF-8 valide est refusé (chaîne vide).
+     * Nom affiché à la place de « GLPI » (GLPI 11 et 12 : $CFG_GLPI['app_name']).
      *
+     * @return string texte brut (non échappé) ou chaîne vide (« GLPI »)
+     */
+    public static function getAppName(): string
+    {
+        return self::cleanLine(self::get('app_name'), self::APP_NAME_MAX_LENGTH);
+    }
+
+    /**
      * @param mixed $value
      *
      * @return string
      */
     private static function cleanFooterText($value): string
     {
+        return self::cleanLine($value, self::FOOTER_MAX_LENGTH);
+    }
+
+    /**
+     * Texte sur une ligne : caractères de contrôle remplacés, espaces de bord retirés,
+     * longueur bornée. Un texte qui n'est pas de l'UTF-8 valide est refusé (chaîne vide).
+     *
+     * @param mixed $value
+     * @param int   $max_length
+     *
+     * @return string
+     */
+    private static function cleanLine($value, int $max_length): string
+    {
         $text = preg_replace('/[\x00-\x1F\x7F]+/u', ' ', (string) $value);
         if ($text === null) {
             return '';
         }
-        return mb_substr(trim($text), 0, self::FOOTER_MAX_LENGTH, 'UTF-8');
+        return mb_substr(trim($text), 0, $max_length, 'UTF-8');
     }
 
     /**
@@ -365,6 +391,12 @@ class PluginCustombrandingConfig
             $values['login_footer_text'] = $text;
         }
 
+        // Nom de l'application : GLPI 11 et 12 seulement (le champ est désactivé en GLPI 10,
+        // dont le titre des pages contient « GLPI » en dur), texte brut comme ci-dessus.
+        if (array_key_exists('app_name', $post) && PluginCustombrandingToolbox::isGlpi11OrLater()) {
+            $values['app_name'] = self::cleanLine($post['app_name'], self::APP_NAME_MAX_LENGTH);
+        }
+
         // 4. Menu : seulement si la section a été envoyée (aucune case cochée = aucune valeur).
         if (!empty($post['menu_form'])) {
             $is_glpi10 = !PluginCustombrandingToolbox::isGlpi11OrLater();
@@ -439,6 +471,33 @@ class PluginCustombrandingConfig
 
         // --- Formulaire principal ---------------------------------------------------
         echo '<form method="post" action="' . PluginCustombrandingToolbox::e($action) . '" enctype="multipart/form-data">';
+
+        // --- Nom de l'application -------------------------------------------------
+        $app_name_supported = PluginCustombrandingToolbox::isGlpi11OrLater();
+        echo '<div class="card mb-3">';
+        echo '<div class="card-header"><h3 class="card-title"><i class="ti ti-id me-2"></i>'
+            . PluginCustombrandingToolbox::e(__('Application name', 'custombranding')) . '</h3></div>';
+        echo '<div class="card-body">';
+        echo '<div class="row g-3 align-items-center py-2">';
+        echo '<div class="col-12 col-lg-4">';
+        echo '<label class="form-label fw-bold mb-1" for="custombranding_app_name">'
+            . PluginCustombrandingToolbox::e(__('Name shown instead of GLPI', 'custombranding')) . '</label>';
+        echo '<div class="small text-muted">' . PluginCustombrandingToolbox::e(
+            __('Browser tab titles, footer of notification e-mails and label in authenticator apps (two-factor authentication). Empty = GLPI.', 'custombranding')
+        ) . '</div>';
+        echo '</div>';
+        echo '<div class="col-12 col-lg-8">';
+        echo '<input type="text" class="form-control" id="custombranding_app_name" name="app_name"'
+            . ' maxlength="' . self::APP_NAME_MAX_LENGTH . '" style="max-width: 20rem;"'
+            . ' value="' . PluginCustombrandingToolbox::e(self::getAppName()) . '" placeholder="GLPI"'
+            . ($app_name_supported ? '' : ' disabled') . '>';
+        if (!$app_name_supported) {
+            echo '<div class="small text-muted mt-1">'
+                . PluginCustombrandingToolbox::e(__('Requires GLPI 11 or later.', 'custombranding')) . '</div>';
+        }
+        echo '</div>';
+        echo '</div>';
+        echo '</div></div>';
 
         echo '<div class="card mb-3">';
         echo '<div class="card-header"><h3 class="card-title"><i class="ti ti-photo me-2"></i>'

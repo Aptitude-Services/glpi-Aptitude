@@ -44,8 +44,11 @@ define('PLUGIN_CUSTOMBRANDING_MAX_GLPI', '12.0.99');
  */
 function plugin_init_custombranding()
 {
-    /** @var array $PLUGIN_HOOKS */
-    global $PLUGIN_HOOKS;
+    /**
+     * @var array $PLUGIN_HOOKS
+     * @var array $CFG_GLPI
+     */
+    global $PLUGIN_HOOKS, $CFG_GLPI;
 
     // GLPI 10 : le plugin accepte la vérification CSRF automatique des formulaires
     // (jeton « _glpi_csrf_token » ajouté par Html::closeForm()).
@@ -73,6 +76,19 @@ function plugin_init_custombranding()
             '#^/front/config\.form\.php$#',
             \Glpi\Http\Firewall::STRATEGY_ADMIN_ACCESS
         );
+    }
+
+    // Nom affiché à la place de « GLPI » (GLPI 11 et 12) : titre des onglets (« Accueil - Aptitude »),
+    // pied des notifications et libellé de la double authentification lisent $CFG_GLPI['app_name'].
+    // La configuration de GLPI est chargée avant l'initialisation des plugins : la valeur tient
+    // pour toute la requête. GLPI 10 écrit « GLPI » en dur dans le titre : rien à faire.
+    try {
+        $app_name = PluginCustombrandingToolbox::isGlpi11OrLater() ? PluginCustombrandingConfig::getAppName() : '';
+    } catch (\Throwable $e) {
+        $app_name = '';
+    }
+    if ($app_name !== '') {
+        $CFG_GLPI['app_name'] = $app_name;
     }
 
     // Feuille de style dynamique : pages authentifiées ET pages anonymes (connexion, mot de passe oublié…).

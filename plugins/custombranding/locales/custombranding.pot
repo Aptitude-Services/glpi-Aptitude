@@ -101,6 +101,10 @@ msgstr ""
 msgid "All statuses"
 msgstr ""
 
+#: inc/config.class.php:479
+msgid "Application name"
+msgstr ""
+
 #: inc/config.class.php:86
 msgid "Automatic when disabled."
 msgstr ""
@@ -115,6 +119,10 @@ msgstr ""
 
 #: inc/config.class.php:481
 msgid "Below the login form (login, forgotten password…)."
+msgstr ""
+
+#: inc/config.class.php:486
+msgid "Browser tab titles, footer of notification e-mails and label in authenticator apps (two-factor authentication). Empty = GLPI."
 msgstr ""
 
 #: inc/image.class.php:151
@@ -326,6 +334,10 @@ msgstr ""
 
 #: inc/portal.class.php:115
 msgid "My tickets"
+msgstr ""
+
+#: inc/config.class.php:484
+msgid "Name shown instead of GLPI"
 msgstr ""
 
 #: inc/portal.class.php:916
