@@ -102,14 +102,45 @@ function plugin_custombranding_uninstall()
 function plugin_custombranding_redefine_menus($menu)
 {
     try {
-        return PluginCustombrandingMenu::apply($menu);
+        $menu = PluginCustombrandingMenu::apply($menu);
     } catch (\Throwable $e) {
         // Le menu doit toujours s'afficher : en cas d'erreur, il reste complet.
         trigger_error(
             sprintf('Custom Branding : entrées du menu non masquées : %s', $e->getMessage()),
             E_USER_WARNING
         );
-        return $menu;
+    }
+
+    // Portail self-service moderne : formulaires des tuiles dans le menu, libellés adaptés.
+    try {
+        $menu = PluginCustombrandingPortal::adaptMenu($menu);
+    } catch (\Throwable $e) {
+        trigger_error(
+            sprintf('Custom Branding : menu du portail self-service non adapté : %s', $e->getMessage()),
+            E_USER_WARNING
+        );
+    }
+
+    return $menu;
+}
+
+/**
+ * Hook « display_central » : GLPI l'appelle sur la page d'accueil (interface standard et,
+ * en GLPI 11 et 12, accueil du self-service). Avec le portail self-service moderne, affiche
+ * le tableau de bord des tickets sur l'accueil du self-service ; ne fait rien sinon.
+ *
+ * @return void
+ */
+function plugin_custombranding_display_central()
+{
+    try {
+        PluginCustombrandingPortal::showHome();
+    } catch (\Throwable $e) {
+        // L'accueil natif reste affiché (les règles de masquage exigent le tableau de bord).
+        trigger_error(
+            sprintf('Custom Branding : tableau de bord du self-service non affiché : %s', $e->getMessage()),
+            E_USER_WARNING
+        );
     }
 }
 

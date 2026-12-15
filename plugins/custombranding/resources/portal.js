@@ -1,0 +1,504 @@
+/*
+ * Custom Branding : portail self-service moderne (GLPI 11 et 12, interface simplifiée).
+ *
+ * Servi par front/portal.js.php, précédé de « window.customBrandingPortal » (textes traduits,
+ * liens « Nouveau ticket », nombre de tickets en attente).
+ *
+ *  - menu : repère l'entrée de la page courante (GLPI ne le fait pas sur le self-service) et
+ *    garde dépliées, dans la colonne, les rubriques à sous-menu ;
+ *  - barre du haut : fil d'Ariane, recherche de tickets, cloche, bouton « Nouveau ticket » ;
+ *  - accueil : onglets, filtres, tri et pagination du tableau rendu par le serveur.
+ *    Sans ce script, le tableau affiche simplement tous les tickets.
+ */
+(function () {
+    'use strict';
+
+    var config = window.customBrandingPortal;
+    if (!config || typeof config !== 'object') {
+        return;
+    }
+    var texts = config.texts || {};
+
+    /** Remplace %s, %d et %1$s… dans un texte traduit. */
+    function format(text, values) {
+        var next = 0;
+        return String(text).replace(/%(?:(\d+)\$)?[sd]/g, function (match, position) {
+            var value = position ? values[Number(position) - 1] : values[next++];
+            return value === undefined ? match : String(value);
+        });
+    }
+
+    /** Élément DOM ; le texte passe toujours par textContent. */
+    function el(tag, attributes, children) {
+        var node = document.createElement(tag);
+        Object.keys(attributes || {}).forEach(function (name) {
+            var value = attributes[name];
+            if (value === null || value === undefined || value === false) {
+                return;
+            }
+            if (name === 'text') {
+                node.textContent = value;
+            } else if (name === 'className') {
+                node.className = value;
+            } else {
+                node.setAttribute(name, value === true ? '' : String(value));
+            }
+        });
+        (children || []).forEach(function (child) {
+            if (child) {
+                node.appendChild(child);
+            }
+        });
+        return node;
+    }
+
+    function icon(name) {
+        return el('i', {className: 'ti ' + name, 'aria-hidden': 'true'});
+    }
+
+    /** Minuscules sans accents, comme côté serveur (attribut data-text des lignes). */
+    function fold(text) {
+        return String(text)
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[̀-ͯ]/g, '')
+            .replace(/œ/g, 'oe')
+            .replace(/æ/g, 'ae');
+    }
+
+    /** Chemin comparable : « ticket.form.php » appartient à la même rubrique que « ticket.php ». */
+    function normalizePath(path) {
+        return path.replace(/\.form\.php$/, '.php').replace(/\/+$/, '');
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Menu
+    // ---------------------------------------------------------------------------------------
+
+    /**
+     * Repère le lien du menu qui correspond à la page courante (le plus long préfixe).
+     * Retourne son libellé, ou null.
+     */
+    function enhanceMenu() {
+        var menu = document.querySelector('header.topbar #navbar-menu');
+        if (!menu) {
+            return null;
+        }
+
+        // Rubriques à sous-menu (Rapports…) : pas de fermeture au clic ailleurs dans la page.
+        menu.querySelectorAll('[data-bs-toggle="dropdown"]').forEach(function (toggle) {
+            toggle.setAttribute('data-bs-auto-close', 'false');
+        });
+
+        var current = normalizePath(window.location.pathname);
+        var best = null;
+        var bestLength = -1;
+        menu.querySelectorAll('a.nav-link[href], a.dropdown-item[href]').forEach(function (link) {
+            var url;
+            try {
+                url = new URL(link.getAttribute('href'), window.location.href);
+            } catch (e) {
+                return;
+            }
+            if (url.origin !== window.location.origin) {
+                return;
+            }
+            var path = normalizePath(url.pathname);
+            if (path === '') {
+                return;
+            }
+            if ((current === path || current.indexOf(path + '/') === 0) && path.length > bestLength) {
+                best = link;
+                bestLength = path.length;
+            }
+        });
+        if (best === null) {
+            return null;
+        }
+
+        best.classList.add('active');
+        best.setAttribute('aria-current', 'page');
+        var item = best.closest('.nav-item');
+        if (item) {
+            item.classList.add('cb-active');
+        }
+        var submenu = best.closest('.dropdown-menu');
+        if (submenu && item) {
+            submenu.classList.add('show');
+            var toggle = item.querySelector('[data-bs-toggle="dropdown"]');
+            if (toggle) {
+                toggle.classList.add('show');
+                toggle.setAttribute('aria-expanded', 'true');
+            }
+        }
+        var label = best.querySelector('.menu-label, .text-wrap');
+        return (label || best).textContent.trim();
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Barre du haut
+    // ---------------------------------------------------------------------------------------
+
+    function buildTopbar(pageLabel, isHome) {
+        var wrapper = document.querySelector('.page > .page-wrapper');
+        if (!wrapper || wrapper.querySelector('.cb-topbar')) {
+            return null;
+        }
+
+        var trail = el('ol', {}, [
+            el('li', {}, [el('a', {href: config.homeUrl, text: texts.home})]),
+            el('li', {'aria-current': 'page', text: pageLabel}),
+        ]);
+        var breadcrumb = el('nav', {className: 'cb-breadcrumb', 'aria-label': texts.home}, [trail]);
+
+        var input = el('input', {
+            type: 'search',
+            name: config.searchParam,
+            className: 'form-control',
+            placeholder: texts.search,
+            'aria-label': texts.searchLabel,
+            autocomplete: 'off',
+        });
+        var search = el('form', {
+            className: 'cb-search',
+            role: 'search',
+            action: config.homeUrl,
+            method: 'get',
+        }, [icon('ti-search'), input]);
+
+        var waiting = Number(config.waiting) || 0;
+        var bellLabel = waiting > 0 ? format(texts.waitingCount, [waiting]) : texts.noWaiting;
+        var bell = el('a', {
+            className: 'cb-icon-btn',
+            href: config.homeUrl + '#waiting',
+            title: bellLabel,
+            'aria-label': bellLabel,
+        }, [
+            icon('ti-bell'),
+            waiting > 0 ? el('span', {className: 'cb-badge', 'aria-hidden': 'true', text: waiting > 9 ? '9+' : String(waiting)}) : null,
+        ]);
+
+        var topbar = el('div', {className: 'cb-topbar'}, [breadcrumb, search, bell, buildNewTicket()]);
+        wrapper.insertBefore(topbar, wrapper.firstChild);
+        return {input: input, form: search, isHome: isHome};
+    }
+
+    /** Bouton « Nouveau ticket » : lien direct s'il n'y a qu'un formulaire, sinon menu déroulant. */
+    function buildNewTicket() {
+        var links = Array.isArray(config.newTicket) ? config.newTicket : [];
+        if (links.length === 0) {
+            return null;
+        }
+        if (links.length === 1) {
+            return el('a', {className: 'btn cb-new', href: links[0].url}, [icon('ti-plus'), el('span', {text: texts.newTicket})]);
+        }
+        var items = links.map(function (link) {
+            return el('a', {className: 'dropdown-item', href: link.url}, [icon(link.icon.replace(/^ti\s+/, '')), el('span', {text: link.title})]);
+        });
+        return el('div', {className: 'dropdown'}, [
+            el('button', {
+                type: 'button',
+                className: 'btn cb-new dropdown-toggle',
+                'data-bs-toggle': 'dropdown',
+                'aria-expanded': 'false',
+            }, [icon('ti-plus'), el('span', {text: texts.newTicket})]),
+            el('div', {className: 'dropdown-menu dropdown-menu-end cb-new-menu'}, items),
+        ]);
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Tableau de l'accueil
+    // ---------------------------------------------------------------------------------------
+
+    var NUMERIC_KEYS = {id: true, priority: true, status: true, modified: true, created: true};
+    var DESC_FIRST = {id: true, priority: true, modified: true, created: true};
+
+    function initHome(root, topSearch) {
+        var tbody = root.querySelector('.cb-table tbody');
+        if (!tbody) {
+            return;
+        }
+        var rows = Array.prototype.slice.call(tbody.rows);
+        var tabs = Array.prototype.slice.call(root.querySelectorAll('.cb-tab'));
+        var textInput = root.querySelector('[data-filter="text"]');
+        var selects = {
+            category: root.querySelector('[data-filter="category"]'),
+            status: root.querySelector('[data-filter="status"]'),
+            period: root.querySelector('[data-filter="period"]'),
+        };
+        var reset = root.querySelector('[data-filter-reset]');
+        var tableWrap = root.querySelector('.cb-table-wrap');
+        var empty = root.querySelector('.cb-empty');
+        var emptyText = root.querySelector('[data-empty-text]');
+        var info = root.querySelector('[data-pager-info]');
+        var pages = root.querySelector('[data-pages]');
+        var perPage = root.querySelector('[data-per-page]');
+        var headers = Array.prototype.slice.call(root.querySelectorAll('.cb-table thead th'));
+
+        var state = {
+            tab: 'open',
+            words: [],
+            category: '',
+            status: '',
+            period: 0,
+            sort: 'modified',
+            desc: true,
+            page: 1,
+            perPage: 10,
+        };
+
+        function matches(row) {
+            if ((' ' + row.dataset.groups + ' ').indexOf(' ' + state.tab + ' ') === -1) {
+                return false;
+            }
+            for (var i = 0; i < state.words.length; i++) {
+                if (row.dataset.text.indexOf(state.words[i]) === -1) {
+                    return false;
+                }
+            }
+            if (state.category !== '' && row.dataset.category !== state.category) {
+                return false;
+            }
+            if (state.status !== '' && row.dataset.status !== state.status) {
+                return false;
+            }
+            if (state.period > 0 && Number(row.dataset.created) < Date.now() / 1000 - state.period * 86400) {
+                return false;
+            }
+            return true;
+        }
+
+        function value(row, key) {
+            if (NUMERIC_KEYS[key]) {
+                return Number(row.dataset[key]) || 0;
+            }
+            return key === 'category' ? row.dataset.categoryName : (row.dataset[key] || '');
+        }
+
+        function compare(a, b) {
+            var va = value(a, state.sort);
+            var vb = value(b, state.sort);
+            var result = typeof va === 'number' ? va - vb : va.localeCompare(vb);
+            if (result === 0) {
+                result = (Number(a.dataset.modified) || 0) - (Number(b.dataset.modified) || 0);
+            }
+            return state.desc ? -result : result;
+        }
+
+        function filtersActive() {
+            return state.words.length > 0 || state.category !== '' || state.status !== '' || state.period > 0;
+        }
+
+        function pageButton(label, page, options) {
+            var button = el('button', {
+                type: 'button',
+                className: 'cb-page',
+                'aria-label': options.label || null,
+                'aria-current': options.current ? 'page' : null,
+                disabled: options.disabled || null,
+            }, [options.icon ? icon(options.icon) : document.createTextNode(label)]);
+            button.addEventListener('click', function () {
+                state.page = page;
+                render();
+            });
+            return button;
+        }
+
+        function renderPages(count) {
+            pages.textContent = '';
+            if (count <= 1) {
+                return;
+            }
+            pages.appendChild(pageButton('', state.page - 1, {icon: 'ti-chevron-left', label: texts.previous, disabled: state.page === 1}));
+            var first = Math.max(1, Math.min(state.page - 2, count - 4));
+            var last = Math.min(count, first + 4);
+            for (var page = first; page <= last; page++) {
+                pages.appendChild(pageButton(String(page), page, {label: format(texts.page, [page]), current: page === state.page}));
+            }
+            pages.appendChild(pageButton('', state.page + 1, {icon: 'ti-chevron-right', label: texts.next, disabled: state.page === count}));
+        }
+
+        function render() {
+            var visible = rows.filter(matches).sort(compare);
+            var total = visible.length;
+            var count = Math.max(1, Math.ceil(total / state.perPage));
+            state.page = Math.min(Math.max(1, state.page), count);
+            var start = (state.page - 1) * state.perPage;
+            var shown = visible.slice(start, start + state.perPage);
+
+            rows.forEach(function (row) {
+                row.hidden = true;
+            });
+            shown.forEach(function (row) {
+                row.hidden = false;
+                tbody.appendChild(row);
+            });
+
+            tableWrap.hidden = total === 0;
+            empty.hidden = total !== 0;
+            if (total === 0) {
+                emptyText.textContent = filtersActive()
+                    ? texts.emptyFiltered
+                    : {open: texts.emptyOpen, waiting: texts.emptyWaiting, done: texts.emptyDone}[state.tab];
+            }
+            info.textContent = total > 0 ? format(texts.pagerInfo, [start + 1, start + shown.length, total]) : '';
+            renderPages(count);
+
+            tabs.forEach(function (tab) {
+                var active = tab.dataset.tab === state.tab;
+                tab.classList.toggle('is-active', active);
+                tab.setAttribute('aria-selected', active ? 'true' : 'false');
+            });
+            headers.forEach(function (header) {
+                var button = header.querySelector('[data-sort]');
+                if (button && button.dataset.sort === state.sort) {
+                    header.setAttribute('aria-sort', state.desc ? 'descending' : 'ascending');
+                } else {
+                    header.removeAttribute('aria-sort');
+                }
+            });
+            reset.hidden = !filtersActive();
+        }
+
+        function setText(text, source) {
+            state.words = fold(text).split(/\s+/).filter(Boolean);
+            state.page = 1;
+            if (source !== textInput && textInput.value !== text) {
+                textInput.value = text;
+            }
+            if (topSearch && source !== topSearch.input && topSearch.input.value !== text) {
+                topSearch.input.value = text;
+            }
+            render();
+        }
+
+        function setTab(tab) {
+            if (!tabs.some(function (item) {
+                return item.dataset.tab === tab;
+            })) {
+                return;
+            }
+            state.tab = tab;
+            state.page = 1;
+            render();
+        }
+
+        tabs.forEach(function (tab) {
+            tab.addEventListener('click', function () {
+                setTab(tab.dataset.tab);
+            });
+        });
+
+        textInput.addEventListener('input', function () {
+            setText(textInput.value, textInput);
+        });
+
+        Object.keys(selects).forEach(function (key) {
+            selects[key].addEventListener('change', function () {
+                state[key] = key === 'period' ? Number(selects[key].value) || 0 : selects[key].value;
+                state.page = 1;
+                render();
+            });
+        });
+
+        reset.addEventListener('click', function () {
+            Object.keys(selects).forEach(function (key) {
+                selects[key].value = '';
+            });
+            state.category = '';
+            state.status = '';
+            state.period = 0;
+            setText('', null);
+        });
+
+        perPage.addEventListener('change', function () {
+            state.perPage = Number(perPage.value) || 10;
+            state.page = 1;
+            render();
+        });
+
+        headers.forEach(function (header) {
+            var button = header.querySelector('[data-sort]');
+            if (!button) {
+                return;
+            }
+            button.addEventListener('click', function () {
+                var key = button.dataset.sort;
+                if (state.sort === key) {
+                    state.desc = !state.desc;
+                } else {
+                    state.sort = key;
+                    state.desc = !!DESC_FIRST[key];
+                }
+                render();
+            });
+        });
+
+        // Clic sur une ligne : ouverture du ticket (le titre reste un vrai lien).
+        tbody.addEventListener('click', function (event) {
+            if (event.target.closest('a, button, input, select, label')) {
+                return;
+            }
+            var row = event.target.closest('tr[data-href]');
+            if (row) {
+                window.location.href = row.dataset.href;
+            }
+        });
+
+        // Recherche de la barre du haut : filtre directement le tableau sur l'accueil.
+        if (topSearch) {
+            topSearch.input.addEventListener('input', function () {
+                setText(topSearch.input.value, topSearch.input);
+            });
+            topSearch.form.addEventListener('submit', function (event) {
+                event.preventDefault();
+                setText(topSearch.input.value, topSearch.input);
+                root.scrollIntoView({behavior: 'smooth', block: 'start'});
+            });
+        }
+
+        // Cloche (#waiting) et recherche venue d'une autre page (?cb_q=…).
+        function applyHash() {
+            var tab = window.location.hash.replace(/^#/, '');
+            if (tab === 'waiting' || tab === 'open' || tab === 'done') {
+                setTab(tab);
+                root.querySelector('.cb-tickets').scrollIntoView({behavior: 'smooth', block: 'start'});
+            }
+        }
+        window.addEventListener('hashchange', applyHash);
+
+        var query = new URLSearchParams(window.location.search).get(config.searchParam);
+        if (query) {
+            setText(query, null);
+        } else {
+            render();
+        }
+        applyHash();
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Démarrage
+    // ---------------------------------------------------------------------------------------
+
+    function start() {
+        if (!document.body || !document.body.classList.contains('helpdesk') || !document.querySelector('header.topbar')) {
+            return;
+        }
+        document.body.classList.add('cb-portal-ready');
+
+        var home = document.querySelector('[data-cb-portal]');
+        var menuLabel = enhanceMenu();
+        var pageLabel = home ? texts.dashboard : (menuLabel || document.title.split(' - ')[0]);
+        var topSearch = buildTopbar(pageLabel, !!home);
+
+        if (home) {
+            initHome(home, topSearch);
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', start);
+    } else {
+        start();
+    }
+})();

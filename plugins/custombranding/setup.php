@@ -133,6 +133,20 @@ function plugin_init_custombranding()
         $PLUGIN_HOOKS['add_javascript_anonymous_page']['custombranding'] = $anonymous_js;
     }
 
+    // Portail self-service moderne (GLPI 11 et 12) : script servi par PHP (textes traduits,
+    // liens « Nouveau ticket », tickets en attente) ; il ne fait rien hors de l'interface
+    // simplifiée. Sa feuille de style passe par branding.css.php ; le tableau de bord de
+    // l'accueil par le hook « display_central » (toujours déclaré : il vérifie l'option).
+    try {
+        $portal = PluginCustombrandingPortal::isEnabled();
+    } catch (\Throwable $e) {
+        $portal = false;
+    }
+    if ($portal) {
+        $PLUGIN_HOOKS['add_javascript']['custombranding'][] = 'front/portal.js.php';
+    }
+    $PLUGIN_HOOKS['display_central']['custombranding'] = 'plugin_custombranding_display_central';
+
     // En-tête et menu utilisateur : même règle pour le nom de l'entité active,
     // recalculé par GLPI à la connexion et à chaque changement d'entité.
     $PLUGIN_HOOKS['change_entity']['custombranding'] = 'plugin_custombranding_change_entity';

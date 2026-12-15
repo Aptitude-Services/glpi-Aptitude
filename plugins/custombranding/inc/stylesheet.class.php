@@ -31,6 +31,8 @@ if (!defined('GLPI_ROOT')) {
  *  - deux colonnes   : cadre « .page-anonymous .container-tight » qui contient « #login_name »
  *                      (resources/login-split.css) ;
  *  - tableau de bord plein écran / intégré : « .dashboard.fullscreen .glpi_logo » (vérifié sur GLPI 12) ;
+ *  - portail self-service moderne : « body.helpdesk », « header.topbar », « .helpdesk-home-container »
+ *                      (resources/portal.css, vérifié sur GLPI 12) ;
  *  - couleurs        : variables CSS de GLPI 11/12 (--tblr-primary, --glpi-mainmenu-bg…) ;
  *                      GLPI 10 (Bootstrap 5.1) compile ses couleurs : surcharges explicites en complément.
  */
@@ -76,6 +78,7 @@ class PluginCustombrandingStylesheet
                 self::buildLoginRules(),
                 self::buildColorRules(),
                 self::buildFontRules(),
+                self::buildPortalRules(),
             ],
             static function ($block) {
                 return $block !== '';
@@ -371,6 +374,23 @@ class PluginCustombrandingStylesheet
         }
 
         return $css;
+    }
+
+    /**
+     * Portail self-service moderne : règles de resources/portal.css, seulement pour un utilisateur
+     * connecté sur l'interface simplifiée (la feuille est revalidée à chaque page : son ETag
+     * change avec l'interface de la session).
+     *
+     * @return string
+     */
+    private static function buildPortalRules(): string
+    {
+        // Une erreur ici ne doit pas priver les autres pages de leurs logos et couleurs.
+        try {
+            return PluginCustombrandingPortal::isActive() ? PluginCustombrandingPortal::getStylesheet() : '';
+        } catch (\Throwable $e) {
+            return '';
+        }
     }
 
     /**

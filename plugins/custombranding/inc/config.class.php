@@ -30,7 +30,9 @@ if (!defined('GLPI_ROOT')) {
  *  - login_layout : « split » pour la page de connexion en deux colonnes (illustration à gauche,
  *    formulaire à droite), chaîne vide = présentation de GLPI ;
  *  - menu_hidden : entrées masquées du menu principal, objet JSON { secteur: [clé, …] }
- *    (voir PluginCustombrandingMenu), chaîne vide = menu complet.
+ *    (voir PluginCustombrandingMenu), chaîne vide = menu complet ;
+ *  - portal_layout : « modern » pour le portail self-service moderne (menu à gauche, tableau de
+ *    bord des tickets ; GLPI 11 et 12, voir PluginCustombrandingPortal), chaîne vide = portail de GLPI.
  */
 class PluginCustombrandingConfig
 {
@@ -68,9 +70,20 @@ class PluginCustombrandingConfig
         $keys = array_merge(
             PluginCustombrandingImage::getSlotKeys(),
             array_keys(self::COLORS),
-            ['font_family', 'login_hide_help', 'login_footer_text', 'login_hide_copyright', 'login_layout', 'menu_hidden']
+            ['font_family', 'login_hide_help', 'login_footer_text', 'login_hide_copyright', 'login_layout', 'menu_hidden', 'portal_layout']
         );
         return array_fill_keys($keys, '');
+    }
+
+    /**
+     * Portail self-service moderne demandé (sans vérifier la version de GLPI : voir
+     * PluginCustombrandingPortal::isEnabled()) ?
+     *
+     * @return bool
+     */
+    public static function isPortalModern(): bool
+    {
+        return self::get('portal_layout') === 'modern';
     }
 
     /**
@@ -332,6 +345,7 @@ class PluginCustombrandingConfig
         $values['login_hide_help']      = empty($post['login_hide_help']) ? '' : '1';
         $values['login_hide_copyright'] = empty($post['login_hide_copyright']) ? '' : '1';
         $values['login_layout']         = empty($post['login_layout_split']) ? '' : 'split';
+        $values['portal_layout']        = empty($post['portal_layout_modern']) ? '' : 'modern';
 
         // Texte de copyright. GLPI 10 transmet $_POST échappé pour SQL et encodé en HTML,
         // et attend des valeurs déjà échappées pour SQL : on nettoie le texte réellement saisi.
@@ -535,6 +549,38 @@ class PluginCustombrandingConfig
         // La liste « Source de connexion » est une option native de GLPI : on indique où la trouver.
         echo '<p class="small text-muted mt-3 mb-0"><i class="ti ti-info-circle me-1"></i>' . PluginCustombrandingToolbox::e(
             __('To hide the login source dropdown: Setup > General > General setup, option "Display source dropdown on login page".', 'custombranding')
+        ) . '</p>';
+        echo '</div></div>';
+
+        // --- Portail self-service -------------------------------------------------
+        $portal_supported = PluginCustombrandingToolbox::isGlpi11OrLater();
+        echo '<div class="card mb-3">';
+        echo '<div class="card-header"><h3 class="card-title"><i class="ti ti-layout-sidebar me-2"></i>'
+            . PluginCustombrandingToolbox::e(__('Self-service portal', 'custombranding')) . '</h3></div>';
+        echo '<div class="card-body">';
+        echo '<div class="row g-3 align-items-center py-2">';
+        echo '<div class="col-12 col-lg-4">';
+        echo '<label class="form-label fw-bold mb-1" for="custombranding_portal_layout_modern">'
+            . PluginCustombrandingToolbox::e(__('Modern layout', 'custombranding')) . '</label>';
+        echo '<div class="small text-muted">' . PluginCustombrandingToolbox::e(
+            __('Menu in a column on the left, top bar with ticket search and "New ticket" button, and a home page with indicators and a filterable ticket table. Simplified interface only.', 'custombranding')
+        ) . '</div>';
+        echo '</div>';
+        echo '<div class="col-12 col-lg-8">';
+        echo '<label class="form-check form-switch mb-0">'
+            . '<input type="checkbox" class="form-check-input" id="custombranding_portal_layout_modern"'
+            . ' name="portal_layout_modern" value="1"' . (self::isPortalModern() ? ' checked' : '')
+            . ($portal_supported ? '' : ' disabled') . '>'
+            . '<span class="form-check-label">' . PluginCustombrandingToolbox::e(__('Use this layout', 'custombranding')) . '</span>'
+            . '</label>';
+        if (!$portal_supported) {
+            echo '<div class="small text-muted mt-1">'
+                . PluginCustombrandingToolbox::e(__('Requires GLPI 11 or later.', 'custombranding')) . '</div>';
+        }
+        echo '</div>';
+        echo '</div>';
+        echo '<p class="small text-muted mt-3 mb-0"><i class="ti ti-info-circle me-1"></i>' . PluginCustombrandingToolbox::e(
+            __('The menu column uses the "Menu background" and "Menu text" colours. The forms of the home page tiles appear in the menu and under the "New ticket" button.', 'custombranding')
         ) . '</p>';
         echo '</div></div>';
 

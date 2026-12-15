@@ -23,6 +23,9 @@ Personnalise l'identité visuelle de GLPI **sans modifier le cœur** de l'applic
   (voir ci-dessous) ;
 - menu : masquer les entrées inutiles (PDU, Baies, Global…) pour tous les profils
   (voir ci-dessous) ;
+- portail self-service moderne (option, GLPI 11/12) : menu en colonne à gauche, barre du
+  haut avec recherche et bouton « Nouveau ticket », accueil avec indicateurs et tableau
+  des tickets filtrable (voir ci-dessous) ;
 - formulaires du catalogue de services (« Signaler un incident »…, GLPI 11/12) : dans
   une réponse texte, courte (Titre…) ou longue (Description…), la première lettre tapée
   passe en majuscule. Les réponses e-mail et nombre ne changent pas, le texte collé non
@@ -75,6 +78,44 @@ par les liens des autres pages, avec ses boutons « Ajouter », « Modèles »�
 - Stockage : clé `menu_hidden`, objet JSON `{ secteur: [clé d'entrée, …] }` ;
   `__dashboard` désigne le lien « Tableau de bord ».
 
+### Portail self-service moderne
+
+Option *Portail self-service > Présentation moderne* (GLPI 11 et 12 ; grisée sur GLPI 10).
+Elle ne change que l'interface simplifiée (profil Self-Service) :
+
+- **menu en colonne à gauche** (écrans ≥ 992 px) aux couleurs « Fond du menu » et « Texte
+  du menu » : logo, *Tableau de bord*, les formulaires des tuiles de l'accueil
+  (« Signaler un incident », « Demander un service »…), *Catalogue de services*,
+  *Mes tickets*, *Réservations*, *FAQ*, les rubriques des plugins (« Rapports » se déplie
+  dans la colonne) ; l'utilisateur, son profil et son entité en bas. L'entrée de la page
+  courante est surlignée (un ticket ouvert surligne *Mes tickets*). Sous 992 px, le menu
+  natif (bouton ☰) est conservé ;
+- **barre du haut** sur toutes les pages : fil d'Ariane, recherche d'un ticket (titre ou
+  numéro ; depuis une autre page, elle ouvre l'accueil filtré), cloche avec le nombre de
+  tickets en attente (elle ouvre l'onglet *En attente*), bouton « Nouveau ticket » (un seul
+  formulaire : lien direct ; plusieurs : menu déroulant) ;
+- **accueil** : quatre indicateurs (tickets en cours avec demandes / incidents et part prise
+  en charge, tickets en attente d'action, résolus ce mois avec l'écart au mois dernier,
+  temps moyen de prise en charge sur 90 jours), puis le tableau *Mes demandes et tickets* :
+  onglets En cours / En attente / Résolus-clos, filtres texte, catégorie, statut et date de
+  création, tri par colonne, pagination 10 / 25 / 50, clic sur la ligne pour ouvrir le ticket.
+
+Les tickets et les chiffres sont ceux que l'utilisateur voit dans GLPI (mêmes critères que
+la liste *Mes tickets* et les tableaux de bord : demandeur, observateur, groupe, validation
+selon le profil ; entités actives). L'accueil affiche les 500 tickets modifiés le plus
+récemment ; au-delà, un message renvoie vers la recherche avancée.
+
+- Tableau de bord : hook `display_central` (`inc/portal.class.php`), rendu côté serveur ;
+  le tableau reste lisible sans JavaScript (tous les tickets, sans filtre).
+- Éléments natifs de l'accueil (bandeau de recherche, tuiles, onglets) masqués en CSS
+  seulement si le tableau de bord est présent (`:has(.cb-portal)`) : en cas d'erreur,
+  l'accueil de GLPI réapparaît.
+- Menu : hook `redefine_menus` (libellés, formulaires des tuiles).
+- Feuille de style : `resources/portal.css`, insérée dans `front/branding.css.php` pour un
+  utilisateur connecté sur l'interface simplifiée.
+- Script : `resources/portal.js`, servi par `front/portal.js.php` avec ses textes traduits.
+- Stockage : clé `portal_layout` (`modern` ou vide).
+
 ### Nom de l'entité affiché
 
 GLPI affiche le chemin complet de l'entité active (« Aptitude > HUDSON ») dans
@@ -114,23 +155,27 @@ définie dans `setup.php` : la relever seulement après vérification sur GLPI 1
 ```
 custombranding/
 ├── setup.php                  Métadonnées, compatibilité, hooks, droits
-├── hook.php                   Installation / mise à jour / désinstallation, hooks change_entity et redefine_menus
+├── hook.php                   Installation / mise à jour / désinstallation, hooks change_entity, redefine_menus et display_central
 ├── inc/
 │   ├── config.class.php       Configuration (API Config de GLPI) + formulaire
 │   ├── entitypath.class.php   Nom de l'entité active sans les entités parentes non habilitées
 │   ├── image.class.php        Validation des envois, stockage, diffusion des images
 │   ├── login.class.php        Page de connexion en deux colonnes (style, script, illustration)
 │   ├── menu.class.php         Entrées du menu principal masquées
+│   ├── portal.class.php       Portail self-service moderne (tableau de bord, menu, script)
 │   ├── stylesheet.class.php   Génération de la feuille de style dynamique
 │   └── toolbox.class.php      Compatibilité GLPI 10/11, URL, échappement, couleurs, cache HTTP
 ├── front/
 │   ├── config.form.php        Page d'administration (clé à molette)
 │   ├── asset.php              Diffusion sécurisée des images (public)
 │   ├── branding.css.php       Feuille de style dynamique (public)
-│   └── login.js.php           Script de la page de connexion en deux colonnes (public)
+│   ├── login.js.php           Script de la page de connexion en deux colonnes (public)
+│   └── portal.js.php          Script du portail self-service moderne (session requise)
 ├── resources/
 │   ├── login-split.css        Style de la page de connexion en deux colonnes
-│   └── login-split.js         Titre, œil du mot de passe, alerte majuscules, lien déplacé
+│   ├── login-split.js         Titre, œil du mot de passe, alerte majuscules, lien déplacé
+│   ├── portal.css             Style du portail self-service moderne
+│   └── portal.js              Barre du haut, menu actif, filtres / tri / pagination de l'accueil
 ├── public/images/login-illustration.jpg   Illustration par défaut
 ├── public/js/branding.js      Remplacement du favicon
 ├── public/js/entitypath.js    Sélecteur d'entités : nom de l'entité sans son chemin
@@ -268,7 +313,13 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
     `front/pdu.php` s'ouvre toujours, avec le bouton « Ajouter ». Masquer toutes les
     entrées de *Gestion* : le secteur disparaît. Décocher : tout revient à la page suivante,
     sans reconnexion.
-13. **Désinstallation** : le dossier `files/_plugins/custombranding` disparaît et la requête
+13. **Portail self-service** : activer *Présentation moderne*, se connecter avec un profil
+    Self-Service : menu à gauche, barre du haut, indicateurs et tableau. Tester onglets,
+    filtres, tri, pagination, recherche de la barre du haut (depuis l'accueil et depuis un
+    ticket), cloche, « Nouveau ticket » ; ouvrir un ticket (*Mes tickets* surligné) ; réduire
+    la fenêtre sous 992 px (menu natif, tableau défilant horizontalement). Désactiver
+    l'option : retour à l'accueil de GLPI.
+14. **Désinstallation** : le dossier `files/_plugins/custombranding` disparaît et la requête
     `SELECT * FROM glpi_configs WHERE context = 'plugin:custombranding';` ne renvoie rien.
 
 ## Limites connues
@@ -283,6 +334,10 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
   Ses couleurs (fond crème, orange) sont fixes et ne suivent pas la palette.
 - Menu : sur une page masquée ouverte par son adresse, le fil d'Ariane s'arrête au secteur
   (le modèle de GLPI n'affiche ce niveau que pour une entrée qui a un lien dans le menu).
+- Portail self-service moderne : GLPI 11/12 uniquement ; il repose aussi sur `:has()`
+  (un navigateur plus ancien garde l'accueil de GLPI, avec le menu en colonne). Les tuiles
+  vers une page externe n'apparaissent pas dans le menu. Les couleurs des statuts et
+  priorités sont fixes.
 - Le favicon est remplacé par un petit script : sans JavaScript, le navigateur peut
   conserver l'icône native de GLPI.
 

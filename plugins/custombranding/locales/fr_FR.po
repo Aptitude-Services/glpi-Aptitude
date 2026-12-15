@@ -11,27 +11,107 @@ msgstr ""
 msgid "\"Setup > Plugins\" always stays visible: it leads to this page."
 msgstr "« Configuration > Plugins » reste toujours affiché : il mène à cette page."
 
+#: inc/portal.class.php:887
+#, php-format
+msgid "%1$d d %2$d h"
+msgstr "%1$d j %2$d h"
+
+#: inc/portal.class.php:881
+#, php-format
+msgid "%1$d h %2$02d"
+msgstr "%1$d h %2$02d"
+
+#: inc/portal.class.php:560
+#, php-format
+msgid "%1$d of %2$d taken into account"
+msgstr "%1$d sur %2$d pris en charge"
+
 #: inc/config.class.php:460
 #, php-format
 msgid "%1$s – max. %2$s"
 msgstr "%1$s – max. %2$s"
+
+#: inc/portal.class.php:888
+#, php-format
+msgid "%d day"
+msgid_plural "%d days"
+msgstr[0] "%d jour"
+msgstr[1] "%d jours"
+
+#: inc/portal.class.php:882
+#, php-format
+msgid "%d h"
+msgstr "%d h"
+
+#: inc/portal.class.php:555
+#, php-format
+msgid "%d incident"
+msgid_plural "%d incidents"
+msgstr[0] "%d incident"
+msgstr[1] "%d incidents"
+
+#: inc/portal.class.php:875
+#, php-format
+msgid "%d min"
+msgstr "%d min"
+
+#: inc/portal.class.php:919
+#, php-format
+msgid "%d pending ticket(s)"
+msgstr "%d ticket(s) en attente"
+
+#: inc/portal.class.php:552
+#, php-format
+msgid "%d request"
+msgid_plural "%d requests"
+msgstr[0] "%d demande"
+msgstr[1] "%d demandes"
 
 #: inc/config.class.php:749
 #, php-format
 msgid "%s (hexadecimal code)"
 msgstr "%s (code hexadécimal)"
 
+#: inc/portal.class.php:578
+#, php-format
+msgid "%s vs last month"
+msgstr "%s vs mois dernier"
+
 #: inc/image.class.php:143
 msgid "Above the login form, 70 px high."
 msgstr "Au-dessus du formulaire, 70 px de haut."
+
+#: inc/portal.class.php:643
+msgid "Advanced search"
+msgstr "Recherche avancée"
+
+#: inc/portal.class.php:663
+msgid "All categories"
+msgstr "Toutes catégories"
+
+#: inc/portal.class.php:665
+msgid "All dates"
+msgstr "Toutes dates"
 
 #: inc/config.class.php:354
 msgid "All pages, including login."
 msgstr "Toutes les pages, connexion comprise."
 
+#: inc/portal.class.php:664
+msgid "All statuses"
+msgstr "Tous statuts"
+
 #: inc/config.class.php:86
 msgid "Automatic when disabled."
 msgstr "Automatique si désactivée."
+
+#: inc/portal.class.php:592
+msgid "Average time to take into account"
+msgstr "Temps moyen de prise en charge"
+
+#: inc/portal.class.php:590
+msgid "Awaiting action"
+msgstr "En attente d'action"
 
 #: inc/config.class.php:481
 msgid "Below the login form (login, forgotten password…)."
@@ -98,6 +178,14 @@ msgstr "Favicon"
 msgid "File type not allowed. Allowed extensions: %s."
 msgstr "Type de fichier non autorisé. Extensions acceptées : %s."
 
+#: inc/portal.class.php:659
+msgid "Filter by title or number"
+msgstr "Filtrer par titre ou numéro"
+
+#: inc/portal.class.php:661
+msgid "Filter by title, number…"
+msgstr "Filtrer par titre, numéro…"
+
 #: inc/config.class.php:347
 msgid "Font"
 msgstr "Police"
@@ -146,6 +234,27 @@ msgstr "Icônes comprises."
 #: inc/config.class.php:352
 msgid "Interface font"
 msgstr "Police de l’interface"
+
+#: inc/portal.class.php:669
+msgid "Last 12 months"
+msgstr "12 derniers mois"
+
+#: inc/portal.class.php:668
+msgid "Last 3 months"
+msgstr "3 derniers mois"
+
+#: inc/portal.class.php:667
+msgid "Last 30 days"
+msgstr "30 derniers jours"
+
+#: inc/portal.class.php:666
+msgid "Last 7 days"
+msgstr "7 derniers jours"
+
+#: inc/portal.class.php:576
+#, php-format
+msgid "Last month: %d"
+msgstr "Mois dernier : %d"
 
 #: inc/image.class.php:155
 msgid "Left panel of the two-column layout, about 900 × 1100 px. Default: support technician."
@@ -199,9 +308,96 @@ msgstr "Menu"
 msgid "Menu background"
 msgstr "Fond du menu"
 
+#: inc/config.class.php:566
+msgid "Menu in a column on the left, top bar with ticket search and \"New ticket\" button, and a home page with indicators and a filterable ticket table. Simplified interface only."
+msgstr "Menu en colonne à gauche, barre du haut avec recherche de tickets et bouton « Nouveau ticket », et page d'accueil avec indicateurs et tableau de tickets filtrable. Interface simplifiée uniquement."
+
 #: inc/config.class.php:97
 msgid "Menu text"
 msgstr "Texte du menu"
+
+#: inc/config.class.php:564
+msgid "Modern layout"
+msgstr "Présentation moderne"
+
+#: inc/portal.class.php:641
+msgid "My requests and tickets"
+msgstr "Mes demandes et tickets"
+
+#: inc/portal.class.php:115
+msgid "My tickets"
+msgstr "Mes tickets"
+
+#: inc/portal.class.php:916
+msgid "New ticket"
+msgstr "Nouveau ticket"
+
+#: inc/portal.class.php:924
+msgid "Next page"
+msgstr "Page suivante"
+
+#: inc/portal.class.php:585
+msgid "No data yet"
+msgstr "Pas encore de données"
+
+#: inc/portal.class.php:569
+msgid "No feedback needed"
+msgstr "Aucun retour nécessaire"
+
+#: inc/portal.class.php:926
+msgid "No ongoing ticket."
+msgstr "Aucun ticket en cours."
+
+#: inc/portal.class.php:920
+msgid "No pending ticket"
+msgstr "Aucun ticket en attente"
+
+#: inc/portal.class.php:927
+msgid "No pending ticket."
+msgstr "Aucun ticket en attente."
+
+#: inc/portal.class.php:928
+msgid "No solved or closed ticket."
+msgstr "Aucun ticket résolu ou clos."
+
+#: inc/portal.class.php:929
+msgid "No ticket matches these filters."
+msgstr "Aucun ticket ne correspond à ces filtres."
+
+#: inc/portal.class.php:557
+msgid "Nothing in progress"
+msgstr "Rien en cours"
+
+#: inc/portal.class.php:709
+#, php-format
+msgid "Only the %d most recently updated tickets are shown here. Use the advanced search to find older ones."
+msgstr "Seuls les %d tickets modifiés le plus récemment sont affichés ici. Utilisez la recherche avancée pour retrouver les plus anciens."
+
+#: inc/portal.class.php:584
+#, php-format
+msgid "Over the last %d days"
+msgstr "Sur les %d derniers jours"
+
+#: inc/portal.class.php:925
+#, php-format
+msgid "Page %s"
+msgstr "Page %s"
+
+#: inc/portal.class.php:704
+msgid "Pagination"
+msgstr "Pagination"
+
+#: inc/portal.class.php:636
+msgid "Pending"
+msgstr "En attente"
+
+#: inc/portal.class.php:917
+msgid "Pending tickets"
+msgstr "Tickets en attente"
+
+#: inc/portal.class.php:923
+msgid "Previous page"
+msgstr "Page précédente"
 
 #: inc/config.class.php:81
 msgid "Primary colour"
@@ -215,6 +411,14 @@ msgstr "Logo réduit"
 msgid "Replaces the GLPI copyright under the login form. {year} = current year; empty = GLPI text."
 msgstr "Remplace le copyright de GLPI sous le cadre de connexion. {year} = année en cours ; vide = texte de GLPI."
 
+#: inc/config.class.php:578
+msgid "Requires GLPI 11 or later."
+msgstr "Nécessite GLPI 11 ou plus récent."
+
+#: inc/portal.class.php:672
+msgid "Reset"
+msgstr "Réinitialiser"
+
 #: inc/config.class.php:390
 msgid "Restore GLPI defaults"
 msgstr "Restaurer l’apparence par défaut de GLPI"
@@ -223,13 +427,42 @@ msgstr "Restaurer l’apparence par défaut de GLPI"
 msgid "Rights do not change: a hidden page remains reachable from its address and from links in other pages."
 msgstr "Les droits ne changent pas : une page masquée reste accessible par son adresse et par les liens des autres pages."
 
+#: inc/portal.class.php:915
+msgid "Search a ticket"
+msgstr "Rechercher un ticket"
+
+#: inc/portal.class.php:914
+msgid "Search a ticket by title or number…"
+msgstr "Rechercher un ticket par titre ou numéro…"
+
+#: inc/config.class.php:559
+msgid "Self-service portal"
+msgstr "Portail self-service"
+
+#: inc/portal.class.php:699
+msgid "Show"
+msgstr "Afficher"
+
 #: inc/login.class.php:92
 msgid "Show password"
 msgstr "Afficher le mot de passe"
 
+#: inc/portal.class.php:922
+#, php-format
+msgid "Showing %1$s to %2$s of %3$s tickets"
+msgstr "Affichage de %1$s à %2$s sur %3$s tickets"
+
 #: inc/config.class.php:94
 msgid "Sidebar and top bar."
 msgstr "Barre latérale et barre du haut."
+
+#: inc/portal.class.php:637
+msgid "Solved / closed tickets"
+msgstr "Tickets résolus / clos"
+
+#: inc/portal.class.php:591
+msgid "Solved this month"
+msgstr "Résolus ce mois"
 
 #: inc/config.class.php:85
 msgid "Text on primary colour"
@@ -280,6 +513,10 @@ msgstr "Le fichier n’a pas été reçu par un envoi valide."
 msgid "The file was only partially uploaded."
 msgstr "Le fichier n’a été que partiellement envoyé."
 
+#: inc/config.class.php:583
+msgid "The menu column uses the \"Menu background\" and \"Menu text\" colours. The forms of the home page tiles appear in the menu and under the \"New ticket\" button."
+msgstr "La colonne du menu reprend les couleurs « Fond du menu » et « Texte du menu ». Les formulaires des tuiles de l'accueil apparaissent dans le menu et sous le bouton « Nouveau ticket »."
+
 #: inc/image.class.php:348
 msgid "The storage directory is not writable."
 msgstr "Le dossier de stockage n’est pas accessible en écriture."
@@ -291,6 +528,11 @@ msgstr "Les données envoyées dépassent la taille maximale autorisée par le s
 #: inc/menu.class.php:210
 msgid "Tick the entries to hide from the side menu and from \"Find menu\", for all profiles."
 msgstr "Cochez les entrées à masquer du menu latéral et de « Chercher dans le menu », pour tous les profils."
+
+#: inc/portal.class.php:757
+#, php-format
+msgid "Ticket #%d"
+msgstr "Ticket n° %d"
 
 #: inc/config.class.php:494
 msgid "To hide the login source dropdown: Setup > General > General setup, option \"Display source dropdown on login page\"."
@@ -325,9 +567,17 @@ msgstr "Utiliser cette mise en page"
 msgid "When there is no background image."
 msgstr "Sans image de fond."
 
+#: inc/portal.class.php:568
+msgid "Your feedback may be expected"
+msgstr "Votre retour est peut-être attendu"
+
 #: inc/config.class.php:243
 msgid "invalid colour, the previous value has been kept."
 msgstr "couleur invalide, la valeur précédente est conservée."
+
+#: inc/portal.class.php:702
+msgid "per page"
+msgstr "par page"
 
 #: inc/config.class.php:468
 msgid "© {year} Your company"

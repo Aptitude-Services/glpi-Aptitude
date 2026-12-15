@@ -1,0 +1,1119 @@
+/*
+ * Custom Branding : portail self-service moderne (GLPI 11 et 12, interface simplifiée).
+ *
+ * Insérée dans la feuille dynamique (front/branding.css.php) uniquement pour un utilisateur
+ * connecté sur l'interface simplifiée, quand l'option est active.
+ *
+ *  - menu : la barre horizontale de GLPI (« header.topbar ») devient une colonne fixe à gauche
+ *    à partir de 992 px ; en dessous, le menu natif (bouton « hamburger ») est conservé ;
+ *  - barre du haut « .cb-topbar » : ajoutée par resources/portal.js ;
+ *  - accueil : bloc « .cb-portal » (hook « display_central ») ; les éléments natifs de l'accueil
+ *    ne sont masqués que si ce bloc est présent (« :has(.cb-portal) »).
+ *
+ * Les couleurs suivent la palette de l'utilisateur (variables Tabler / GLPI) ; la colonne du menu
+ * prend la couleur « Fond du menu » (réglage du plugin ou palette).
+ */
+
+body.helpdesk {
+    --cb-sidebar-width: 248px;
+    --cb-sidebar-bg: var(--glpi-mainmenu-bg, #111827);
+    --cb-sidebar-fg: var(--glpi-mainmenu-fg, #f4f6fa);
+    --cb-page-bg: var(--tblr-body-bg, #f5f7fb);
+    --cb-card-bg: var(--tblr-bg-surface, #ffffff);
+    --cb-soft-bg: var(--tblr-bg-surface-secondary, #fafbfc);
+    --cb-border: var(--tblr-border-color, #e5e7eb);
+    --cb-text: var(--tblr-body-color, #374151);
+    --cb-strong: var(--tblr-emphasis-color, #111827);
+    --cb-muted: var(--tblr-secondary-color, #6b7280);
+    --cb-accent: #2563eb;
+    --cb-radius: 12px;
+    --cb-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+    background: var(--cb-page-bg);
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* Colonne du menu (écrans larges)                                                            */
+/* ------------------------------------------------------------------------------------------ */
+
+@media (min-width: 992px) {
+    /* « !important » : la feuille de l'accueil de GLPI impose « position: relative !important ». */
+    body.helpdesk .page > header.topbar {
+        position: fixed !important;
+        inset: 0 auto 0 0;
+        z-index: 1035;
+        width: var(--cb-sidebar-width);
+        padding: 0;
+        align-items: stretch;
+        background: var(--cb-sidebar-bg) !important;
+        box-shadow: none !important;
+        border-right: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    body.helpdesk .page > header.topbar > .header-container {
+        flex-direction: column;
+        flex-wrap: nowrap !important;
+        align-items: stretch;
+        justify-content: flex-start;
+        height: 100%;
+        max-width: none;
+        margin: 0;
+        padding: 22px 14px 14px !important;
+        gap: 0;
+    }
+
+    body.helpdesk .page > header.topbar .navbar-toggler {
+        display: none;
+    }
+
+    body.helpdesk .page > header.topbar .navbar-brand {
+        align-self: flex-start;
+        margin: 0 0 26px 10px;
+        padding: 0;
+    }
+
+    body.helpdesk .page > header.topbar #navbar-menu {
+        display: block !important;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        width: 100%;
+        height: auto !important;
+    }
+
+    body.helpdesk .page > header.topbar #navbar-menu > .navbar-nav {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 2px;
+        width: 100%;
+        margin: 0;
+    }
+
+    /* Bouton « Aller à » (vide sur le self-service) */
+    body.helpdesk .page > header.topbar #navbar-menu > span {
+        display: none !important;
+    }
+
+    body.helpdesk .page > header.topbar #navbar-menu .nav-item {
+        width: 100%;
+        margin: 0;
+    }
+
+    body.helpdesk .page > header.topbar #navbar-menu .nav-link {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        padding: 9px 12px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--cb-sidebar-fg);
+        opacity: 0.78;
+        font-size: 0.9rem;
+        font-weight: 500;
+        text-align: left;
+        white-space: normal;
+        transition: background-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    body.helpdesk .page > header.topbar #navbar-menu .nav-link > i {
+        flex: 0 0 auto;
+        width: 20px;
+        margin: 0;
+        font-size: 1.2rem;
+        text-align: center;
+    }
+
+    body.helpdesk .page > header.topbar #navbar-menu .nav-link .menu-label {
+        display: inline;
+        flex: 1 1 auto;
+    }
+
+    body.helpdesk .page > header.topbar #navbar-menu .nav-link:hover,
+    body.helpdesk .page > header.topbar #navbar-menu .nav-link:focus-visible {
+        background: rgba(255, 255, 255, 0.07);
+        opacity: 1;
+    }
+
+    body.helpdesk .page > header.topbar #navbar-menu .nav-link.active,
+    body.helpdesk .page > header.topbar #navbar-menu .cb-active > .nav-link {
+        background: rgba(255, 255, 255, 0.12);
+        opacity: 1;
+    }
+
+    /* Rubriques à sous-menu (Rapports…) : liste dépliée dans la colonne, sans fenêtre flottante. */
+    body.helpdesk .page > header.topbar #navbar-menu .dropdown-toggle::after {
+        margin-left: auto;
+        transition: transform 0.15s ease;
+    }
+
+    body.helpdesk .page > header.topbar #navbar-menu .dropdown-toggle.show::after {
+        transform: rotate(180deg);
+    }
+
+    body.helpdesk .page > header.topbar #navbar-menu .nav-item > .dropdown-menu {
+        position: static !important;
+        inset: auto !important;
+        transform: none !important;
+        float: none;
+        min-width: 0;
+        margin: 2px 0 4px;
+        padding: 0 0 0 32px;
+        border: 0;
+        background: transparent;
+        box-shadow: none;
+        animation: none !important;
+    }
+
+    body.helpdesk .page > header.topbar #navbar-menu .nav-item > .dropdown-menu .dropdown-header {
+        display: none;
+    }
+
+    body.helpdesk .page > header.topbar #navbar-menu .dropdown-menu-columns,
+    body.helpdesk .page > header.topbar #navbar-menu .dropdown-menu-column {
+        display: block;
+        min-width: 0;
+    }
+
+    body.helpdesk .page > header.topbar #navbar-menu .dropdown-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 7px 10px;
+        border-radius: 6px;
+        color: var(--cb-sidebar-fg);
+        opacity: 0.72;
+        font-size: 0.85rem;
+        white-space: normal;
+    }
+
+    body.helpdesk .page > header.topbar #navbar-menu .dropdown-item:hover,
+    body.helpdesk .page > header.topbar #navbar-menu .dropdown-item:focus-visible,
+    body.helpdesk .page > header.topbar #navbar-menu .dropdown-item.active {
+        background: rgba(255, 255, 255, 0.1);
+        color: var(--cb-sidebar-fg);
+        opacity: 1;
+    }
+
+    /* Utilisateur : carte en bas de la colonne ; son menu s'ouvre vers le haut (Popper). */
+    body.helpdesk .page > header.topbar > .header-container > .d-lg-block:last-child {
+        margin: 12px 0 0 !important;
+        padding-top: 12px;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    body.helpdesk .page > header.topbar .user-menu,
+    body.helpdesk .page > header.topbar .user-menu > .nav-item,
+    body.helpdesk .page > header.topbar .btn-group {
+        display: flex;
+        width: 100%;
+    }
+
+    body.helpdesk .page > header.topbar .user-menu-dropdown-toggle {
+        display: flex !important;
+        flex-direction: row-reverse;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        padding: 10px !important;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.06) !important;
+        color: var(--cb-sidebar-fg) !important;
+        text-align: left;
+    }
+
+    body.helpdesk .page > header.topbar .user-menu-dropdown-toggle:hover {
+        background: rgba(255, 255, 255, 0.1) !important;
+    }
+
+    body.helpdesk .page > header.topbar .user-menu-dropdown-toggle::after {
+        margin-left: auto;
+    }
+
+    body.helpdesk .page > header.topbar .user-menu-dropdown-toggle > .pe-2 {
+        display: block !important;
+        flex: 1 1 auto;
+        min-width: 0;
+        padding: 0 !important;
+        font-size: 0.82rem;
+        font-weight: 600;
+        line-height: 1.25;
+    }
+
+    body.helpdesk .page > header.topbar .user-menu-dropdown-toggle > .pe-2 > div {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    body.helpdesk .page > header.topbar .user-menu-dropdown-toggle .text-muted-menu {
+        margin-top: 2px !important;
+        color: var(--cb-sidebar-fg) !important;
+        opacity: 0.6;
+        font-weight: 500;
+    }
+
+    body.helpdesk .page > header.topbar .user-menu-dropdown-toggle .avatar {
+        flex: 0 0 auto;
+        width: 34px;
+        height: 34px;
+    }
+
+    /* Bootstrap ne calcule pas la position des menus d'une barre de navigation : le menu
+       de l'utilisateur s'ouvrirait sous le bas de l'écran. Il s'ouvre au-dessus de la carte,
+       et ses sous-menus (profil, entité) à droite de la colonne plutôt qu'à gauche. */
+    body.helpdesk .page > header.topbar .user-menu > .nav-item > .dropdown-menu {
+        top: auto !important;
+        right: auto !important;
+        bottom: calc(100% + 8px) !important;
+        left: 0 !important;
+        min-width: 100%;
+        margin: 0 !important;
+    }
+
+    body.helpdesk .page > header.topbar .user-menu > .nav-item > .dropdown-menu.dropdown-menu-arrow::before,
+    body.helpdesk .page > header.topbar .user-menu > .nav-item > .dropdown-menu.dropdown-menu-arrow::after {
+        display: none;
+    }
+
+    body.helpdesk .page > header.topbar .user-menu .dropstart > .dropdown-menu,
+    body.helpdesk .page > header.topbar .user-menu .dropstart > div > .dropdown-menu {
+        top: auto !important;
+        right: auto !important;
+        bottom: 0 !important;
+        left: calc(100% + 6px) !important;
+        margin: 0 !important;
+    }
+
+    body.helpdesk .page > .page-wrapper {
+        margin-left: var(--cb-sidebar-width);
+    }
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* Contenu des pages                                                                          */
+/* ------------------------------------------------------------------------------------------ */
+
+body.helpdesk .page-wrapper > .page-body.container-xl {
+    max-width: 1480px;
+    padding: 24px 28px 40px;
+}
+
+@media (max-width: 575.98px) {
+    body.helpdesk .page-wrapper > .page-body.container-xl {
+        padding: 16px 12px 32px;
+    }
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* Barre du haut                                                                              */
+/* ------------------------------------------------------------------------------------------ */
+
+.cb-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 1020;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 64px;
+    padding: 10px 28px;
+    border-bottom: 1px solid var(--cb-border);
+    background: var(--cb-card-bg);
+}
+
+.cb-breadcrumb ol {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 1.05rem;
+    white-space: nowrap;
+}
+
+.cb-breadcrumb li + li::before {
+    content: "/";
+    margin-right: 8px;
+    color: var(--cb-muted);
+    font-weight: 400;
+}
+
+.cb-breadcrumb a {
+    color: var(--cb-muted);
+    text-decoration: none;
+}
+
+.cb-breadcrumb a:hover {
+    color: var(--cb-strong);
+}
+
+.cb-breadcrumb [aria-current] {
+    color: var(--cb-strong);
+    font-weight: 600;
+}
+
+.cb-search {
+    position: relative;
+    flex: 0 1 360px;
+    margin-left: auto;
+}
+
+.cb-search > .ti {
+    position: absolute;
+    top: 50%;
+    left: 12px;
+    transform: translateY(-50%);
+    color: var(--cb-muted);
+    font-size: 1.05rem;
+    pointer-events: none;
+}
+
+.cb-search .form-control {
+    height: 38px;
+    padding-left: 36px;
+    border-color: var(--cb-border);
+    border-radius: 8px;
+    background: var(--cb-card-bg);
+    font-size: 0.875rem;
+}
+
+.cb-icon-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+    color: var(--cb-text);
+    text-decoration: none;
+}
+
+.cb-icon-btn:hover {
+    background: var(--cb-soft-bg);
+    color: var(--cb-strong);
+}
+
+.cb-icon-btn > .ti {
+    font-size: 1.25rem;
+}
+
+.cb-badge {
+    position: absolute;
+    top: 3px;
+    right: 2px;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    border: 2px solid var(--cb-card-bg);
+    border-radius: 9px;
+    background: #ef4444;
+    color: #fff;
+    font-size: 0.65rem;
+    font-weight: 700;
+    line-height: 13px;
+    text-align: center;
+}
+
+.cb-new.btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 38px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--cb-sidebar-bg);
+    color: var(--cb-sidebar-fg);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.cb-new.btn:hover,
+.cb-new.btn:focus-visible,
+.cb-new.btn.show {
+    background: var(--cb-sidebar-bg);
+    color: var(--cb-sidebar-fg);
+    filter: brightness(1.15);
+}
+
+.cb-new.btn::after {
+    margin-left: 2px;
+}
+
+.cb-new-menu .dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 14px;
+}
+
+.cb-new-menu .dropdown-item > .ti {
+    color: var(--cb-muted);
+    font-size: 1.1rem;
+}
+
+@media (max-width: 991.98px) {
+    .cb-topbar {
+        position: static;
+        flex-wrap: wrap;
+        padding: 10px 16px;
+    }
+
+    .cb-breadcrumb {
+        display: none;
+    }
+
+    .cb-search {
+        flex: 1 1 200px;
+        margin-left: 0;
+    }
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* Accueil : masquage des éléments natifs (seulement si le tableau de bord est affiché)       */
+/* ------------------------------------------------------------------------------------------ */
+
+.helpdesk-home-container:has(.cb-portal) {
+    width: auto;
+    margin-inline-start: 0;
+}
+
+.helpdesk-home-container:has(.cb-portal) > .search-banner,
+.helpdesk-home-container:has(.cb-portal) > .tickets-banner,
+.helpdesk-home-container:has(.cb-portal) > .tiles-banner > .container-xl > .row {
+    display: none !important;
+}
+
+.helpdesk-home-container:has(.cb-portal) > .tiles-banner {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+}
+
+.helpdesk-home-container:has(.cb-portal) > .tiles-banner > .container-xl {
+    max-width: none;
+    padding: 0;
+}
+
+/* GLPI wraps the hook in a table: shown as blocks, so it does not stretch to fit the ticket
+   table on small screens (only the ticket table then scrolls horizontally). */
+.helpdesk-home-container table.central:has(.cb-portal),
+.helpdesk-home-container table.central:has(.cb-portal) > tbody,
+.helpdesk-home-container table.central:has(.cb-portal) > tbody > tr,
+.helpdesk-home-container td.cb-portal-cell {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* Tableau de bord                                                                            */
+/* ------------------------------------------------------------------------------------------ */
+
+.cb-portal {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    color: var(--cb-text);
+    text-align: left;
+}
+
+.cb-card,
+.cb-kpi {
+    border: 1px solid var(--cb-border);
+    border-radius: var(--cb-radius);
+    background: var(--cb-card-bg);
+    box-shadow: var(--cb-shadow);
+}
+
+.cb-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px;
+}
+
+@media (max-width: 1199.98px) {
+    .cb-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 575.98px) {
+    .cb-kpis {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+}
+
+/* Sous-grille : titres, valeurs et pieds alignés d'une carte à l'autre, même quand un titre
+   tient sur deux lignes. */
+.cb-kpi {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    row-gap: 10px;
+    min-height: 132px;
+    padding: 20px 20px 18px;
+}
+
+.cb-kpi-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.cb-kpi-label {
+    color: var(--cb-strong);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.cb-kpi-icon {
+    flex: 0 0 auto;
+    font-size: 1.35rem;
+}
+
+.cb-kpi--blue .cb-kpi-icon {
+    color: #2563eb;
+}
+
+.cb-kpi--amber .cb-kpi-icon {
+    color: #f59e0b;
+}
+
+.cb-kpi--green .cb-kpi-icon {
+    color: #16a34a;
+}
+
+.cb-kpi--violet .cb-kpi-icon {
+    color: #9333ea;
+}
+
+.cb-kpi-value {
+    color: var(--cb-strong);
+    font-size: 1.85rem;
+    font-weight: 700;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+
+.cb-kpi-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    align-self: end;
+    color: var(--cb-muted);
+    font-size: 0.8rem;
+}
+
+.cb-kpi-bar {
+    position: relative;
+    flex: 0 0 64px;
+    height: 6px;
+    overflow: hidden;
+    border-radius: 3px;
+    background: rgba(37, 99, 235, 0.15);
+}
+
+.cb-kpi-bar::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--cb-progress, 0%);
+    border-radius: 3px;
+    background: #2563eb;
+}
+
+.cb-trend {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.cb-trend--up {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.cb-trend--down {
+    background: #fef3c7;
+    color: #b45309;
+}
+
+.cb-trend--flat {
+    background: var(--cb-soft-bg);
+    color: var(--cb-muted);
+}
+
+/* Carte des tickets ------------------------------------------------------------------------ */
+
+.cb-tickets {
+    padding: 22px 24px 18px;
+}
+
+.cb-tickets-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.cb-title {
+    margin: 0;
+    color: var(--cb-strong);
+    font-size: 1.15rem;
+    font-weight: 700;
+}
+
+.cb-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--cb-accent);
+    font-size: 0.85rem;
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.cb-link:hover {
+    text-decoration: underline;
+}
+
+/* Trait du bas en ombre intérieure : le soulignement de l'onglet actif le recouvre sans
+   dépasser du conteneur (qui défile horizontalement sur petit écran). */
+.cb-tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 18px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    box-shadow: inset 0 -1px 0 var(--cb-border);
+}
+
+.cb-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 10px 12px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--cb-muted);
+    font-size: 0.875rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.cb-tab:hover {
+    color: var(--cb-strong);
+}
+
+.cb-tab.is-active {
+    border-bottom-color: var(--cb-accent);
+    color: var(--cb-strong);
+}
+
+.cb-tab > .ti {
+    font-size: 1.05rem;
+}
+
+.cb-tab[data-tab="open"] > .ti {
+    color: #2563eb;
+}
+
+.cb-tab[data-tab="waiting"] > .ti {
+    color: #f59e0b;
+}
+
+.cb-tab[data-tab="done"] > .ti {
+    color: #16a34a;
+}
+
+.cb-count {
+    min-width: 20px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--cb-soft-bg);
+    color: var(--cb-muted);
+    font-size: 0.72rem;
+    line-height: 1.5;
+    text-align: center;
+}
+
+.cb-tab.is-active .cb-count {
+    background: var(--cb-accent);
+    color: #fff;
+}
+
+.cb-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.cb-filter-search,
+.cb-filter-select {
+    position: relative;
+    margin: 0;
+}
+
+.cb-filter-search {
+    flex: 0 1 260px;
+    min-width: 180px;
+}
+
+.cb-filter-search > .ti,
+.cb-filter-select > .ti {
+    position: absolute;
+    top: 50%;
+    left: 11px;
+    z-index: 1;
+    transform: translateY(-50%);
+    color: var(--cb-muted);
+    font-size: 1rem;
+    pointer-events: none;
+}
+
+.cb-filters .form-control,
+.cb-filters .form-select {
+    height: 36px;
+    padding-left: 34px;
+    border-color: var(--cb-border);
+    border-radius: 8px;
+    background-color: var(--cb-card-bg);
+    color: var(--cb-strong);
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+
+.cb-filters .form-select {
+    min-width: 150px;
+    max-width: 240px;
+}
+
+.cb-reset {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 36px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--cb-muted);
+    font-size: 0.85rem;
+}
+
+.cb-reset:hover {
+    background: var(--cb-soft-bg);
+    color: var(--cb-strong);
+}
+
+.cb-reset[hidden] {
+    display: none;
+}
+
+.cb-table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--cb-border);
+    border-radius: 10px;
+}
+
+.cb-table {
+    width: 100%;
+    margin: 0;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+}
+
+.cb-table thead th {
+    padding: 0;
+    border-bottom: 1px solid var(--cb-border);
+    background: var(--cb-soft-bg);
+    text-align: left;
+    vertical-align: bottom;
+}
+
+.cb-sort {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+    padding: 12px 14px;
+    border: 0;
+    background: transparent;
+    color: var(--cb-muted);
+    text-align: left;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.cb-sort:hover {
+    color: var(--cb-strong);
+}
+
+.cb-sort > .ti {
+    visibility: hidden;
+    font-size: 0.85rem;
+}
+
+[aria-sort] > .cb-sort {
+    color: var(--cb-strong);
+}
+
+[aria-sort] > .cb-sort > .ti {
+    visibility: visible;
+}
+
+[aria-sort="ascending"] > .cb-sort > .ti {
+    transform: rotate(180deg);
+}
+
+.cb-table tbody td {
+    padding: 14px;
+    border-bottom: 1px solid var(--cb-border);
+    vertical-align: middle;
+}
+
+.cb-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.cb-table tbody tr {
+    cursor: pointer;
+}
+
+.cb-table tbody tr:hover td {
+    background: var(--cb-soft-bg);
+}
+
+.cb-table tbody tr[hidden] {
+    display: none;
+}
+
+.cb-col-id {
+    color: var(--cb-strong);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.cb-col-title a {
+    color: var(--cb-accent);
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.cb-col-title a:hover {
+    text-decoration: underline;
+}
+
+.cb-col-title {
+    min-width: 200px;
+}
+
+.cb-col-type,
+.cb-col-category {
+    color: var(--cb-strong);
+}
+
+.cb-col-date {
+    color: var(--cb-strong);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.cb-muted {
+    color: var(--cb-muted);
+}
+
+.cb-priority {
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.cb-priority--high {
+    color: #dc2626;
+}
+
+.cb-priority--medium {
+    color: #ea7a0c;
+}
+
+.cb-priority--low {
+    color: var(--cb-muted);
+}
+
+.cb-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.cb-status > .ti {
+    font-size: 0.85rem;
+}
+
+.cb-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.cb-status--new {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.cb-status--progress {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.cb-status--waiting {
+    background: #fef3c7;
+    color: #b45309;
+}
+
+.cb-status--solved {
+    background: #f1f5f9;
+    color: #475569;
+}
+
+.cb-status--closed {
+    background: #e2e8f0;
+    color: #334155;
+}
+
+.cb-empty {
+    padding: 40px 16px;
+    border: 1px dashed var(--cb-border);
+    border-radius: 10px;
+    color: var(--cb-muted);
+    text-align: center;
+}
+
+.cb-empty[hidden] {
+    display: none;
+}
+
+.cb-empty > .ti {
+    font-size: 2rem;
+}
+
+.cb-empty p {
+    margin: 8px 0 0;
+}
+
+.cb-pager {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 16px;
+    color: var(--cb-muted);
+    font-size: 0.85rem;
+}
+
+.cb-per-page {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+}
+
+.cb-per-page .form-select {
+    width: auto;
+    border-color: var(--cb-border);
+    border-radius: 8px;
+}
+
+.cb-pager-info {
+    margin-left: auto;
+}
+
+.cb-pages {
+    display: inline-flex;
+    gap: 6px;
+}
+
+.cb-page {
+    min-width: 32px;
+    height: 32px;
+    padding: 0 8px;
+    border: 1px solid var(--cb-border);
+    border-radius: 8px;
+    background: var(--cb-card-bg);
+    color: var(--cb-strong);
+    font-weight: 600;
+}
+
+.cb-page:hover:not(:disabled) {
+    background: var(--cb-soft-bg);
+}
+
+.cb-page[aria-current="page"] {
+    border-color: var(--cb-accent);
+    background: rgba(37, 99, 235, 0.1);
+    color: var(--cb-accent);
+}
+
+.cb-page:disabled {
+    opacity: 0.45;
+}
+
+.cb-note {
+    margin: 12px 0 0;
+    color: var(--cb-muted);
+    font-size: 0.8rem;
+}
+
+@media (max-width: 767.98px) {
+    .cb-tickets {
+        padding: 16px;
+    }
+
+    .cb-pager-info {
+        margin-left: 0;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .cb-filter-search,
+    .cb-filter-select,
+    .cb-filters .form-select {
+        flex: 1 1 100%;
+        max-width: none;
+    }
+}
