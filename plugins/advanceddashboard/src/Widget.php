@@ -502,20 +502,29 @@ final class Widget
     // Outils HTML / JS
     // ------------------------------------------------------------------
 
-    private static function number(mixed $value): ?float
+    /** @internal partagé avec GeneralWidget */
+    public static function number(mixed $value): ?float
     {
         return is_numeric($value) ? (float) $value : null;
     }
 
-    /** @param array<string, mixed> $p */
-    private static function domId(string $prefix, array $p): string
+    /**
+     * @internal partagé avec GeneralWidget
+     *
+     * @param array<string, mixed> $p
+     */
+    public static function domId(string $prefix, array $p): string
     {
         $seed = (string) ($p['gridstack_id'] ?? $p['cache_key'] ?? $p['rand'] ?? mt_rand());
         return Toolbox::slugify($prefix . '-' . $seed . '-' . mt_rand(), '');
     }
 
-    /** @param mixed $filters */
-    private static function filterClasses(mixed $filters): string
+    /**
+     * @internal partagé avec GeneralWidget
+     *
+     * @param mixed $filters
+     */
+    public static function filterClasses(mixed $filters): string
     {
         if (!is_array($filters) || $filters === []) {
             return '';
@@ -540,7 +549,8 @@ final class Widget
         return [Toolbox::getFgColor($color, 70), $color];
     }
 
-    private static function colorStyle(string $id, string $color, string $default): string
+    /** @internal partagé avec GeneralWidget */
+    public static function colorStyle(string $id, string $color, string $default): string
     {
         [$fg, $bg] = self::colors($color, $default);
         $dark_bg   = Toolbox::getFgColor($bg, 80);
@@ -642,7 +652,8 @@ CSS;
 HTML;
     }
 
-    private static function json(mixed $value): string
+    /** @internal partagé avec GeneralWidget */
+    public static function json(mixed $value): string
     {
         return json_encode($value, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
     }

@@ -11,6 +11,7 @@
 
 namespace GlpiPlugin\Advanceddashboard;
 
+use Computer;
 use Glpi\Dashboard\Filter;
 use GlpiPlugin\Rapport\Report;
 use Plugin;
@@ -26,6 +27,12 @@ final class Cards
     public const TYPE_GAUGE   = 'advdashGauge';
     public const TYPE_HEATMAP = 'advdashHeatmap';
     public const TYPE_TABLE   = 'advdashTable';
+    public const TYPE_PANEL   = 'advdashPanel';
+    public const TYPE_DONUT   = 'advdashDonut';
+    public const TYPE_RING    = 'advdashRing';
+
+    /** Widgets natifs qui savent aussi afficher une répartition simple. */
+    private const NATIVE_SPLIT_TYPES = ['pie', 'donut', 'halfdonut', 'hbar', 'bar'];
 
     /**
      * Hook « dashboard_types ».
@@ -69,6 +76,27 @@ final class Cards
                 'width'    => 9,
                 'height'   => 5,
             ],
+            self::TYPE_PANEL => [
+                'label'    => __('Panneau : actions et chiffres', 'advanceddashboard'),
+                'function' => GeneralWidget::class . '::panel',
+                'image'    => "$pics/panel.svg",
+                'width'    => 9,
+                'height'   => 6,
+            ],
+            self::TYPE_DONUT => [
+                'label'    => __('Anneau avec légende', 'advanceddashboard'),
+                'function' => GeneralWidget::class . '::donut',
+                'image'    => "$pics/donut.svg",
+                'width'    => 8,
+                'height'   => 5,
+            ],
+            self::TYPE_RING => [
+                'label'    => __('Anneau de pourcentage', 'advanceddashboard'),
+                'function' => GeneralWidget::class . '::ring',
+                'image'    => "$pics/ring.svg",
+                'width'    => 6,
+                'height'   => 4,
+            ],
         ]);
     }
 
@@ -99,6 +127,7 @@ final class Cards
             $types = [self::TYPE_KPI];
             if ($definition['kind'] === Metrics::KIND_PERCENT) {
                 $types[] = self::TYPE_GAUGE;
+                $types[] = self::TYPE_RING;
             }
             $cards["advdash_kpi_$metric"] = [
                 'widgettype' => $types,
@@ -178,6 +207,61 @@ final class Cards
                 'provider'   => "$provider::rapportCauses",
                 'filters'    => $rapport_filters,
             ];
+        }
+
+        return array_merge($cards, self::getProfileCards($filters));
+    }
+
+    /**
+     * Cartes des tableaux par profil (Vue générale, Ma journée, Mes demandes et mon parc).
+     *
+     * @param list<string> $filters filtres applicables aux tickets
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private static function getProfileCards(array $filters): array
+    {
+        $group    = __('Tableaux par profil', 'advanceddashboard');
+        $provider = GeneralProvider::class;
+        $ticket   = '\\' . Ticket::class;
+        $split    = array_merge([self::TYPE_DONUT], self::NATIVE_SPLIT_TYPES);
+
+        $card = static fn(string $label, string $method, array $types, array $extra = []) => $extra + [
+            'widgettype' => $types,
+            'itemtype'   => $ticket,
+            'group'      => $group,
+            'label'      => $label,
+            'provider'   => "$provider::$method",
+            'filters'    => $filters,
+        ];
+
+        $cards = [
+            // Vue générale (administrateurs).
+            'advdash_todo'      => $card(__('À traiter', 'advanceddashboard'), 'todo', [self::TYPE_PANEL]),
+            'advdash_activity'  => $card(__('Activité', 'advanceddashboard'), 'activity', [self::TYPE_PANEL]),
+            'advdash_open_by_status' => $card(__('Tickets en cours par statut', 'advanceddashboard'), 'openByStatus', $split, ['args' => ['scope' => 'all']]),
+            'advdash_open_by_priority' => $card(__('Tickets en cours par priorité', 'advanceddashboard'), 'openByPriority', $split, ['args' => ['scope' => 'all']]),
+            'advdash_created_by_category' => $card(__('Tickets créés par catégorie', 'advanceddashboard'), 'createdByCategory', $split, ['args' => ['scope' => 'all']]),
+            'advdash_assets_by_state' => $card(__('État du parc', 'advanceddashboard'), 'assetsByState', $split, ['itemtype' => '\\' . Computer::class, 'filters' => []]),
+            'advdash_parc'      => $card(__('Parc', 'advanceddashboard'), 'parc', [self::TYPE_PANEL], ['itemtype' => '\\' . Computer::class, 'filters' => []]),
+
+            // Ma journée (ingénieurs).
+            'advdash_my_tickets' => $card(__('Mes tickets', 'advanceddashboard'), 'myTickets', [self::TYPE_PANEL]),
+            'advdash_my_day'     => $card(__('Aujourd\'hui', 'advanceddashboard'), 'myDay', [self::TYPE_PANEL], ['filters' => []]),
+            'advdash_my_open_by_priority' => $card(__('Mes tickets en cours par priorité', 'advanceddashboard'), 'openByPriority', $split, ['args' => ['scope' => 'mine']]),
+            'advdash_my_open_by_status' => $card(__('Mes tickets en cours par statut', 'advanceddashboard'), 'openByStatus', $split, ['args' => ['scope' => 'mine']]),
+            'advdash_my_sla'     => $card(__('Mes délais respectés', 'advanceddashboard'), 'mySla', [self::TYPE_RING, self::TYPE_KPI, self::TYPE_GAUGE]),
+
+            // Mes demandes et mon parc (clients).
+            'advdash_my_requests' => $card(__('Mes demandes', 'advanceddashboard'), 'myRequests', [self::TYPE_PANEL]),
+        ];
+
+        // Déclarées même sans le droit « Rapports » : ces cartes sont dans les tableaux par
+        // profil, et disent alors simplement que les rapports ne sont pas ouverts au profil.
+        if (Plugin::isPluginActive('rapport') && class_exists(Report::class)) {
+            $report = '\\' . Report::class;
+            $cards['advdash_my_reports'] = $card(__('Mes rapports', 'advanceddashboard'), 'myReports', [self::TYPE_PANEL], ['itemtype' => $report, 'filters' => []]);
+            $cards['advdash_recent_reports'] = $card(__('Rapports d\'intervention', 'advanceddashboard'), 'recentReports', [self::TYPE_PANEL], ['itemtype' => $report, 'filters' => []]);
         }
 
         return $cards;

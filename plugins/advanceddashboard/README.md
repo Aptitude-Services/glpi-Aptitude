@@ -42,7 +42,10 @@ Les cartes et les lignes des classements renvoient vers la recherche des tickets
 
 ### Nouveaux types de widgets
 
-Indicateur avec tendance, jauge (zones vert / orange / rouge), carte de chaleur, classement.
+Indicateur avec tendance, jauge (zones vert / orange / rouge), carte de chaleur, classement, et pour
+les tableaux par profil : **panneau** (liste d'actions, chiffres, onglets, parc), **anneau avec légende**
+(répartition, survol de la légende) et **anneau de pourcentage** (repère de l'objectif, état en clair).
+L'état (urgent, à surveiller, OK) est toujours donné par une icône et un texte, jamais par la couleur seule.
 
 ### Nouveaux filtres
 
@@ -54,6 +57,28 @@ aux cartes natives des tickets (et, pour Priorité et Fournisseur, des changemen
 Créé à l'installation, public : il est visible par tout profil ayant le droit de voir les tableaux
 de bord. Il est modifiable comme tout tableau de bord, et l'installation ne l'écrase jamais.
 Il figure aussi dans « Réinitialiser » pour retrouver sa disposition d'origine.
+
+### Tableaux par profil
+
+Créés à l'installation (et à la mise à jour 1.1.0 s'ils manquent), jamais écrasés ensuite :
+
+| Tableau | Pour | Cartes |
+|---|---|---|
+| **Vue générale** | Super-Admin, Admin, Supervisor | À traiter, Activité, tickets en cours par statut, tickets créés par catégorie, état du parc, activité par client, parc |
+| **Ma journée** | Technician, Hotliner, profils « Ingénieur… » | Mes tickets (onglets à traiter / en retard / en attente / non attribués de mes groupes), Aujourd'hui (tâches planifiées), mes tickets par priorité et par statut, mes délais respectés, parc, mes rapports |
+| **Mes demandes et mon parc** | profils dont le nom contient « client » (interface standard) | Mes demandes (avec « Répondre »), parc, statut, catégories, délais, rapports d'intervention (PDF) |
+
+Chaque tableau est partagé avec les profils de l'interface standard dont le nom correspond (bouton
+« Partager » du tableau pour ajuster). Un profil sans le droit « Tableau de bord » ne voit que les
+tableaux partagés avec lui ; les préférences des utilisateurs ne sont pas modifiées (chacun choisit
+son tableau par défaut dans ses préférences). Les clients de l'interface simplifiée gardent l'accueil
+du plugin custombranding : GLPI n'y affiche pas de tableau de bord.
+
+« À traiter » regroupe : tickets en retard ou qui dépasseront leur délai dans l'heure, nouveaux tickets
+non attribués depuis plus de 2 h, clients sous l'objectif de délai (au moins 5 tickets résolus sur la
+période), rapports à valider (droit Valider), contrats sans reconduction tacite à échéance dans les
+60 jours ; pour qui peut modifier la configuration, notifications en échec et actions automatiques bloquées.
+Les alertes de supervision sont les tickets dont le titre commence par « [Zabbix] » (media type Zabbix → GLPI).
 
 ## Objectifs
 
@@ -93,7 +118,8 @@ Les cartes Rapport suivent les règles du plugin Rapport (les profils clients ne
 2. *Configuration > Plugins* : installer puis activer (ou `php bin/console plugin:install --username=<admin> advanceddashboard`
    puis `php bin/console plugin:activate advanceddashboard`).
 
-Le plugin n'a pas de table. La désinstallation supprime ses objectifs et le tableau « Pilotage – Direction » ;
+Le plugin n'a pas de table. La désinstallation supprime ses objectifs, le tableau « Pilotage – Direction »
+et les tableaux par profil ;
 les autres tableaux de bord qui utilisaient ses cartes afficheront « carte vide ».
 
 Compatibilité : GLPI 12.0, PHP 8.2 ou plus.

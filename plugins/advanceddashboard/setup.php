@@ -12,6 +12,8 @@
  *  - types de widgets : indicateur avec tendance, jauge, carte de chaleur, classement ;
  *  - filtres : contrat, priorité, fournisseur (ils s'appliquent aussi aux cartes natives) ;
  *  - tableau de bord « Pilotage – Direction » créé à l'installation ;
+ *  - tableaux par profil créés à l'installation : « Vue générale » (administrateurs),
+ *    « Ma journée » (ingénieurs), « Mes demandes et mon parc » (clients) ;
  *  - cartes issues du plugin Rapport s'il est actif.
  *
  * @license   GPLv3+ https://www.gnu.org/licenses/gpl-3.0.html
@@ -25,7 +27,7 @@ use GlpiPlugin\Advanceddashboard\Filters\ContractFilter;
 use GlpiPlugin\Advanceddashboard\Filters\PriorityFilter;
 use GlpiPlugin\Advanceddashboard\Filters\SupplierFilter;
 
-define('PLUGIN_ADVANCEDDASHBOARD_VERSION', '1.0.0');
+define('PLUGIN_ADVANCEDDASHBOARD_VERSION', '1.1.0');
 define('PLUGIN_ADVANCEDDASHBOARD_MIN_GLPI', '12.0.0');
 define('PLUGIN_ADVANCEDDASHBOARD_MAX_GLPI', '12.0.99');
 

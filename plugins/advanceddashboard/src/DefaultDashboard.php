@@ -42,7 +42,8 @@ final class DefaultDashboard
             'context' => 'core',
             'items'   => self::getItems(),
         ];
-        return $defaults;
+        // Un seul point d'accroche par plugin : on y ajoute les tableaux par profil.
+        return ProfileDashboards::registerDefaults($defaults);
     }
 
     public static function getName(): string
