@@ -174,12 +174,6 @@ class PluginCustombrandingDropdowns
         echo '<div class="card-body">';
         // Repère : la section a bien été envoyée (aucune case cochée = aucune valeur reçue).
         echo '<input type="hidden" name="dropdowns_form" value="1">';
-        echo '<p class="mb-1">' . PluginCustombrandingToolbox::e(
-            __('Tick the groups or dropdowns to hide from the "Setup > Dropdowns" page and from "Find menu", for all profiles.', 'custombranding')
-        ) . '</p>';
-        echo '<p class="small text-muted">' . PluginCustombrandingToolbox::e(
-            __('Display only: a hidden dropdown keeps its values, remains reachable from its address and is still offered in the forms that use it.', 'custombranding')
-        ) . '</p>';
 
         foreach ($choices as $group => $items) {
             $nb_hidden = count(array_intersect_key($items, $hidden));

@@ -104,11 +104,8 @@ class PluginCustombrandingLanguage
         echo '<div class="card-body">';
         echo '<div class="row g-3 align-items-center py-2">';
         echo '<div class="col-12 col-lg-4">';
-        echo '<label class="form-label fw-bold mb-1" for="' . PluginCustombrandingToolbox::e(Html::cleanId('dropdown_languages' . $rand)) . '">'
+        echo '<label class="form-label fw-bold mb-0" for="' . PluginCustombrandingToolbox::e(Html::cleanId('dropdown_languages' . $rand)) . '">'
             . PluginCustombrandingToolbox::e(__('Languages offered', 'custombranding')) . '</label>';
-        echo '<div class="small text-muted">' . PluginCustombrandingToolbox::e(
-            __('Language lists: user menu, preferences, user form and default values. Empty = all installed languages.', 'custombranding')
-        ) . '</div>';
         echo '</div>';
         echo '<div class="col-12 col-lg-8">';
         // Repère : la section a été envoyée (aucune langue choisie = aucune valeur reçue).
@@ -121,9 +118,6 @@ class PluginCustombrandingLanguage
         ]);
         echo '</div>';
         echo '</div>';
-        echo '<p class="small text-muted mt-3 mb-0"><i class="ti ti-info-circle me-1"></i>' . PluginCustombrandingToolbox::e(
-            __('A user who already uses another language keeps it until they choose one of these.', 'custombranding')
-        ) . '</p>';
         echo '</div></div>';
     }
 

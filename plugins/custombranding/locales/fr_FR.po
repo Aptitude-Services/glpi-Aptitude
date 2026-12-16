@@ -7,14 +7,6 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: inc/menu.class.php
-msgid "\"Hide the whole section\" also hides the entries added later. Rights do not change: a hidden page remains reachable from its address and from links in other pages."
-msgstr "« Masquer toute la section » masque aussi les entrées ajoutées plus tard. Les droits ne changent pas : une page masquée reste accessible par son adresse et par les liens des autres pages."
-
-#: inc/menu.class.php:244
-msgid "\"Setup > Plugins\" always stays visible: it leads to this page."
-msgstr "« Configuration > Plugins » reste toujours affiché : il mène à cette page."
-
 #: inc/portal.class.php:887
 #, php-format
 msgid "%1$d d %2$d h"
@@ -81,10 +73,6 @@ msgstr "%s (code hexadécimal)"
 msgid "%s vs last month"
 msgstr "%s vs mois dernier"
 
-#: inc/language.class.php:125
-msgid "A user who already uses another language keeps it until they choose one of these."
-msgstr "Un utilisateur qui utilise déjà une autre langue la garde jusqu'à ce qu'il en choisisse une de cette liste."
-
 #: inc/image.class.php:143
 msgid "Above the login form, 70 px high."
 msgstr "Au-dessus du formulaire, 70 px de haut."
@@ -124,14 +112,6 @@ msgstr "Temps moyen de prise en charge"
 #: inc/portal.class.php:590
 msgid "Awaiting action"
 msgstr "En attente d'action"
-
-#: inc/config.class.php:481
-msgid "Below the login form (login, forgotten password…)."
-msgstr "Sous le cadre de connexion (connexion, mot de passe oublié…)."
-
-#: inc/config.class.php:486
-msgid "Browser tab titles, footer of notification e-mails and label in authenticator apps (two-factor authentication). Empty = GLPI."
-msgstr "Titre des onglets du navigateur, pied des e-mails de notification et libellé dans les applications d'authentification (double authentification). Vide = GLPI."
 
 #: inc/image.class.php:151
 msgid "Browser tab, 32 × 32 px."
@@ -180,10 +160,6 @@ msgstr "Supprimer l’image actuelle"
 #: inc/config.class.php:336
 msgid "Disabled colours follow the user palette."
 msgstr "Couleur désactivée : palette de l’utilisateur."
-
-#: inc/dropdowns.class.php
-msgid "Display only: a hidden dropdown keeps its values, remains reachable from its address and is still offered in the forms that use it."
-msgstr "Affichage seulement : un intitulé masqué garde ses valeurs, reste accessible par son adresse et reste proposé dans les formulaires qui l'utilisent."
 
 #: inc/image.class.php:135
 msgid "Expanded menu, 100 × 55 px."
@@ -250,10 +226,6 @@ msgstr "Masquer ce lien"
 msgid "I confirm the deletion of all custom images and colours"
 msgstr "Je confirme la suppression de toutes les images et couleurs personnalisées"
 
-#: inc/config.class.php:474
-msgid "Illustration on the left, form on the right. The background colour and image are then not used."
-msgstr "Illustration à gauche, formulaire à droite. La couleur et l’image d’arrière-plan ne sont alors pas utilisées."
-
 #: inc/image.class.php:508
 #, php-format
 msgid "Image dimensions must not exceed %1$d × %2$d pixels."
@@ -266,10 +238,6 @@ msgstr "Icônes comprises."
 #: inc/config.class.php:352
 msgid "Interface font"
 msgstr "Police de l’interface"
-
-#: inc/language.class.php:110
-msgid "Language lists: user menu, preferences, user form and default values. Empty = all installed languages."
-msgstr "Listes de langues : menu utilisateur, préférences, fiche utilisateur et valeurs par défaut. Vide = toutes les langues installées."
 
 #: inc/language.class.php:103
 msgid "Languages"
@@ -351,10 +319,6 @@ msgstr "Menu"
 #: inc/config.class.php:93
 msgid "Menu background"
 msgstr "Fond du menu"
-
-#: inc/config.class.php:566
-msgid "Menu in a column on the left, top bar with ticket search and \"New ticket\" button, and a home page with indicators and a filterable ticket table. Simplified interface only."
-msgstr "Menu en colonne à gauche, barre du haut avec recherche de tickets et bouton « Nouveau ticket », et page d'accueil avec indicateurs et tableau de tickets filtrable. Interface simplifiée uniquement."
 
 #: inc/config.class.php:97
 msgid "Menu text"
@@ -455,10 +419,6 @@ msgstr "Couleur primaire"
 msgid "Reduced logo"
 msgstr "Logo réduit"
 
-#: inc/config.class.php:461
-msgid "Replaces the GLPI copyright under the login form. {year} = current year; empty = GLPI text."
-msgstr "Remplace le copyright de GLPI sous le cadre de connexion. {year} = année en cours ; vide = texte de GLPI."
-
 #: inc/config.class.php:578
 msgid "Requires GLPI 11 or later."
 msgstr "Nécessite GLPI 11 ou plus récent."
@@ -557,10 +517,6 @@ msgstr "Le fichier n’a pas été reçu par un envoi valide."
 msgid "The file was only partially uploaded."
 msgstr "Le fichier n’a été que partiellement envoyé."
 
-#: inc/config.class.php:583
-msgid "The menu column uses the \"Menu background\" and \"Menu text\" colours. The forms of the home page tiles appear in the menu and under the \"New ticket\" button."
-msgstr "La colonne du menu reprend les couleurs « Fond du menu » et « Texte du menu ». Les formulaires des tuiles de l'accueil apparaissent dans le menu et sous le bouton « Nouveau ticket »."
-
 #: inc/image.class.php:348
 msgid "The storage directory is not writable."
 msgstr "Le dossier de stockage n’est pas accessible en écriture."
@@ -569,26 +525,10 @@ msgstr "Le dossier de stockage n’est pas accessible en écriture."
 msgid "The submitted data exceeds the maximum size allowed by the server (post_max_size)."
 msgstr "Les données envoyées dépassent la taille maximale autorisée par le serveur (post_max_size)."
 
-#: inc/menu.class.php
-msgid "The whole section is hidden."
-msgstr "Toute la section est masquée."
-
-#: inc/menu.class.php:210
-msgid "Tick the entries to hide from the side menu and from \"Find menu\", for all profiles."
-msgstr "Cochez les entrées à masquer du menu latéral et de « Chercher dans le menu », pour tous les profils."
-
-#: inc/dropdowns.class.php
-msgid "Tick the groups or dropdowns to hide from the \"Setup > Dropdowns\" page and from \"Find menu\", for all profiles."
-msgstr "Cochez les groupes ou les intitulés à masquer de la page « Configuration > Intitulés » et de « Chercher dans le menu », pour tous les profils."
-
 #: inc/portal.class.php:757
 #, php-format
 msgid "Ticket #%d"
 msgstr "Ticket n° %d"
-
-#: inc/config.class.php:494
-msgid "To hide the login source dropdown: Setup > General > General setup, option \"Display source dropdown on login page\"."
-msgstr "Pour masquer la liste « Source de connexion » : Configuration > Générale > Configuration générale, option « Afficher la liste des sources d’authentification sur la page de login »."
 
 #: inc/config.class.php:472
 msgid "Two-column layout"

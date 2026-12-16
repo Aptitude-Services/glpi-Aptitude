@@ -7,14 +7,6 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: inc/menu.class.php
-msgid "\"Hide the whole section\" also hides the entries added later. Rights do not change: a hidden page remains reachable from its address and from links in other pages."
-msgstr ""
-
-#: inc/menu.class.php:244
-msgid "\"Setup > Plugins\" always stays visible: it leads to this page."
-msgstr ""
-
 #: inc/portal.class.php:887
 #, php-format
 msgid "%1$d d %2$d h"
@@ -81,10 +73,6 @@ msgstr ""
 msgid "%s vs last month"
 msgstr ""
 
-#: inc/language.class.php:125
-msgid "A user who already uses another language keeps it until they choose one of these."
-msgstr ""
-
 #: inc/image.class.php:143
 msgid "Above the login form, 70 px high."
 msgstr ""
@@ -123,14 +111,6 @@ msgstr ""
 
 #: inc/portal.class.php:590
 msgid "Awaiting action"
-msgstr ""
-
-#: inc/config.class.php:481
-msgid "Below the login form (login, forgotten password…)."
-msgstr ""
-
-#: inc/config.class.php:486
-msgid "Browser tab titles, footer of notification e-mails and label in authenticator apps (two-factor authentication). Empty = GLPI."
 msgstr ""
 
 #: inc/image.class.php:151
@@ -179,10 +159,6 @@ msgstr ""
 
 #: inc/config.class.php:336
 msgid "Disabled colours follow the user palette."
-msgstr ""
-
-#: inc/dropdowns.class.php
-msgid "Display only: a hidden dropdown keeps its values, remains reachable from its address and is still offered in the forms that use it."
 msgstr ""
 
 #: inc/image.class.php:135
@@ -250,10 +226,6 @@ msgstr ""
 msgid "I confirm the deletion of all custom images and colours"
 msgstr ""
 
-#: inc/config.class.php:474
-msgid "Illustration on the left, form on the right. The background colour and image are then not used."
-msgstr ""
-
 #: inc/image.class.php:508
 #, php-format
 msgid "Image dimensions must not exceed %1$d × %2$d pixels."
@@ -265,10 +237,6 @@ msgstr ""
 
 #: inc/config.class.php:352
 msgid "Interface font"
-msgstr ""
-
-#: inc/language.class.php:110
-msgid "Language lists: user menu, preferences, user form and default values. Empty = all installed languages."
 msgstr ""
 
 #: inc/language.class.php:103
@@ -350,10 +318,6 @@ msgstr ""
 
 #: inc/config.class.php:93
 msgid "Menu background"
-msgstr ""
-
-#: inc/config.class.php:566
-msgid "Menu in a column on the left, top bar with ticket search and \"New ticket\" button, and a home page with indicators and a filterable ticket table. Simplified interface only."
 msgstr ""
 
 #: inc/config.class.php:97
@@ -455,10 +419,6 @@ msgstr ""
 msgid "Reduced logo"
 msgstr ""
 
-#: inc/config.class.php:461
-msgid "Replaces the GLPI copyright under the login form. {year} = current year; empty = GLPI text."
-msgstr ""
-
 #: inc/config.class.php:578
 msgid "Requires GLPI 11 or later."
 msgstr ""
@@ -557,10 +517,6 @@ msgstr ""
 msgid "The file was only partially uploaded."
 msgstr ""
 
-#: inc/config.class.php:583
-msgid "The menu column uses the \"Menu background\" and \"Menu text\" colours. The forms of the home page tiles appear in the menu and under the \"New ticket\" button."
-msgstr ""
-
 #: inc/image.class.php:348
 msgid "The storage directory is not writable."
 msgstr ""
@@ -569,25 +525,9 @@ msgstr ""
 msgid "The submitted data exceeds the maximum size allowed by the server (post_max_size)."
 msgstr ""
 
-#: inc/menu.class.php
-msgid "The whole section is hidden."
-msgstr ""
-
-#: inc/menu.class.php:210
-msgid "Tick the entries to hide from the side menu and from \"Find menu\", for all profiles."
-msgstr ""
-
-#: inc/dropdowns.class.php
-msgid "Tick the groups or dropdowns to hide from the \"Setup > Dropdowns\" page and from \"Find menu\", for all profiles."
-msgstr ""
-
 #: inc/portal.class.php:757
 #, php-format
 msgid "Ticket #%d"
-msgstr ""
-
-#: inc/config.class.php:494
-msgid "To hide the login source dropdown: Setup > General > General setup, option \"Display source dropdown on login page\"."
 msgstr ""
 
 #: inc/config.class.php:472

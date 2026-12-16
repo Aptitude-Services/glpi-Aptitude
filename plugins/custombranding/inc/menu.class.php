@@ -253,12 +253,6 @@ class PluginCustombrandingMenu
         echo '<div class="card-body">';
         // Repère : la section a bien été envoyée (aucune case cochée = aucune valeur reçue).
         echo '<input type="hidden" name="menu_form" value="1">';
-        echo '<p class="mb-1">' . PluginCustombrandingToolbox::e(
-            __('Tick the entries to hide from the side menu and from "Find menu", for all profiles.', 'custombranding')
-        ) . '</p>';
-        echo '<p class="small text-muted">' . PluginCustombrandingToolbox::e(
-            __('"Hide the whole section" also hides the entries added later. Rights do not change: a hidden page remains reachable from its address and from links in other pages.', 'custombranding')
-        ) . '</p>';
 
         foreach ($choices as $sector => $category) {
             $sector_hidden = $category['can_hide_sector'] && isset($hidden[$sector][self::SECTOR]);
@@ -283,11 +277,8 @@ class PluginCustombrandingMenu
             }
             echo '</legend>';
 
-            // Section masquée : les cases restent dans le formulaire (et sont envoyées),
-            // pour retrouver ces choix le jour où l'on réaffiche la section.
-            echo '<p class="small text-muted mb-1 custombranding-menu-sector-note' . ($sector_hidden ? '' : ' d-none') . '">'
-                . '<i class="ti ti-eye-off me-1" aria-hidden="true"></i>'
-                . PluginCustombrandingToolbox::e(__('The whole section is hidden.', 'custombranding')) . '</p>';
+            // Section masquée : ses cases sont repliées mais restent dans le formulaire (et sont
+            // envoyées), pour retrouver ces choix le jour où l'on réaffiche la section.
             echo '<div class="row g-1 custombranding-menu-entries' . ($sector_hidden ? ' d-none' : '') . '">';
             foreach ($category['entries'] as $key => $entry) {
                 $id = 'custombranding_menu_' . md5($sector . '|' . $key);
@@ -308,9 +299,6 @@ class PluginCustombrandingMenu
             echo '</fieldset>';
         }
 
-        echo '<p class="small text-muted mt-3 mb-0"><i class="ti ti-info-circle me-1"></i>' . PluginCustombrandingToolbox::e(
-            __('"Setup > Plugins" always stays visible: it leads to this page.', 'custombranding')
-        ) . '</p>';
         echo '</div></div>';
 
         // « Masquer toute la section » replie la liste des entrées de la section.
@@ -319,10 +307,8 @@ class PluginCustombrandingMenu
                 document.querySelectorAll('.custombranding-menu-sector-toggle').forEach(function (toggle) {
                     var fieldset = toggle.closest('.custombranding-menu-sector');
                     var entries = fieldset.querySelector('.custombranding-menu-entries');
-                    var note = fieldset.querySelector('.custombranding-menu-sector-note');
                     toggle.addEventListener('change', function () {
                         entries.classList.toggle('d-none', toggle.checked);
-                        note.classList.toggle('d-none', !toggle.checked);
                     });
                 });
             })();

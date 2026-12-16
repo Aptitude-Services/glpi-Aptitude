@@ -502,11 +502,8 @@ class PluginCustombrandingConfig
         echo '<div class="card-body">';
         echo '<div class="row g-3 align-items-center py-2">';
         echo '<div class="col-12 col-lg-4">';
-        echo '<label class="form-label fw-bold mb-1" for="custombranding_app_name">'
+        echo '<label class="form-label fw-bold mb-0" for="custombranding_app_name">'
             . PluginCustombrandingToolbox::e(__('Name shown instead of GLPI', 'custombranding')) . '</label>';
-        echo '<div class="small text-muted">' . PluginCustombrandingToolbox::e(
-            __('Browser tab titles, footer of notification e-mails and label in authenticator apps (two-factor authentication). Empty = GLPI.', 'custombranding')
-        ) . '</div>';
         echo '</div>';
         echo '<div class="col-12 col-lg-8">';
         echo '<input type="text" class="form-control" id="custombranding_app_name" name="app_name"'
@@ -577,11 +574,8 @@ class PluginCustombrandingConfig
         echo '<div class="card-body">';
         echo '<div class="row g-3 align-items-center py-2 border-bottom">';
         echo '<div class="col-12 col-lg-4">';
-        echo '<label class="form-label fw-bold mb-1" for="custombranding_login_layout_split">'
+        echo '<label class="form-label fw-bold mb-0" for="custombranding_login_layout_split">'
             . PluginCustombrandingToolbox::e(__('Two-column layout', 'custombranding')) . '</label>';
-        echo '<div class="small text-muted">' . PluginCustombrandingToolbox::e(
-            __('Illustration on the left, form on the right. The background colour and image are then not used.', 'custombranding')
-        ) . '</div>';
         echo '</div>';
         echo '<div class="col-12 col-lg-8">';
         echo '<label class="form-check form-switch mb-0">'
@@ -593,11 +587,8 @@ class PluginCustombrandingConfig
         echo '</div>';
         echo '<div class="row g-3 align-items-center py-2 border-bottom">';
         echo '<div class="col-12 col-lg-4">';
-        echo '<label class="form-label fw-bold mb-1" for="custombranding_login_footer_text">'
+        echo '<label class="form-label fw-bold mb-0" for="custombranding_login_footer_text">'
             . PluginCustombrandingToolbox::e(__('Copyright text', 'custombranding')) . '</label>';
-        echo '<div class="small text-muted">' . PluginCustombrandingToolbox::e(
-            __('Replaces the GLPI copyright under the login form. {year} = current year; empty = GLPI text.', 'custombranding')
-        ) . '</div>';
         echo '</div>';
         echo '<div class="col-12 col-lg-8 d-flex flex-wrap align-items-center gap-3">';
         echo '<input type="text" class="form-control" id="custombranding_login_footer_text" name="login_footer_text"'
@@ -611,13 +602,10 @@ class PluginCustombrandingConfig
             . '</label>';
         echo '</div>';
         echo '</div>';
-        echo '<div class="row g-3 align-items-center py-2 border-bottom">';
+        echo '<div class="row g-3 align-items-center py-2">';
         echo '<div class="col-12 col-lg-4">';
-        echo '<label class="form-label fw-bold mb-1" for="custombranding_login_hide_help">'
+        echo '<label class="form-label fw-bold mb-0" for="custombranding_login_hide_help">'
             . PluginCustombrandingToolbox::e(__('Help link', 'custombranding')) . '</label>';
-        echo '<div class="small text-muted">'
-            . PluginCustombrandingToolbox::e(__('Below the login form (login, forgotten password…).', 'custombranding'))
-            . '</div>';
         echo '</div>';
         echo '<div class="col-12 col-lg-8">';
         echo '<label class="form-check form-switch mb-0">'
@@ -627,10 +615,6 @@ class PluginCustombrandingConfig
             . '</label>';
         echo '</div>';
         echo '</div>';
-        // La liste « Source de connexion » est une option native de GLPI : on indique où la trouver.
-        echo '<p class="small text-muted mt-3 mb-0"><i class="ti ti-info-circle me-1"></i>' . PluginCustombrandingToolbox::e(
-            __('To hide the login source dropdown: Setup > General > General setup, option "Display source dropdown on login page".', 'custombranding')
-        ) . '</p>';
         echo '</div></div>';
 
         // --- Portail self-service -------------------------------------------------
@@ -641,11 +625,8 @@ class PluginCustombrandingConfig
         echo '<div class="card-body">';
         echo '<div class="row g-3 align-items-center py-2">';
         echo '<div class="col-12 col-lg-4">';
-        echo '<label class="form-label fw-bold mb-1" for="custombranding_portal_layout_modern">'
+        echo '<label class="form-label fw-bold mb-0" for="custombranding_portal_layout_modern">'
             . PluginCustombrandingToolbox::e(__('Modern layout', 'custombranding')) . '</label>';
-        echo '<div class="small text-muted">' . PluginCustombrandingToolbox::e(
-            __('Menu in a column on the left, top bar with ticket search and "New ticket" button, and a home page with indicators and a filterable ticket table. Simplified interface only.', 'custombranding')
-        ) . '</div>';
         echo '</div>';
         echo '<div class="col-12 col-lg-8">';
         echo '<label class="form-check form-switch mb-0">'
@@ -660,9 +641,6 @@ class PluginCustombrandingConfig
         }
         echo '</div>';
         echo '</div>';
-        echo '<p class="small text-muted mt-3 mb-0"><i class="ti ti-info-circle me-1"></i>' . PluginCustombrandingToolbox::e(
-            __('The menu column uses the "Menu background" and "Menu text" colours. The forms of the home page tiles appear in the menu and under the "New ticket" button.', 'custombranding')
-        ) . '</p>';
         echo '</div></div>';
 
         // --- Langues ---------------------------------------------------------------
