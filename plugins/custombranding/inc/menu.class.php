@@ -23,7 +23,12 @@ if (!defined('GLPI_ROOT')) {
  * Stockage : clé « menu_hidden » de la configuration = objet JSON
  * { secteur: [clé d'entrée, …] }, par ex. {"assets":["pdu","rack"],"helpdesk":["__dashboard"]}.
  * Les clés sont celles du menu de GLPI ; « __dashboard » désigne le lien « Tableau de bord »
- * en tête d'un secteur.
+ * en tête d'un secteur, « __sector » le secteur entier (toutes ses entrées, y compris celles
+ * qu'un plugin ou une mise à jour y ajoutera). Avec « __sector », les autres clés du secteur
+ * sont gardées : elles reprennent effet quand on réaffiche le secteur.
+ *
+ * Les intitulés masqués de la page « Configuration > Intitulés » (PluginCustombrandingDropdowns)
+ * sont aussi retirés de « Chercher dans le menu » ici, au même moment.
  *
  * GLPI garde le menu en session ($_SESSION['glpimenu']) et le passe au hook « redefine_menus »
  * avant chaque affichage. La recherche « Chercher dans le menu » lit directement la session :
@@ -40,10 +45,20 @@ class PluginCustombrandingMenu
     /** Pseudo-entrée : lien « Tableau de bord » en tête d'un secteur. */
     public const DASHBOARD = '__dashboard';
 
-    /** Entrées jamais masquées : « Configuration > Plugins » mène à la page de réglage du plugin. */
+    /** Pseudo-entrée : le secteur entier. */
+    public const SECTOR = '__sector';
+
+    /**
+     * Entrées jamais masquées : « Configuration > Plugins » mène à la page de réglage du plugin.
+     * Un secteur qui en contient une ne peut pas non plus être masqué en entier.
+     */
     private const PROTECTED_ENTRIES = [
         'config' => ['plugin'],
     ];
+
+    /** Secteur et entrée du menu qui mènent à la page « Intitulés ». */
+    private const DROPDOWNS_SECTOR = 'config';
+    private const DROPDOWNS_ENTRY  = 'commondropdown';
 
     /** Repère posé dans un secteur de $_SESSION['glpimenu'] : valeurs d'origine des champs modifiés. */
     private const ORIGINAL = '_custombranding_original';
@@ -73,12 +88,27 @@ class PluginCustombrandingMenu
         }
 
         $hidden = self::getHidden();
-
-        if (isset($_SESSION['glpimenu']) && is_array($_SESSION['glpimenu'])) {
-            $_SESSION['glpimenu'] = self::hideInSession(self::restore($_SESSION['glpimenu']), $hidden);
-        }
+        self::filterSession($hidden);
 
         return self::hideInMenu(self::restore($menu), $hidden);
+    }
+
+    /**
+     * Filtre le menu de la session (lu par « Chercher dans le menu »).
+     *
+     * @param array<string, array<string, true>> $hidden
+     *
+     * @return void
+     */
+    private static function filterSession(array $hidden): void
+    {
+        if (isset($_SESSION['glpimenu']) && is_array($_SESSION['glpimenu'])) {
+            $_SESSION['glpimenu'] = self::hideInSession(
+                self::restore($_SESSION['glpimenu']),
+                $hidden,
+                PluginCustombrandingDropdowns::getHidden()
+            );
+        }
     }
 
     /**
@@ -98,12 +128,18 @@ class PluginCustombrandingMenu
     /**
      * Entrées proposées dans le formulaire, dans l'ordre du menu de l'utilisateur courant.
      *
-     * @return array<string, array{title: string, icon: string, entries: array<string, array{title: string, icon: string}>}>
+     * @return array<string, array{title: string, icon: string, can_hide_sector: bool, entries: array<string, array{title: string, icon: string}>}>
      */
     public static function getChoices(): array
     {
         $choices = [];
-        foreach (self::restore(Html::generateMenuSession()) as $sector => $category) {
+        $menu    = Html::generateMenuSession();
+        // Hors production, GLPI régénère le menu à chaque appel et remplace celui de la
+        // session, déjà filtré par l'en-tête de la page : il faut le filtrer à nouveau.
+        if (Session::getCurrentInterface() === 'central') {
+            self::filterSession(self::getHidden());
+        }
+        foreach (self::restore($menu) as $sector => $category) {
             $sector = (string) $sector;
             if (!self::isValidSector($sector) || !is_array($category) || !isset($category['content']) || !is_array($category['content'])) {
                 continue;
@@ -136,9 +172,10 @@ class PluginCustombrandingMenu
 
             if (count($entries) > 0) {
                 $choices[$sector] = [
-                    'title'   => (string) ($category['title'] ?? $sector),
-                    'icon'    => (string) ($category['icon'] ?? ''),
-                    'entries' => $entries,
+                    'title'           => (string) ($category['title'] ?? $sector),
+                    'icon'            => (string) ($category['icon'] ?? ''),
+                    'can_hide_sector' => !self::isProtected($sector, self::SECTOR),
+                    'entries'         => $entries,
                 ];
             }
         }
@@ -148,9 +185,9 @@ class PluginCustombrandingMenu
     /**
      * Nouvelle configuration à partir du formulaire.
      *
-     * Les entrées affichées dans le formulaire prennent l'état de leur case. Les entrées
-     * masquées que le formulaire n'affichait pas (absentes du menu de l'administrateur
-     * qui enregistre, plugin désactivé…) restent masquées.
+     * Les entrées affichées dans le formulaire prennent l'état de leur case, de même que
+     * « Masquer toute la section ». Les entrées masquées que le formulaire n'affichait pas
+     * (absentes du menu de l'administrateur qui enregistre, plugin désactivé…) restent masquées.
      *
      * @param mixed $posted     Valeur reçue pour « menu_hidden » : [secteur => [clé, …]]
      * @param bool  $is_glpi10  GLPI 10 transmet $_POST échappé pour SQL et encodé en HTML
@@ -165,6 +202,9 @@ class PluginCustombrandingMenu
         foreach ($choices as $sector => $category) {
             foreach (array_keys($category['entries']) as $key) {
                 unset($hidden[$sector][$key]);
+            }
+            if ($category['can_hide_sector']) {
+                unset($hidden[$sector][self::SECTOR]);
             }
             if (isset($hidden[$sector]) && count($hidden[$sector]) === 0) {
                 unset($hidden[$sector]);
@@ -184,7 +224,10 @@ class PluginCustombrandingMenu
                     if ($is_glpi10) {
                         $key = html_entity_decode(stripslashes($key), ENT_QUOTES | ENT_HTML5, 'UTF-8');
                     }
-                    if (isset($choices[$sector]['entries'][$key])) {
+                    $allowed = $key === self::SECTOR
+                        ? $choices[$sector]['can_hide_sector']
+                        : isset($choices[$sector]['entries'][$key]);
+                    if ($allowed) {
                         $hidden[$sector][$key] = true;
                     }
                 }
@@ -214,17 +257,38 @@ class PluginCustombrandingMenu
             __('Tick the entries to hide from the side menu and from "Find menu", for all profiles.', 'custombranding')
         ) . '</p>';
         echo '<p class="small text-muted">' . PluginCustombrandingToolbox::e(
-            __('Rights do not change: a hidden page remains reachable from its address and from links in other pages.', 'custombranding')
+            __('"Hide the whole section" also hides the entries added later. Rights do not change: a hidden page remains reachable from its address and from links in other pages.', 'custombranding')
         ) . '</p>';
 
         foreach ($choices as $sector => $category) {
-            echo '<fieldset class="py-2 border-bottom">';
-            echo '<legend class="form-label fw-bold mb-2">';
+            $sector_hidden = $category['can_hide_sector'] && isset($hidden[$sector][self::SECTOR]);
+
+            echo '<fieldset class="py-2 border-bottom custombranding-menu-sector">';
+            // Taille du texte normale : Bootstrap agrandit celle de <legend>.
+            echo '<legend class="d-flex flex-wrap align-items-center justify-content-between gap-2 float-none w-100 mb-2" style="font-size: inherit">';
+            echo '<span class="form-label fw-bold mb-0">';
             if ($category['icon'] !== '') {
                 echo '<i class="' . PluginCustombrandingToolbox::e($category['icon']) . ' me-1" aria-hidden="true"></i>';
             }
-            echo PluginCustombrandingToolbox::e($category['title']) . '</legend>';
-            echo '<div class="row g-1">';
+            echo PluginCustombrandingToolbox::e($category['title']) . '</span>';
+            if ($category['can_hide_sector']) {
+                echo '<label class="form-check form-switch mb-0 fw-normal">'
+                    . '<input type="checkbox" class="form-check-input custombranding-menu-sector-toggle"'
+                    . ' name="menu_hidden[' . PluginCustombrandingToolbox::e($sector) . '][]"'
+                    . ' value="' . PluginCustombrandingToolbox::e(self::SECTOR) . '"'
+                    . ($sector_hidden ? ' checked' : '') . '>'
+                    . '<span class="form-check-label">'
+                    . PluginCustombrandingToolbox::e(__('Hide the whole section', 'custombranding'))
+                    . '</span></label>';
+            }
+            echo '</legend>';
+
+            // Section masquée : les cases restent dans le formulaire (et sont envoyées),
+            // pour retrouver ces choix le jour où l'on réaffiche la section.
+            echo '<p class="small text-muted mb-1 custombranding-menu-sector-note' . ($sector_hidden ? '' : ' d-none') . '">'
+                . '<i class="ti ti-eye-off me-1" aria-hidden="true"></i>'
+                . PluginCustombrandingToolbox::e(__('The whole section is hidden.', 'custombranding')) . '</p>';
+            echo '<div class="row g-1 custombranding-menu-entries' . ($sector_hidden ? ' d-none' : '') . '">';
             foreach ($category['entries'] as $key => $entry) {
                 $id = 'custombranding_menu_' . md5($sector . '|' . $key);
                 echo '<div class="col-12 col-sm-6 col-lg-4 col-xl-3">';
@@ -248,13 +312,28 @@ class PluginCustombrandingMenu
             __('"Setup > Plugins" always stays visible: it leads to this page.', 'custombranding')
         ) . '</p>';
         echo '</div></div>';
+
+        // « Masquer toute la section » replie la liste des entrées de la section.
+        echo Html::scriptBlock(<<<'JS'
+            (function () {
+                document.querySelectorAll('.custombranding-menu-sector-toggle').forEach(function (toggle) {
+                    var fieldset = toggle.closest('.custombranding-menu-sector');
+                    var entries = fieldset.querySelector('.custombranding-menu-entries');
+                    var note = fieldset.querySelector('.custombranding-menu-sector-note');
+                    toggle.addEventListener('change', function () {
+                        entries.classList.toggle('d-none', toggle.checked);
+                        note.classList.toggle('d-none', !toggle.checked);
+                    });
+                });
+            })();
+            JS);
     }
 
     /**
      * Menu affiché : les entrées masquées perdent leur lien « page » (le menu latéral ne
      * les dessine plus) mais gardent leur titre et leurs liens d'action, utilisés par le fil
      * d'Ariane et les boutons « Ajouter »… quand on ouvre la page autrement. Un secteur
-     * sans entrée visible n'est plus affiché du tout.
+     * masqué en entier, ou sans entrée visible, n'est plus affiché du tout.
      *
      * @param array $menu
      * @param array<string, array<string, true>> $hidden
@@ -268,8 +347,9 @@ class PluginCustombrandingMenu
                 continue;
             }
             $hide = $hidden[(string) $sector];
+            $all  = isset($hide[self::SECTOR]);
 
-            if (isset($hide[self::DASHBOARD])) {
+            if ($all || isset($hide[self::DASHBOARD])) {
                 unset($category['default_dashboard']);
             }
 
@@ -279,7 +359,7 @@ class PluginCustombrandingMenu
                     if (!is_array($entry)) {
                         continue;
                     }
-                    if (isset($hide[(string) $key])) {
+                    if ($all || isset($hide[(string) $key])) {
                         unset($category['content'][$key]['page']);
                     } elseif (isset($entry['page'])) {
                         $has_visible_entry = true;
@@ -289,6 +369,10 @@ class PluginCustombrandingMenu
                     $category['display'] = false;
                 }
             }
+            if ($all) {
+                // Aussi pour un secteur réduit à un lien (sans entrées).
+                $category['display'] = false;
+            }
 
             $menu[$sector] = $category;
         }
@@ -297,20 +381,27 @@ class PluginCustombrandingMenu
 
     /**
      * Menu de la session (lu par « Chercher dans le menu ») : les entrées masquées sont
-     * vidées, et le lien du secteur ne mène plus à une page masquée.
+     * vidées, et le lien du secteur ne mène plus à une page masquée. Les intitulés masqués
+     * (sous-entrées de « Configuration > Intitulés ») sont vidés de la même façon.
      *
      * @param array $menu Menu de session déjà restauré
      * @param array<string, array<string, true>> $hidden
+     * @param array<string, true> $dropdowns Intitulés masqués : [classe => true]
      *
      * @return array
      */
-    private static function hideInSession(array $menu, array $hidden): array
+    private static function hideInSession(array $menu, array $hidden, array $dropdowns): array
     {
         foreach ($menu as $sector => $category) {
-            if (!is_array($category) || !isset($hidden[(string) $sector])) {
+            if (!is_array($category)) {
                 continue;
             }
-            $hide = $hidden[(string) $sector];
+            $hide             = $hidden[(string) $sector] ?? [];
+            $all              = isset($hide[self::SECTOR]);
+            $filter_dropdowns = (string) $sector === self::DROPDOWNS_SECTOR && count($dropdowns) > 0;
+            if (count($hide) === 0 && !$filter_dropdowns) {
+                continue;
+            }
 
             $original = [];
             foreach (self::SESSION_FIELDS as $field) {
@@ -323,14 +414,16 @@ class PluginCustombrandingMenu
             $hidden_pages = [];
             $first_page   = null;
 
-            if (isset($hide[self::DASHBOARD]) && isset($category['default_dashboard'])) {
+            if (($all || isset($hide[self::DASHBOARD])) && isset($category['default_dashboard'])) {
                 unset($category['default_dashboard']);
                 $changed = true;
             }
 
             if (isset($category['content']) && is_array($category['content'])) {
                 foreach ($category['content'] as $key => $entry) {
-                    if (isset($hide[(string) $key])) {
+                    // Secteur entier : seulement les vraies entrées (un secteur de plugin
+                    // « multi-entrées » mêle à son contenu des valeurs comme son titre).
+                    if (isset($hide[(string) $key]) || ($all && is_array($entry))) {
                         if (is_array($entry) && isset($entry['page'])) {
                             $hidden_pages[] = $entry['page'];
                         }
@@ -339,10 +432,33 @@ class PluginCustombrandingMenu
                         // Menu::refreshSessionCache()) la voit toujours.
                         $category['content'][$key] = [];
                         $changed = true;
-                    } elseif ($first_page === null && is_array($entry) && isset($entry['page'])) {
+                        continue;
+                    }
+                    if (
+                        $filter_dropdowns
+                        && (string) $key === self::DROPDOWNS_ENTRY
+                        && is_array($entry)
+                        && isset($entry['options'])
+                        && is_array($entry['options'])
+                    ) {
+                        foreach (array_keys($entry['options']) as $itemtype) {
+                            if (isset($dropdowns[(string) $itemtype])) {
+                                // Même principe : sans titre, la recherche l'ignore.
+                                $category['content'][$key]['options'][$itemtype] = [];
+                                $changed = true;
+                            }
+                        }
+                    }
+                    if ($first_page === null && is_array($entry) && isset($entry['page'])) {
                         $first_page = $entry['page'];
                     }
                 }
+            }
+
+            if ($all && (isset($category['default']) || isset($category['default_dashboard']))) {
+                // Secteur réduit à un lien : il disparaît aussi de la recherche.
+                unset($category['default'], $category['default_dashboard']);
+                $changed = true;
             }
 
             if (!$changed) {
@@ -492,6 +608,9 @@ class PluginCustombrandingMenu
      */
     private static function isProtected(string $sector, string $key): bool
     {
+        if ($key === self::SECTOR) {
+            return isset(self::PROTECTED_ENTRIES[$sector]);
+        }
         return in_array($key, self::PROTECTED_ENTRIES[$sector] ?? [], true);
     }
 }

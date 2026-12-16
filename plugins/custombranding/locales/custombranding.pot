@@ -7,6 +7,10 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
+#: inc/menu.class.php
+msgid "\"Hide the whole section\" also hides the entries added later. Rights do not change: a hidden page remains reachable from its address and from links in other pages."
+msgstr ""
+
 #: inc/menu.class.php:244
 msgid "\"Setup > Plugins\" always stays visible: it leads to this page."
 msgstr ""
@@ -75,6 +79,10 @@ msgstr ""
 #: inc/portal.class.php:578
 #, php-format
 msgid "%s vs last month"
+msgstr ""
+
+#: inc/language.class.php:125
+msgid "A user who already uses another language keeps it until they choose one of these."
 msgstr ""
 
 #: inc/image.class.php:143
@@ -173,6 +181,10 @@ msgstr ""
 msgid "Disabled colours follow the user palette."
 msgstr ""
 
+#: inc/dropdowns.class.php
+msgid "Display only: a hidden dropdown keeps its values, remains reachable from its address and is still offered in the forms that use it."
+msgstr ""
+
 #: inc/image.class.php:135
 msgid "Expanded menu, 100 × 55 px."
 msgstr ""
@@ -210,12 +222,24 @@ msgstr ""
 msgid "Help link"
 msgstr ""
 
+#: inc/dropdowns.class.php
+msgid "Hidden"
+msgstr ""
+
 #: inc/login.class.php:93
 msgid "Hide password"
 msgstr ""
 
 #: inc/config.class.php:472
 msgid "Hide the copyright"
+msgstr ""
+
+#: inc/dropdowns.class.php
+msgid "Hide the whole group"
+msgstr ""
+
+#: inc/menu.class.php
+msgid "Hide the whole section"
 msgstr ""
 
 #: inc/config.class.php:488
@@ -241,6 +265,18 @@ msgstr ""
 
 #: inc/config.class.php:352
 msgid "Interface font"
+msgstr ""
+
+#: inc/language.class.php:110
+msgid "Language lists: user menu, preferences, user form and default values. Empty = all installed languages."
+msgstr ""
+
+#: inc/language.class.php:103
+msgid "Languages"
+msgstr ""
+
+#: inc/language.class.php:108
+msgid "Languages offered"
 msgstr ""
 
 #: inc/portal.class.php:669
@@ -435,10 +471,6 @@ msgstr ""
 msgid "Restore GLPI defaults"
 msgstr ""
 
-#: inc/menu.class.php:213
-msgid "Rights do not change: a hidden page remains reachable from its address and from links in other pages."
-msgstr ""
-
 #: inc/portal.class.php:915
 msgid "Search a ticket"
 msgstr ""
@@ -537,8 +569,16 @@ msgstr ""
 msgid "The submitted data exceeds the maximum size allowed by the server (post_max_size)."
 msgstr ""
 
+#: inc/menu.class.php
+msgid "The whole section is hidden."
+msgstr ""
+
 #: inc/menu.class.php:210
 msgid "Tick the entries to hide from the side menu and from \"Find menu\", for all profiles."
+msgstr ""
+
+#: inc/dropdowns.class.php
+msgid "Tick the groups or dropdowns to hide from the \"Setup > Dropdowns\" page and from \"Find menu\", for all profiles."
 msgstr ""
 
 #: inc/portal.class.php:757

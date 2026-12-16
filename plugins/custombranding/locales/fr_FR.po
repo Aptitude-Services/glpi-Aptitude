@@ -7,6 +7,10 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
+#: inc/menu.class.php
+msgid "\"Hide the whole section\" also hides the entries added later. Rights do not change: a hidden page remains reachable from its address and from links in other pages."
+msgstr "« Masquer toute la section » masque aussi les entrées ajoutées plus tard. Les droits ne changent pas : une page masquée reste accessible par son adresse et par les liens des autres pages."
+
 #: inc/menu.class.php:244
 msgid "\"Setup > Plugins\" always stays visible: it leads to this page."
 msgstr "« Configuration > Plugins » reste toujours affiché : il mène à cette page."
@@ -76,6 +80,10 @@ msgstr "%s (code hexadécimal)"
 #, php-format
 msgid "%s vs last month"
 msgstr "%s vs mois dernier"
+
+#: inc/language.class.php:125
+msgid "A user who already uses another language keeps it until they choose one of these."
+msgstr "Un utilisateur qui utilise déjà une autre langue la garde jusqu'à ce qu'il en choisisse une de cette liste."
 
 #: inc/image.class.php:143
 msgid "Above the login form, 70 px high."
@@ -173,6 +181,10 @@ msgstr "Supprimer l’image actuelle"
 msgid "Disabled colours follow the user palette."
 msgstr "Couleur désactivée : palette de l’utilisateur."
 
+#: inc/dropdowns.class.php
+msgid "Display only: a hidden dropdown keeps its values, remains reachable from its address and is still offered in the forms that use it."
+msgstr "Affichage seulement : un intitulé masqué garde ses valeurs, reste accessible par son adresse et reste proposé dans les formulaires qui l'utilisent."
+
 #: inc/image.class.php:135
 msgid "Expanded menu, 100 × 55 px."
 msgstr "Menu déplié, 100 × 55 px."
@@ -210,6 +222,10 @@ msgstr "Valeur par défaut de GLPI"
 msgid "Help link"
 msgstr "Lien « Aide »"
 
+#: inc/dropdowns.class.php
+msgid "Hidden"
+msgstr "Masqués"
+
 #: inc/login.class.php:93
 msgid "Hide password"
 msgstr "Masquer le mot de passe"
@@ -217,6 +233,14 @@ msgstr "Masquer le mot de passe"
 #: inc/config.class.php:472
 msgid "Hide the copyright"
 msgstr "Masquer le copyright"
+
+#: inc/dropdowns.class.php
+msgid "Hide the whole group"
+msgstr "Masquer tout le groupe"
+
+#: inc/menu.class.php
+msgid "Hide the whole section"
+msgstr "Masquer toute la section"
 
 #: inc/config.class.php:488
 msgid "Hide this link"
@@ -242,6 +266,18 @@ msgstr "Icônes comprises."
 #: inc/config.class.php:352
 msgid "Interface font"
 msgstr "Police de l’interface"
+
+#: inc/language.class.php:110
+msgid "Language lists: user menu, preferences, user form and default values. Empty = all installed languages."
+msgstr "Listes de langues : menu utilisateur, préférences, fiche utilisateur et valeurs par défaut. Vide = toutes les langues installées."
+
+#: inc/language.class.php:103
+msgid "Languages"
+msgstr "Langues"
+
+#: inc/language.class.php:108
+msgid "Languages offered"
+msgstr "Langues proposées"
 
 #: inc/portal.class.php:669
 msgid "Last 12 months"
@@ -435,10 +471,6 @@ msgstr "Réinitialiser"
 msgid "Restore GLPI defaults"
 msgstr "Restaurer l’apparence par défaut de GLPI"
 
-#: inc/menu.class.php:213
-msgid "Rights do not change: a hidden page remains reachable from its address and from links in other pages."
-msgstr "Les droits ne changent pas : une page masquée reste accessible par son adresse et par les liens des autres pages."
-
 #: inc/portal.class.php:915
 msgid "Search a ticket"
 msgstr "Rechercher un ticket"
@@ -537,9 +569,17 @@ msgstr "Le dossier de stockage n’est pas accessible en écriture."
 msgid "The submitted data exceeds the maximum size allowed by the server (post_max_size)."
 msgstr "Les données envoyées dépassent la taille maximale autorisée par le serveur (post_max_size)."
 
+#: inc/menu.class.php
+msgid "The whole section is hidden."
+msgstr "Toute la section est masquée."
+
 #: inc/menu.class.php:210
 msgid "Tick the entries to hide from the side menu and from \"Find menu\", for all profiles."
 msgstr "Cochez les entrées à masquer du menu latéral et de « Chercher dans le menu », pour tous les profils."
+
+#: inc/dropdowns.class.php
+msgid "Tick the groups or dropdowns to hide from the \"Setup > Dropdowns\" page and from \"Find menu\", for all profiles."
+msgstr "Cochez les groupes ou les intitulés à masquer de la page « Configuration > Intitulés » et de « Chercher dans le menu », pour tous les profils."
 
 #: inc/portal.class.php:757
 #, php-format

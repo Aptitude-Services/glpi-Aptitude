@@ -34,7 +34,11 @@ if (!defined('GLPI_ROOT')) {
  *  - portal_layout : « modern » pour le portail self-service moderne (menu à gauche, tableau de
  *    bord des tickets ; GLPI 11 et 12, voir PluginCustombrandingPortal), chaîne vide = portail de GLPI ;
  *  - app_name : nom affiché à la place de « GLPI » (titre des onglets, pied des notifications,
- *    libellé de la double authentification ; GLPI 11 et 12), chaîne vide = « GLPI ».
+ *    libellé de la double authentification ; GLPI 11 et 12), chaîne vide = « GLPI » ;
+ *  - languages : langues proposées dans les listes de langues, codes séparés par des virgules
+ *    (ex. « fr_FR,en_GB » ; voir PluginCustombrandingLanguage), chaîne vide = toutes les langues ;
+ *  - dropdowns_hidden : intitulés masqués de la page « Configuration > Intitulés », liste JSON
+ *    de classes (voir PluginCustombrandingDropdowns), chaîne vide = tous les intitulés.
  */
 class PluginCustombrandingConfig
 {
@@ -75,7 +79,7 @@ class PluginCustombrandingConfig
         $keys = array_merge(
             PluginCustombrandingImage::getSlotKeys(),
             array_keys(self::COLORS),
-            ['font_family', 'login_hide_help', 'login_footer_text', 'login_hide_copyright', 'login_layout', 'menu_hidden', 'portal_layout', 'app_name']
+            ['font_family', 'login_hide_help', 'login_footer_text', 'login_hide_copyright', 'login_layout', 'menu_hidden', 'portal_layout', 'app_name', 'languages', 'dropdowns_hidden']
         );
         return array_fill_keys($keys, '');
     }
@@ -409,7 +413,25 @@ class PluginCustombrandingConfig
             $values['menu_hidden'] = $menu;
         }
 
-        // 5. Images : suppression demandée, puis éventuel nouvel envoi (prioritaire).
+        // 4 bis. Intitulés masqués : même principe (repère « dropdowns_form »).
+        if (!empty($post['dropdowns_form'])) {
+            $is_glpi10 = !PluginCustombrandingToolbox::isGlpi11OrLater();
+            $dropdowns = PluginCustombrandingDropdowns::buildFromPost($post['dropdowns_hidden'] ?? null, $is_glpi10);
+            if ($is_glpi10) {
+                /** @var \DBmysql $DB */
+                global $DB;
+                $dropdowns = $DB->escape($dropdowns);
+            }
+            $values['dropdowns_hidden'] = $dropdowns;
+        }
+
+        // 5. Langues proposées : seulement si la section a été envoyée (aucune langue choisie
+        //    = aucune valeur reçue = toutes les langues). Codes de langues installées seulement.
+        if (!empty($post['languages_form'])) {
+            $values['languages'] = PluginCustombrandingLanguage::buildFromPost($post['languages'] ?? null);
+        }
+
+        // 6. Images : suppression demandée, puis éventuel nouvel envoi (prioritaire).
         foreach (PluginCustombrandingImage::getSlots() as $slot => $slot_meta) {
             if (!empty($post['delete_' . $slot])) {
                 PluginCustombrandingImage::delete($slot);
@@ -643,8 +665,14 @@ class PluginCustombrandingConfig
         ) . '</p>';
         echo '</div></div>';
 
+        // --- Langues ---------------------------------------------------------------
+        PluginCustombrandingLanguage::showFormCard();
+
         // --- Menu -----------------------------------------------------------------
         PluginCustombrandingMenu::showFormCard();
+
+        // --- Intitulés --------------------------------------------------------------
+        PluginCustombrandingDropdowns::showFormCard();
 
         echo '<div class="mb-4">';
         echo '<button type="submit" name="update" value="1" class="btn btn-primary">'

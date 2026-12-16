@@ -145,6 +145,30 @@ function plugin_init_custombranding()
         $anonymous_js[] = 'front/login.js.php';
     }
 
+    // Langues proposées : script servi par PHP (codes des langues retenues) qui retire les
+    // autres des listes de langues. Pages authentifiées seulement : la page de connexion de
+    // GLPI n'affiche pas de liste de langues. Rien n'est ajouté tant qu'aucune langue n'est choisie.
+    try {
+        $languages = PluginCustombrandingLanguage::isEnabled();
+    } catch (\Throwable $e) {
+        $languages = false;
+    }
+    if ($languages) {
+        $PLUGIN_HOOKS['add_javascript']['custombranding'][] = 'front/languages.js.php';
+    }
+
+    // Intitulés masqués : script servi par PHP (adresses des intitulés masqués) qui les retire
+    // de la page « Configuration > Intitulés ». Seulement sur cette page, et seulement si des
+    // intitulés sont masqués. « Chercher dans le menu » est filtré par le hook « redefine_menus ».
+    try {
+        $dropdowns = PluginCustombrandingDropdowns::isListPage() && PluginCustombrandingDropdowns::isEnabled();
+    } catch (\Throwable $e) {
+        $dropdowns = false;
+    }
+    if ($dropdowns) {
+        $PLUGIN_HOOKS['add_javascript']['custombranding'][] = 'front/dropdowns.js.php';
+    }
+
     if (count($anonymous_js) > 0) {
         $PLUGIN_HOOKS['add_javascript_anonymous_page']['custombranding'] = $anonymous_js;
     }

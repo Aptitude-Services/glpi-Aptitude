@@ -25,8 +25,12 @@ Personnalise l'identité visuelle de GLPI **sans modifier le cœur** de l'applic
   (`#1a2b3c`, `#abc`, avec ou sans `#`, minuscules acceptées) ;
 - nom de l'entité : un utilisateur voit son entité sans les entités parentes ni
   « (Arborescence) » (voir ci-dessous) ;
-- menu : masquer les entrées inutiles (PDU, Baies, Global…) pour tous les profils
+- menu : masquer les entrées inutiles (PDU, Baies, Global…) ou une section entière
+  (Gestion, Outils…) pour tous les profils (voir ci-dessous) ;
+- intitulés : masquer des groupes ou des intitulés de la page *Configuration > Intitulés*
   (voir ci-dessous) ;
+- langues : ne proposer que certaines langues (français et anglais, par exemple) dans les
+  listes de langues (voir ci-dessous) ;
 - portail self-service moderne (option, GLPI 11/12) : menu en colonne à gauche, barre du
   haut avec recherche et bouton « Nouveau ticket », accueil avec indicateurs et tableau
   des tickets filtrable (voir ci-dessous) ;
@@ -63,7 +67,11 @@ anonymes (mot de passe oublié, erreur de connexion…) gardent la présentation
 
 Carte *Menu* du formulaire : une case par entrée du menu principal (interface standard),
 groupées par secteur (Parc, Assistance, Gestion…), plus le lien « Tableau de bord » des
-secteurs qui en ont un. Les entrées cochées disparaissent, pour tous les profils :
+secteurs qui en ont un. Chaque secteur a aussi un interrupteur *Masquer toute la section*
+(sauf *Configuration*, qui contient *Plugins*) : la section entière disparaît, y compris
+les entrées qu'un plugin ou une mise à jour de GLPI y ajoutera. Les cases de ses entrées
+sont repliées mais gardées : en réaffichant la section, on retrouve ses entrées masquées
+une par une. Les entrées cochées disparaissent, pour tous les profils :
 
 - du menu latéral ; un secteur dont toutes les entrées sont masquées disparaît aussi ;
 - de la recherche « Chercher dans le menu ».
@@ -80,7 +88,37 @@ par les liens des autres pages, avec ses boutons « Ajouter », « Modèles »�
   qui n'y figure pas (droit absent, plugin désactivé) reste masquée à l'enregistrement.
 - *Configuration > Plugins* n'est jamais masquable : il mène à la page de réglage.
 - Stockage : clé `menu_hidden`, objet JSON `{ secteur: [clé d'entrée, …] }` ;
-  `__dashboard` désigne le lien « Tableau de bord ».
+  `__dashboard` désigne le lien « Tableau de bord », `__sector` la section entière
+  (ex. `{"management":["__sector"]}`).
+- Hors production (environnement de développement ou de test), GLPI régénère le menu de
+  la session à chaque appel : la page de réglage le refiltre après avoir lu le menu.
+
+### Intitulés masqués
+
+Carte *Intitulés* du formulaire : les groupes de la page *Configuration > Intitulés*
+(Général, Assistance, Types, Modèles…, puis un groupe par plugin : *Rapport*, *Formules de
+contrat*…), chacun replié, avec le nombre d'intitulés masqués. Dans un groupe, une case par
+intitulé et un interrupteur *Masquer tout le groupe* (à moitié coché quand une partie
+seulement est masquée). Les intitulés cochés disparaissent, pour tous les profils :
+
+- de la page *Intitulés* (aussi de son champ « Rechercher ») ; un groupe dont tous les
+  intitulés sont masqués disparaît aussi ;
+- de « Chercher dans le menu » (*Configuration > Intitulés > …*).
+
+Affichage seulement : un intitulé masqué garde ses valeurs, reste accessible par son
+adresse (fil d'Ariane complet) et reste proposé dans les formulaires qui l'utilisent.
+
+- Script : `resources/dropdowns.js`, servi par `front/dropdowns.js.php` (session requise)
+  précédé des adresses des intitulés masqués, ajouté sur la seule page `front/dropdown.php`
+  (le modèle de GLPI n'a pas de point d'accroche serveur pour cette liste). Il retire les
+  liens puis les groupes vides et recalcule la grille ; la grille reste invisible le temps
+  du tri.
+- « Chercher dans le menu » : hook `redefine_menus` (`inc/menu.class.php`), qui vide les
+  intitulés masqués du menu de la session.
+- Un intitulé masqué qui n'est pas proposé (droit absent, plugin désactivé) reste masqué
+  à l'enregistrement.
+- Stockage : clé `dropdowns_hidden`, liste JSON de classes (ex. `["PDUType","RackModel"]`) ;
+  les classes ne dépendent pas de la langue, contrairement aux noms des groupes.
 
 ### Portail self-service moderne
 
@@ -137,6 +175,22 @@ défaut) : titre des onglets (`templates/layout/parts/head.html.twig`), pied des
 - GLPI 10 écrit « GLPI » en dur dans le titre : le champ y est désactivé.
 - Stockage : clé `app_name` (texte ou vide).
 
+### Langues proposées
+
+Option *Langues > Langues proposées* : GLPI propose toutes les langues dont le fichier de
+traduction est installé, sans réglage pour en retirer. Les langues non retenues disparaissent
+des listes de langues : menu utilisateur, *Mon compte > Préférences*, fiche utilisateur,
+valeurs par défaut de la configuration et formulaires de traduction (notifications,
+intitulés…). La page de connexion de GLPI n'affiche pas de liste de langues. Aucune langue
+choisie = toutes les langues (comportement de GLPI).
+
+- Filtre d'affichage seulement : un utilisateur qui utilise déjà une autre langue la garde
+  (elle reste affichée dans sa liste) jusqu'à ce qu'il en choisisse une retenue.
+- Script : `resources/languages.js`, servi par `front/languages.js.php` (session requise)
+  précédé des codes retenus. Il vise les `<select name="language">`, y
+  compris ceux des onglets chargés plus tard ; Select2 relit les options à chaque ouverture.
+- Stockage : clé `languages` (codes séparés par des virgules, ex. `fr_FR,en_GB`, ou vide).
+
 ### Nom de l'entité affiché
 
 GLPI affiche le chemin complet de l'entité active (« Aptitude > HUDSON ») dans
@@ -182,10 +236,12 @@ custombranding/
 ├── hook.php                   Installation / mise à jour / désinstallation, hooks change_entity, redefine_menus et display_central
 ├── inc/
 │   ├── config.class.php       Configuration (API Config de GLPI) + formulaire
+│   ├── dropdowns.class.php    Intitulés masqués de la page « Intitulés » (configuration, script)
 │   ├── entitypath.class.php   Nom de l'entité active sans les entités parentes non habilitées
 │   ├── image.class.php        Validation des envois, stockage, diffusion des images
+│   ├── language.class.php     Langues proposées (configuration, script)
 │   ├── login.class.php        Page de connexion en deux colonnes (style, script, illustration)
-│   ├── menu.class.php         Entrées du menu principal masquées
+│   ├── menu.class.php         Entrées et sections du menu principal masquées
 │   ├── portal.class.php       Portail self-service moderne (tableau de bord, menu, script)
 │   ├── stylesheet.class.php   Génération de la feuille de style dynamique
 │   └── toolbox.class.php      Compatibilité GLPI 10/11, URL, échappement, couleurs, cache HTTP
@@ -193,9 +249,13 @@ custombranding/
 │   ├── config.form.php        Page d'administration (clé à molette)
 │   ├── asset.php              Diffusion sécurisée des images (public)
 │   ├── branding.css.php       Feuille de style dynamique (public)
+│   ├── dropdowns.js.php       Script des intitulés masqués (session requise)
+│   ├── languages.js.php       Script des langues proposées (session requise)
 │   ├── login.js.php           Script de la page de connexion en deux colonnes (public)
 │   └── portal.js.php          Script du portail self-service moderne (session requise)
 ├── resources/
+│   ├── dropdowns.js           Retrait des intitulés masqués de la page « Intitulés »
+│   ├── languages.js           Retrait des langues non retenues des listes de langues
 │   ├── login-split.css        Style de la page de connexion en deux colonnes
 │   ├── login-split.js         Titre, œil du mot de passe, alerte majuscules, lien déplacé
 │   ├── portal.css             Style du portail self-service moderne
@@ -339,14 +399,24 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
     disparaissent du menu et de « Chercher dans le menu » ; l'adresse
     `front/pdu.php` s'ouvre toujours, avec le bouton « Ajouter ». Masquer toutes les
     entrées de *Gestion* : le secteur disparaît. Décocher : tout revient à la page suivante,
-    sans reconnexion.
+    sans reconnexion. Activer *Masquer toute la section* sur *Gestion* : ses cases se
+    replient, la section disparaît du menu et de « Chercher dans le menu ». La désactiver :
+    la section revient, avec les entrées masquées une par une.
 14. **Portail self-service** : activer *Présentation moderne*, se connecter avec un profil
     Self-Service : menu à gauche, barre du haut, indicateurs et tableau. Tester onglets,
     filtres, tri, pagination, recherche de la barre du haut (depuis l'accueil et depuis un
     ticket), cloche, « Nouveau ticket » ; ouvrir un ticket (*Mes tickets* surligné) ; réduire
     la fenêtre sous 992 px (menu natif, tableau défilant horizontalement). Désactiver
     l'option : retour à l'accueil de GLPI.
-15. **Désinstallation** : le dossier `files/_plugins/custombranding` disparaît et la requête
+15. **Langues** : choisir *Français* et *English*, enregistrer : le menu utilisateur et
+    *Mon compte > Préférences* (onglet chargé après la page) ne proposent plus que ces deux
+    langues. Un utilisateur réglé sur une autre langue la voit encore dans sa liste. Vider la
+    liste : toutes les langues reviennent.
+16. **Intitulés** : masquer *Blacklists* (groupe *Général*) et tout le groupe *Caméra* :
+    sur *Configuration > Intitulés*, *Blacklists* et le groupe *Caméra* disparaissent, y
+    compris en tapant « Black » dans « Rechercher » ; ils disparaissent aussi de « Chercher
+    dans le menu ». `front/blacklist.php` s'ouvre toujours. Décocher : tout revient.
+17. **Désinstallation** : le dossier `files/_plugins/custombranding` disparaît et la requête
     `SELECT * FROM glpi_configs WHERE context = 'plugin:custombranding';` ne renvoie rien.
 
 ## Limites connues
@@ -369,6 +439,10 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
   priorités sont fixes.
 - Le favicon est remplacé par un petit script : sans JavaScript, le navigateur peut
   conserver l'icône native de GLPI.
+- Intitulés masqués : filtre d'affichage par script sur la page *Intitulés* ; sans
+  JavaScript, toute la liste reste affichée.
+- Langues proposées : filtre d'affichage par script. Sans JavaScript, ou par l'API, les
+  autres langues restent possibles ; une langue déjà choisie n'est pas changée.
 
 ## Traductions
 
