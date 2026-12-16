@@ -155,6 +155,7 @@ function plugin_formule_install(): bool
 
     plugin_formule_seed();
     plugin_formule_seed_criteria();
+    plugin_formule_apply_excel();
 
     // Paramètres (Configuration > Plugins > Formules de contrat : à venir).
     Config::setConfigurationValues('plugin:formule', [
@@ -227,6 +228,7 @@ function plugin_formule_seed_criteria(): void
             'supervision_performance'   => 'Supervision performance',
         ],
         'Sécurité, SOC & Incidents' => [
+            'analyse_logs'                   => 'Analyse logs sécurité',
             'analyse_logs_soc'               => 'Analyse logs sécurité (corrélée SOC)',
             'detection_incidents_basique'    => 'Détection Incidents sécurité (Basique)',
             'detection_incidents_avancee'    => 'Détection Incidents sécurité (Avancée SOC)',
@@ -301,6 +303,202 @@ function plugin_formule_seed_category(string $name): int
 }
 
 /**
+ * Les 5 formules de l'Excel commercial, qui fait foi sur l'ancienne application de ticketing.
+ *
+ *  - comment  : description du type de contrat (positionnement, clients, périmètre,
+ *               horaires, délai de prise en charge), sur le modèle de BRONZE dans l'application ;
+ *  - criteria : codes des critères inclus (catalogue de plugin_formule_seed_criteria()) ;
+ *  - aliases  : anciens noms du même type, renommés (FREE dans l'application = STARTER).
+ *
+ * @return array<string, array{comment: string, criteria: list<string>, aliases?: list<string>}>
+ */
+function plugin_formule_excel_formulas(): array
+{
+    return [
+        'STARTER' => [
+            'aliases'  => ['FREE'],
+            'comment'  => 'Formule Starter — Garantie SAV pour tout client avec support incidents en 8x5 et SLA 4h.',
+            'criteria' => ['support_n1_n2', 'support_n3_expert'],
+        ],
+        'BRONZE' => [
+            'comment'  => 'Formule Bronze — Assistance essentielle pour PME non critique avec support incidents en 8x5 et SLA J+1.',
+            'criteria' => ['support_n1_n2', 'reporting_trimestriel', 'gestion_vulnerabilites', 'gestion_spares'],
+        ],
+        'SILVER' => [
+            'comment'  => 'Formule Silver — Assistance opérationnelle pour PME structurées avec support et supervision en 8x5 et SLA 4h.',
+            'criteria' => [
+                'support_n1_n2', 'support_n3_expert', 'supervision_disponibilite', 'changements_mineurs',
+                'reporting_trimestriel', 'gestion_vulnerabilites', 'gestion_spares',
+            ],
+        ],
+        'GOLD' => [
+            'comment'  => 'Formule Gold — Assistance avancée sécurité pour SI critiques avec support et sécurité en 24x7 et SLA 2h.',
+            'criteria' => [
+                'support_n1_n2', 'support_n3_expert', 'supervision_disponibilite', 'supervision_performance',
+                'analyse_logs', 'detection_incidents_basique', 'reponse_incidents_guidee', 'changements_standards',
+                'revue_firewall_periodique', 'durcissement_recommande', 'reporting_mensuel_comite',
+                'conformite_partiel', 'gestion_vulnerabilites', 'gestion_spares',
+            ],
+        ],
+        'PLATINUM' => [
+            'comment'  => 'Formule Platinum — MSSP / Critique pour banques, telcos et infrastructures critiques avec Managed Security Services en 24x7 et SLA 1h.',
+            'criteria' => [
+                'support_n1_n2', 'support_n3_expert', 'supervision_disponibilite', 'supervision_performance',
+                'analyse_logs_soc', 'detection_incidents_avancee', 'reponse_incidents_active', 'changements_illimites',
+                'revue_firewall_trimestrielle', 'durcissement_proactif', 'reporting_mensuel_comite',
+                'comite_pilotage', 'conformite_iso_pci_audit', 'gestion_vulnerabilites',
+            ],
+        ],
+    ];
+}
+
+/**
+ * Aligne le catalogue et les formules sur l'Excel, une seule fois (marqueur « excel_formulas_applied ») :
+ * une formule modifiée ensuite dans GLPI n'est pas réécrite à la mise à jour suivante.
+ */
+function plugin_formule_apply_excel(): void
+{
+    if ((string) Config::getConfigurationValue('plugin:formule', 'excel_formulas_applied') === '1') {
+        return;
+    }
+
+    // GOLD : analyse simple ; PLATINUM garde la version corrélée SOC.
+    plugin_formule_insert_criterion_before('analyse_logs', 'Analyse logs sécurité', 'analyse_logs_soc', 'Sécurité, SOC & Incidents');
+
+    foreach (plugin_formule_excel_formulas() as $name => $definition) {
+        plugin_formule_apply_excel_formula($name, $definition);
+    }
+
+    Config::setConfigurationValues('plugin:formule', ['excel_formulas_applied' => '1']);
+}
+
+/**
+ * Ajoute un critère juste avant un autre de la même catégorie (en tête de la catégorie
+ * si l'autre n'existe plus). Rien n'est fait si le critère existe déjà (même code ou même nom).
+ */
+function plugin_formule_insert_criterion_before(string $code, string $name, string $before_code, string $category_name): void
+{
+    /** @var \DBmysql $DB */
+    global $DB;
+
+    $table = 'glpi_plugin_formule_criterions';
+    if (countElementsInTable($table, ['OR' => ['code' => $code, 'name' => $name]]) > 0) {
+        return;
+    }
+
+    $categories_id = 0;
+    $ranking       = 1;
+    foreach ($DB->request(['FROM' => $table, 'WHERE' => ['code' => $before_code], 'LIMIT' => 1]) as $row) {
+        $categories_id = (int) $row['plugin_formule_criterioncategories_id'];
+        $ranking       = (int) $row['ranking'];
+    }
+    if ($categories_id <= 0) {
+        $categories_id = plugin_formule_seed_category($category_name);
+        $ranking       = 1;
+    }
+
+    // Décale d'un rang les critères placés après.
+    foreach (
+        $DB->request([
+            'SELECT' => ['id', 'ranking'],
+            'FROM'   => $table,
+            'WHERE'  => [
+                'plugin_formule_criterioncategories_id' => $categories_id,
+                'ranking'                               => ['>=', $ranking],
+            ],
+        ]) as $row
+    ) {
+        $DB->update($table, ['ranking' => (int) $row['ranking'] + 1], ['id' => (int) $row['id']]);
+    }
+
+    $now = date('Y-m-d H:i:s');
+    $DB->insert($table, [
+        'code'                                  => $code,
+        'name'                                  => $name,
+        'plugin_formule_criterioncategories_id' => $categories_id,
+        'ranking'                               => $ranking,
+        'is_active'                             => 1,
+        'date_creation'                         => $now,
+        'date_mod'                              => $now,
+    ]);
+}
+
+/**
+ * Crée ou réaligne une formule de l'Excel.
+ *
+ *  - Type de contrat : retrouvé sous son nom ou un ancien nom (puis renommé), sinon créé ;
+ *    sa description est remplacée par celle de l'Excel.
+ *  - Formule : créée sans SLM (à choisir dans l'onglet Formule), forfait illimité, active.
+ *    Une formule existante garde son SLM, son forfait et son état actif.
+ *  - Critères inclus : remplacés par ceux de l'Excel (critères actifs du catalogue ;
+ *    un code absent du catalogue est ignoré).
+ *  - Contrats de ce type : suppléments et exclusions remis en cohérence (héritage en direct).
+ *
+ * @param array{comment: string, criteria: list<string>, aliases?: list<string>} $definition
+ */
+function plugin_formule_apply_excel_formula(string $name, array $definition): void
+{
+    /** @var \DBmysql $DB */
+    global $DB;
+
+    $types_id = 0;
+    foreach (array_merge([$name], $definition['aliases'] ?? []) as $candidate) {
+        foreach ($DB->request(['SELECT' => 'id', 'FROM' => ContractType::getTable(), 'WHERE' => ['name' => $candidate], 'ORDER' => 'id', 'LIMIT' => 1]) as $row) {
+            $types_id = (int) $row['id'];
+            break 2;
+        }
+    }
+
+    $type = new ContractType();
+    if ($types_id > 0) {
+        $type->update(['id' => $types_id, 'name' => $name, 'comment' => $definition['comment']]);
+    } else {
+        $types_id = (int) $type->add(['name' => $name, 'comment' => $definition['comment']]);
+        if ($types_id <= 0) {
+            return;
+        }
+    }
+
+    $criteria = [];
+    foreach (
+        $DB->request([
+            'SELECT' => 'id',
+            'FROM'   => 'glpi_plugin_formule_criterions',
+            'WHERE'  => ['code' => $definition['criteria'], 'is_active' => 1],
+        ]) as $row
+    ) {
+        $criteria[] = (int) $row['id'];
+    }
+
+    $formulas_id = 0;
+    foreach ($DB->request(['SELECT' => 'id', 'FROM' => 'glpi_plugin_formule_formulas', 'WHERE' => ['contracttypes_id' => $types_id], 'LIMIT' => 1]) as $row) {
+        $formulas_id = (int) $row['id'];
+    }
+    if ($formulas_id <= 0) {
+        $now = date('Y-m-d H:i:s');
+        $DB->insert('glpi_plugin_formule_formulas', [
+            'contracttypes_id' => $types_id,
+            'slms_id'          => 0,
+            'ticket_quota'     => null,
+            'is_active'        => 1,
+            'date_creation'    => $now,
+            'date_mod'         => $now,
+        ]);
+        $formulas_id = (int) $DB->insertId();
+    }
+
+    $DB->delete('glpi_plugin_formule_formulas_criterions', ['plugin_formule_formulas_id' => $formulas_id]);
+    foreach ($criteria as $criterions_id) {
+        $DB->insert('glpi_plugin_formule_formulas_criterions', [
+            'plugin_formule_formulas_id'   => $formulas_id,
+            'plugin_formule_criterions_id' => $criterions_id,
+        ]);
+    }
+
+    ContractOffer::normalizeForContractType($types_id);
+}
+
+/**
  * Désinstallation : tables, configuration, tâche planifiée, journaux.
  */
 function plugin_formule_uninstall(): bool
@@ -312,7 +510,8 @@ function plugin_formule_uninstall(): bool
         $DB->dropTable($table, true);
     }
 
-    Config::deleteConfigurationValues('plugin:formule', ['license_alert_months', 'criteria_seeded']);
+    // Les types de contrat créés depuis l'Excel restent : ce sont des objets GLPI natifs.
+    Config::deleteConfigurationValues('plugin:formule', ['license_alert_months', 'criteria_seeded', 'excel_formulas_applied']);
     CronTask::unregister('formule');
 
     $DB->delete('glpi_logs', ['itemtype' => ['LIKE', 'GlpiPlugin\\\\Formule\\\\%']]);

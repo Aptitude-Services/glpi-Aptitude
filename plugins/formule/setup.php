@@ -23,7 +23,7 @@ use GlpiPlugin\Formule\Coverage;
 use GlpiPlugin\Formule\Formula;
 use GlpiPlugin\Formule\LicenseAlert;
 
-define('PLUGIN_FORMULE_VERSION', '0.3.0');
+define('PLUGIN_FORMULE_VERSION', '0.4.0');
 define('PLUGIN_FORMULE_MIN_GLPI', '11.0.0');
 define('PLUGIN_FORMULE_MAX_GLPI', '12.0.99');
 

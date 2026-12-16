@@ -5,7 +5,7 @@ le type de contrat est un modèle (SLA + critères + forfait) dont chaque contra
 
 **Contenu final d'un contrat = critères de la formule + suppléments − exclusions.**
 
-État : **0.3.0**. La version 0.1.0 a été installée et testée sur GLPI 11.0.14 (dev, Docker) : 34 tests fonctionnels
+État : **0.4.0**. La version 0.1.0 a été installée et testée sur GLPI 11.0.14 (dev, Docker) : 34 tests fonctionnels
 (catalogue, formule, contrat, référence, offre, critère de règle, couverture, P3/P4, escalade, alertes) et rendu des onglets.
 La 0.2.0 (onglets à interrupteurs, ajout de critères, catalogue initial) n'a pas encore été testée dans GLPI.
 
@@ -14,7 +14,8 @@ La 0.2.0 (onglets à interrupteurs, ajout de critères, catalogue initial) n'a p
 | Besoin | Où |
 |---|---|
 | Catalogue des critères (code unique, catégorie, ordre, actif) | Configuration > Intitulés > Critères de service / Catégories de critère (`src/Criterion.php`, `src/CriterionCategory.php`) |
-| Catalogue initial : les 23 critères de l'application de ticketing, en 6 catégories | Créés une seule fois à l'installation ou à la mise à jour (`plugin_formule_seed_criteria()` dans `hook.php`) |
+| Catalogue initial : les 24 critères de l'Excel des formules, en 6 catégories | Créés une seule fois à l'installation ou à la mise à jour (`plugin_formule_seed_criteria()` dans `hook.php`) |
+| Les 5 formules de l'Excel (STARTER, BRONZE, SILVER, GOLD, PLATINUM) : type de contrat, description, critères inclus | Créées ou réalignées une seule fois, au passage en 0.4.0 (`plugin_formule_apply_excel()` dans `hook.php`) |
 | Formule = type de contrat natif + SLM obligatoire, critères inclus, forfait, actif | Onglet « Formule » du type de contrat (`src/Formula.php`) |
 | Héritage formule → contrat, suppléments, exclusions, badges | Onglet « Contenu de l'offre » du contrat (`src/ContractOffer.php`) |
 | Écran des critères : une carte par catégorie, un interrupteur par critère, compteurs « cochés / total », recherche | `src/CriteriaBoard.php`, commun aux deux onglets |
@@ -22,6 +23,34 @@ La 0.2.0 (onglets à interrupteurs, ajout de critères, catalogue initial) n'a p
 
 La description de la formule (couverture, clients visés…) reste dans le champ natif
 « Commentaires » du type de contrat. Ce qui est **inclus** se coche dans l'onglet « Formule ».
+
+## Référence : l'Excel des formules
+
+En cas d'écart avec l'ancienne application de ticketing, **l'Excel commercial fait foi** (décision du 16/12/2026).
+
+| Formule | Horaires | Prise en charge | Critères inclus |
+|---|---|---|---|
+| STARTER (ex-FREE) | 8x5 | 4h | Support N1 / N2, Support N3 expert |
+| BRONZE | 8x5 | J+1 | Support N1 / N2, Reporting trimestriel, Gestion des vulnérabilités, Gestion des spares |
+| SILVER | 8x5 | 4h | Support N1 / N2, Support N3 expert, Supervision disponibilité, Changements : Mineurs, Reporting trimestriel, Gestion des vulnérabilités, Gestion des spares |
+| GOLD | 24x7 | 2h | Support N1 / N2, Support N3 expert, Supervision disponibilité et performance, Analyse logs sécurité, Détection (Basique), Réponse (Guidée), Changements : Standards, Revue firewall (Périodique), Durcissement (Recommandé), Reporting mensuel + Comité trimestriel, Conformité (Partiel), Gestion des vulnérabilités, Gestion des spares |
+| PLATINUM | 24x7 | 1h | Support N1 / N2, Support N3 expert, Supervision disponibilité et performance, Analyse logs sécurité (corrélée SOC), Détection (Avancée SOC), Réponse (Active), Changements : Illimités (hors projet), Revue firewall (Trimestrielle), Durcissement (Proactif), Reporting mensuel + Comité trimestriel, Comité de pilotage, Conformité (ISO / PCI / Audit), Gestion des vulnérabilités |
+
+Pas encore dans GLPI : délais par priorité (SLM), forfait de tickets, mode de facturation, engagement contractuel.
+
+### Mise à jour 0.3.0 → 0.4.0
+
+Configuration > Plugins > Formules de contrat : **Mettre à jour**, puis **Activer**. Aucune table ne change. À ce moment-là, une seule fois :
+
+- le critère « Analyse logs sécurité » (GOLD) est ajouté juste avant « Analyse logs sécurité (corrélée SOC) » (PLATINUM) ;
+- les 5 types de contrat sont créés, ou retrouvés sous leur nom (le type FREE est renommé STARTER) ;
+  leur description et leurs critères inclus sont remplacés par ceux de l'Excel ;
+- une formule créée n'a pas de SLM : le choisir dans l'onglet « Formule » (sans SLM, pas de contrôle de couverture ni de SLA) ;
+  une formule existante garde son SLM, son forfait et son état actif ;
+- les contrats de ces types suivent leur formule : un supplément désormais inclus, ou une exclusion d'un critère
+  qui n'est plus inclus, est retiré.
+
+Une formule modifiée ensuite dans GLPI n'est plus réécrite (marqueur `excel_formulas_applied`).
 
 ### Mise à jour 0.2.0 → 0.3.0
 
@@ -40,6 +69,7 @@ Les tables ne changent pas.
 | Contrat du ticket déduit de l'équipement : le ticket prend le contrat qui liste l'équipement dans son onglet « Éléments » (contrat non supprimé, non échu, de l'entité du ticket ou d'une entité parente récursive). Un contrat choisi à la main reste prioritaire ; sans équipement couvert, GLPI garde le contrat par défaut de l'entité | Hook `pre_item_add` du ticket (avant les règles métier, donc SLA de la bonne formule) et hook `item_add` de `Item_Ticket` pour un équipement ajouté plus tard à un ticket sans contrat (`src/ItemContract.php`) |
 | Blocage hors couverture (client) / marquage (technicien) | Hook `pre_item_add` du ticket (`src/Coverage.php`) |
 | Ouverture limitée à P3/P4, escalade P2/P1 justifiée (suivi privé). Le contrôle porte sur la priorité que GLPI enregistrera, y compris celle qu'il recalcule quand l'urgence ou l'impact change ; en cas de refus, l'urgence et l'impact saisis sont aussi abandonnés | Hooks du ticket (`src/Coverage.php`) |
+| Client (interface simplifiée) : urgence *Moyenne* (P3) ou *Basse* (P4) seulement, dans la question « Urgence » des formulaires comme à la création du ticket ; les techniciens gardent toutes les urgences | `Coverage::restrictClientUrgency()`, appelé à l'initialisation du plugin |
 | Alertes de fin de licence à seuils multiples (5, 3, 1 mois par défaut) | Tâche planifiée `licensealert` (`src/LicenseAlert.php`) |
 
 ## Paramétrage dans GLPI (natif)
