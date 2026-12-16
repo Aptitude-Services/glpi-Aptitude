@@ -13,6 +13,7 @@ namespace GlpiPlugin\Formule;
 use Calendar;
 use Contract;
 use Entity;
+use Glpi\Urgency;
 use ITILFollowup;
 use Session;
 use SLM;
@@ -39,6 +40,25 @@ final class Coverage
 
     private const ESCALATION_FIELD = '_plugin_formule_escalation_reason';
     private const OUT_FLAG         = '_plugin_formule_out_of_coverage';
+
+    /**
+     * Client (interface simplifiée) : urgence Moyenne (P3) ou Basse (P4) seulement.
+     *
+     * Réduit pour la requête en cours le masque des urgences : la question
+     * « Urgence » des formulaires n'affiche que ces deux choix, et une autre
+     * valeur envoyée à la création du ticket est ramenée à Moyenne par GLPI.
+     * L'interface standard (techniciens) garde toutes les urgences.
+     */
+    public static function restrictClientUrgency(): void
+    {
+        /** @var array $CFG_GLPI */
+        global $CFG_GLPI;
+
+        if (Session::getCurrentInterface() !== 'helpdesk') {
+            return;
+        }
+        $CFG_GLPI['urgency_mask'] = (1 << Urgency::MEDIUM->value) | (1 << Urgency::LOW->value);
+    }
 
     // ---------------------------------------------------------------------
     // Contrat et formule d'un ticket

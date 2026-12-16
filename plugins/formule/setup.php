@@ -46,6 +46,9 @@ function plugin_init_formule(): void
     Plugin::registerClass(ContractOffer::class, ['addtabon' => ['Contract']]);
     Plugin::registerClass(LicenseAlert::class);
 
+    // Client : urgence Moyenne (P3) ou Basse (P4) seulement.
+    Coverage::restrictClientUrgency();
+
     // Contrat : type obligatoire, référence automatique et figée, offre initialisée.
     // Ticket : contrat déduit de l'équipement, blocage hors couverture,
     // ouverture en P3/P4, escalade justifiée.
