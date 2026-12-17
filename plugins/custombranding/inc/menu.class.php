@@ -126,7 +126,10 @@ class PluginCustombrandingMenu
     }
 
     /**
-     * Entrées proposées dans le formulaire, dans l'ordre du menu de l'utilisateur courant.
+     * Entrées proposées dans le formulaire, dans l'ordre du menu de l'utilisateur courant,
+     * complété des entrées que son profil ne voit pas faute de droit (ex. « Changements »
+     * pour un profil sans droit sur les changements) : elles restent masquables pour les
+     * profils qui les voient.
      *
      * @return array<string, array{title: string, icon: string, can_hide_sector: bool, entries: array<string, array{title: string, icon: string}>}>
      */
@@ -139,11 +142,13 @@ class PluginCustombrandingMenu
         if (Session::getCurrentInterface() === 'central') {
             self::filterSession(self::getHidden());
         }
+        $types = self::getMenuTypes();
         foreach (self::restore($menu) as $sector => $category) {
             $sector = (string) $sector;
-            if (!self::isValidSector($sector) || !is_array($category) || !isset($category['content']) || !is_array($category['content'])) {
+            if (!self::isValidSector($sector) || !is_array($category)) {
                 continue;
             }
+            $content = isset($category['content']) && is_array($category['content']) ? $category['content'] : [];
 
             $entries = [];
             if (isset($category['default_dashboard'])) {
@@ -152,7 +157,7 @@ class PluginCustombrandingMenu
                     'icon'  => 'ti ti-dashboard',
                 ];
             }
-            foreach ($category['content'] as $key => $entry) {
+            foreach ($content as $key => $entry) {
                 $key = (string) $key;
                 if (
                     !is_array($entry)
@@ -169,6 +174,7 @@ class PluginCustombrandingMenu
                     'icon'  => (string) ($entry['icon'] ?? ''),
                 ];
             }
+            $entries = self::addEntriesWithoutRight($sector, $entries, $types[$sector] ?? []);
 
             if (count($entries) > 0) {
                 $choices[$sector] = [
@@ -183,11 +189,157 @@ class PluginCustombrandingMenu
     }
 
     /**
+     * Types que GLPI range dans chaque secteur du menu (les siens, puis ceux des plugins
+     * actifs), dans l'ordre du menu, quels que soient les droits de l'utilisateur courant.
+     * Même lecture que Html::generateMenuSession().
+     *
+     * @return array<string, array<int, mixed>> secteur => [type, …]
+     */
+    private static function getMenuTypes(): array
+    {
+        /** @var array<string, mixed> $PLUGIN_HOOKS */
+        global $PLUGIN_HOOKS;
+
+        $types = [];
+        if (method_exists(Html::class, 'getMenuInfos')) {
+            foreach (Html::getMenuInfos() as $sector => $category) {
+                $types[(string) $sector] = is_array($category) && isset($category['types']) && is_array($category['types'])
+                    ? array_values($category['types'])
+                    : [];
+            }
+        }
+
+        $to_add = $PLUGIN_HOOKS['menu_toadd'] ?? [];
+        if (!is_array($to_add)) {
+            return $types;
+        }
+        foreach ($to_add as $plugin => $items) {
+            if (!is_array($items) || !Plugin::isPluginActive((string) $plugin)) {
+                continue;
+            }
+            foreach ($items as $sector => $value) {
+                $sector = (string) $sector;
+                if (is_array($value)) {
+                    foreach ($value as $type) {
+                        $types[$sector][] = $type;
+                    }
+                } elseif (isset($types[$sector])) {
+                    $types[$sector][] = $value;
+                }
+            }
+        }
+        return $types;
+    }
+
+    /**
+     * Ajoute aux entrées d'un secteur celles des types que le profil de l'utilisateur courant
+     * ne voit pas faute de droit, à leur place dans le menu de GLPI : avant le type suivant
+     * déjà présent, sinon en fin de secteur. La clé est celle que GLPI leur donne dans le menu
+     * des profils qui les voient (nom du type en minuscules).
+     *
+     * Les entrées qu'un type ajoute à côté de la sienne (ex. « Créer un ticket » pour les
+     * tickets) ne sont connues que par son menu : sans le droit, elles restent absentes.
+     *
+     * @param string $sector
+     * @param array<string, array{title: string, icon: string}> $entries Entrées du menu courant, dans l'ordre
+     * @param array<int, mixed> $types Types du secteur, dans l'ordre du menu de GLPI
+     *
+     * @return array<string, array{title: string, icon: string}>
+     */
+    private static function addEntriesWithoutRight(string $sector, array $entries, array $types): array
+    {
+        $keys = [];
+        foreach ($types as $type) {
+            if (is_string($type) && $type !== '') {
+                $keys[] = ['type' => $type, 'key' => strtolower($type)];
+            }
+        }
+
+        foreach ($keys as $index => $item) {
+            $key = $item['key'];
+            if (isset($entries[$key]) || !self::isValidKey($key) || self::isProtected($sector, $key)) {
+                continue;
+            }
+            $entry = self::describeTypeWithoutRight($item['type']);
+            if ($entry === null) {
+                continue;
+            }
+
+            $before = null;
+            for ($next = $index + 1, $count = count($keys); $next < $count; $next++) {
+                if (isset($entries[$keys[$next]['key']])) {
+                    $before = $keys[$next]['key'];
+                    break;
+                }
+            }
+            $entries = self::insertBefore($entries, $before, $key, $entry);
+        }
+        return $entries;
+    }
+
+    /**
+     * Intitulé et icône d'un type du menu que l'utilisateur courant ne peut pas voir faute
+     * de droit dans son profil : droit de lecture du type absent, ou type non consultable.
+     *
+     * Un type sans droit de profil (« $rightname » vide), ou que l'utilisateur peut voir mais
+     * qui manque à son menu pour une autre raison (catalogue de services désactivé dans
+     * l'entité, type jamais affiché), n'est pas repris : il n'apparaît dans le menu de personne.
+     *
+     * @param string $type
+     *
+     * @return array{title: string, icon: string}|null
+     */
+    private static function describeTypeWithoutRight(string $type): ?array
+    {
+        try {
+            if (
+                !class_exists($type)
+                || !is_subclass_of($type, CommonGLPI::class)
+                || !property_exists($type, 'rightname')
+                || (string) $type::$rightname === ''
+                || ($type::canView() && Session::haveRight((string) $type::$rightname, READ))
+            ) {
+                return null;
+            }
+            $title = (string) $type::getMenuName();
+            $icon  = method_exists($type, 'getIcon') ? (string) $type::getIcon() : '';
+        } catch (Throwable $e) {
+            return null;
+        }
+        return $title === '' ? null : ['title' => $title, 'icon' => $icon];
+    }
+
+    /**
+     * @param array<string, array{title: string, icon: string}> $entries
+     * @param string|null $before Clé avant laquelle insérer ; null ou absente : en fin de liste
+     * @param string $key
+     * @param array{title: string, icon: string} $entry
+     *
+     * @return array<string, array{title: string, icon: string}>
+     */
+    private static function insertBefore(array $entries, ?string $before, string $key, array $entry): array
+    {
+        if ($before === null || !isset($entries[$before])) {
+            $entries[$key] = $entry;
+            return $entries;
+        }
+        $result = [];
+        foreach ($entries as $current => $value) {
+            if ((string) $current === $before) {
+                $result[$key] = $entry;
+            }
+            $result[$current] = $value;
+        }
+        return $result;
+    }
+
+    /**
      * Nouvelle configuration à partir du formulaire.
      *
      * Les entrées affichées dans le formulaire prennent l'état de leur case, de même que
      * « Masquer toute la section ». Les entrées masquées que le formulaire n'affichait pas
-     * (absentes du menu de l'administrateur qui enregistre, plugin désactivé…) restent masquées.
+     * (plugin désactivé, entrée qu'un type ajoute à la sienne et que l'administrateur qui
+     * enregistre ne voit pas…) restent masquées.
      *
      * @param mixed $posted     Valeur reçue pour « menu_hidden » : [secteur => [clé, …]]
      * @param bool  $is_glpi10  GLPI 10 transmet $_POST échappé pour SQL et encodé en HTML

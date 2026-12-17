@@ -86,8 +86,11 @@ par les liens des autres pages, avec ses boutons « Ajouter », « Modèles »�
 - Hook `redefine_menus` (`inc/menu.class.php`), appelé par GLPI avant chaque affichage du
   menu : un changement s'applique dès la page suivante, y compris pour les utilisateurs
   déjà connectés.
-- La liste proposée est le menu de l'administrateur qui configure : une entrée masquée
-  qui n'y figure pas (droit absent, plugin désactivé) reste masquée à l'enregistrement.
+- La liste proposée est le menu de l'administrateur qui configure, complété à leur place
+  des entrées que son profil ne voit pas faute de droit (ex. *Changements*, *Problèmes*) :
+  elles restent masquables pour les profils qui les voient. Une entrée masquée qui n'y
+  figure pas (plugin désactivé, entrée qu'un autre type ajoute à la sienne comme
+  *Créer un ticket*, sans le droit) reste masquée à l'enregistrement.
 - *Configuration > Plugins* n'est jamais masquable : il mène à la page de réglage.
 - Stockage : clé `menu_hidden`, objet JSON `{ secteur: [clé d'entrée, …] }` ;
   `__dashboard` désigne le lien « Tableau de bord », `__sector` la section entière
