@@ -49,7 +49,32 @@ class NotificationTargetReport extends NotificationTarget
             'reject'   => __('Rapport à corriger', 'rapport'),
             'send'     => __('Rapport envoyé au client', 'rapport'),
             'confirm'  => __('Réception confirmée par le client', 'rapport'),
+            'sign'     => __('Rapport signé par le client', 'rapport'),
         ];
+    }
+
+    /**
+     * Envoi au client : chaque destinataire reçoit son propre lien de signature (jeton
+     * personnel). Le jeton passe dans les options du destinataire, ce qui donne aussi un
+     * message par destinataire.
+     *
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    public function addAdditionnalUserInfo(array $data)
+    {
+        if ($this->raiseevent !== 'send' || !($this->obj instanceof Report)) {
+            return [];
+        }
+        $users_id = (int) ($data['users_id'] ?? 0);
+        $email    = trim((string) ($data['email'] ?? ''));
+        if ($email === '' && $users_id > 0) {
+            $email = (string) UserEmail::getDefaultForUser($users_id);
+        }
+        if ($users_id <= 0 && $email === '') {
+            return [];
+        }
+        return ['rapport_token' => Signature::recipientToken($this->obj->getID(), $users_id, $email)];
     }
 
     public function addAdditionalTargets($event = '')
@@ -255,7 +280,11 @@ class NotificationTargetReport extends NotificationTarget
             'rapport.receiveddate' => __('Réception confirmée le', 'rapport'),
             'rapport.url'          => __('Lien vers le rapport dans GLPI', 'rapport'),
             'rapport.printurl'     => __('Lien de consultation du rapport', 'rapport'),
-            'rapport.ackurl'       => __('Lien de confirmation de réception', 'rapport'),
+            'rapport.ackurl'       => __('Lien personnel du client : consulter, accuser réception, signer', 'rapport'),
+            'rapport.signedby'     => __('Signé par (client)', 'rapport'),
+            'rapport.signeddate'   => __('Signé le (client)', 'rapport'),
+            'rapport.signdecision' => __('Décision du client', 'rapport'),
+            'rapport.reservations' => __('Réserves du client', 'rapport'),
         ];
         foreach ($tags as $tag => $label) {
             $this->addTagToList(['tag' => $tag, 'label' => $label, 'value' => true]);
@@ -276,7 +305,10 @@ class NotificationTargetReport extends NotificationTarget
         $format   = $options['additionnaloption']['date_format'] ?? null;
         $events   = $this->getAllEvents();
         $base     = rtrim($this->getUrlBase(), '/') . '/plugins/rapport/front/';
-        $ackurl   = !empty($f['ack_token']) ? $base . 'ack.php?token=' . $f['ack_token'] : '';
+        $token    = (string) ($options['additionnaloption']['rapport_token'] ?? '');
+        $token    = preg_match('/^[a-f0-9]{64}$/', $token) ? $token : (string) ($f['ack_token'] ?? '');
+        $ackurl   = $token !== '' ? $base . 'ack.php?token=' . $token : '';
+        $signed   = Signature::active($id, Signature::ROLE_CLIENT);
 
         $period = '';
         if ($f['type'] === Report::TYPE_TRIMESTRIEL && !empty($f['date_begin'])) {
@@ -304,6 +336,12 @@ class NotificationTargetReport extends NotificationTarget
         $this->data['##rapport.receiveddate##'] = !empty($f['date_received']) ? (string) Html::convDateTime($f['date_received'], $format) : '';
         $this->data['##rapport.url##']          = $this->formatURL($usertype, '/plugins/rapport/front/report.form.php?id=' . $id);
         $this->data['##rapport.ackurl##']       = $ackurl;
+        $this->data['##rapport.signedby##']     = $signed !== null ? (string) $signed['name'] : '';
+        $this->data['##rapport.signeddate##']   = $signed !== null ? (string) Html::convDateTime($signed['date_creation'], $format) : '';
+        $this->data['##rapport.signdecision##'] = $signed === null ? '' : ($signed['decision'] === Signature::DECISION_RESERVATIONS
+            ? __('lu et approuvé, avec réserves', 'rapport')
+            : __('lu et approuvé', 'rapport'));
+        $this->data['##rapport.reservations##'] = $signed !== null && $signed['decision'] === Signature::DECISION_RESERVATIONS ? (string) $signed['comment'] : '';
         // Destinataire sans compte GLPI : la page du lien de confirmation affiche le rapport.
         $this->data['##rapport.printurl##']     = $usertype === self::ANONYMOUS_USER
             ? $ackurl

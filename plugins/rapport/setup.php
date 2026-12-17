@@ -13,8 +13,10 @@
  *  - COMEX       : synthèse de direction calculée à la demande à partir des
  *                  trimestriels validés, réservée à l'entité racine.
  *
- * Circuit commun : Brouillon → Soumis → Validé (figé, empreinte SHA-256)
- * → Envoyé au client → [Réception confirmée] ; « À corriger » renvoie au rédacteur.
+ * Circuit commun : Brouillon → Soumis (signé par l'intervenant) → Validé (signé par le
+ * valideur, figé, empreinte SHA-256)
+ * → Envoyé au client → [Réception confirmée] → [Signé par le client] ; « À corriger »
+ * renvoie au rédacteur.
  *
  * @license   GPLv3+ https://www.gnu.org/licenses/gpl-3.0.html
  * -------------------------------------------------------------------------
@@ -26,7 +28,7 @@ use GlpiPlugin\Rapport\Menu;
 use GlpiPlugin\Rapport\ProfileTab;
 use GlpiPlugin\Rapport\Report;
 
-define('PLUGIN_RAPPORT_VERSION', '2.1.1');
+define('PLUGIN_RAPPORT_VERSION', '2.2.0');
 define('PLUGIN_RAPPORT_MIN_GLPI', '11.0.0');
 define('PLUGIN_RAPPORT_MAX_GLPI', '12.0.99');
 
@@ -73,7 +75,7 @@ function plugin_init_rapport(): void
         $PLUGIN_HOOKS['redefine_menus']['rapport'] = [Menu::class, 'redefineHelpdeskMenu'];
     }
 
-    // Lien de confirmation de réception envoyé au client : accessible sans session.
+    // Lien personnel envoyé au client (lecture, accusé de réception, signature) : accessible sans session.
     // Le script vérifie lui-même un jeton aléatoire.
     Firewall::addPluginStrategyForLegacyScripts(
         'rapport',

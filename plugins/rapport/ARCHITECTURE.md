@@ -33,7 +33,8 @@ tableau distingue ce qui existe, ce qui est livré dans le lot 1 et ce qui reste
 | `src/Quarterly.php` | Calculs du trimestriel | existant |
 | `src/EntityConfig.php` | Code, charte (nom, couleur, logo) et contacts par entité | existant |
 | `src/Renderer.php` | Rendu HTML commun écran / impression | existant |
-| `src/NotificationTargetReport.php` | Notifications du circuit | existant |
+| `src/NotificationTargetReport.php` | Notifications du circuit, lien personnel par destinataire | existant |
+| `src/Signature.php` | Signatures électroniques : enregistrement, sceau, état, jetons par destinataire, zone de signature | **2.2** |
 | `src/Export/PdfDocument.php` | PDF serveur : en-tête, pied de page, pagination, confidentialité | lot 4 |
 | `src/ComexDeck.php` | Présentation COMEX d'un trimestriel : une méthode par diapositive | **lot 5** (PPTX) |
 | `src/Pptx/Deck.php` | Paquet PPTX : reprise du modèle, diapositives, notes, graphiques, enregistrement | **lot 5** |
@@ -47,7 +48,7 @@ tableau distingue ce qui existe, ce qui est livré dans le lot 1 et ce qui reste
 | `front/report.pdf.php` | Téléchargement du PDF serveur | existant, hors service jusqu'au lot 4 |
 | `front/comex.pptx.php` | Téléchargement de la présentation COMEX d'un trimestriel (404 hors COMEX) | **lot 5** |
 | `front/comex.export.php` | Export PDF consolidé du COMEX | lot 5 |
-| `front/ack.php` | Confirmation de réception par jeton (public) | existant |
+| `front/ack.php` | Page publique du lien personnel : rapport, accusé de réception, signature du client | **2.2** |
 | `templates/comex.pptx` | Modèle PowerPoint de la charte (thème, masques, logo, icônes) | **fourni** (modèle « comex_aptitude ») |
 
 ## 3. Navigation
@@ -91,20 +92,24 @@ Rubrique de premier niveau **Rapports** (`Menu::SECTOR = 'rapports'`), placée a
 
 | # | Section | Données → source | État |
 |---|---|---|---|
-| 1 | Informations du ticket | Client = `entities_id_esn` ; client final = `entities_id_client` ; ticket = `glpi_tickets.id` ; signalement = `tickets.date` ; intervention = 1re tâche publique (`glpi_tickettasks.begin`) ; clôture = `solvedate` / `closedate` ; contrat = `glpi_contracts.num` + niveau = formule (`glpi_contracttypes.name`, ex. BRONZE) + calendrier du SLM (ex. 8×5) ; site = `locations_id` ; techniciens = `glpi_tickets_users` type 2 + `glpi_groups_tickets` type 2, rôle = titre de l'utilisateur (`usertitles_id`) ou saisi ; équipement = `glpi_items_tickets` ; demandeur = `glpi_tickets_users` type 1 ; canal = `requesttypes_id` ; prestataire = `glpi_suppliers_tickets` type 2, à défaut l'ESN | existe en partie (client, ticket, dates, équipement, intervenant) ; le reste au lot 3 |
-| 2 | Respect des SLA | Prise en charge : `time_to_own` vs `takeintoaccountdate` ; résolution : `time_to_resolve` vs `solvedate` ; attente `sla_waiting_duration` ; heures comptées selon le calendrier du SLM (`Builder::slaInfo`) | existe (affiché en section 6, à remonter en 2 au lot 3) |
-| 3 | Description et impact | `data.symptoms` (pré-rempli par `tickets.content`), `incident_start`, `interruption`, `degraded_services`, `users_affected` | existe |
-| 4 | Chronologie | `Builder::timeline` : ouverture, prise en compte, changements de statut (`glpi_logs`, option 12), suivis et tâches publics, solutions, résolution, clôture | existe |
-| 5 | Diagnostic | `data.cause_category` (intitulé *Catégories de cause*), `diag_state`, `diagnosis` | existe |
-| 6 | Solution appliquée | `data.workaround_state` / `workaround`, `fix_state` / `fix`, solutions du ticket (`glpi_itilsolutions`) ; horodatage de début `data.workaround_start` / `fix_start` | existe ; horodatages au lot 3 |
-| 7 | Tests de validation | `data.tests` (test, résultat) | existe |
-| 8 | Temps passé | `data.time_spent` (phase, durée, couverture au contrat / hors contrat) ; pré-remplissage depuis `glpi_tickettasks.actiontime` + catégorie de tâche | existe ; pré-remplissage au lot 3 |
-| 9 | Actions de suivi | `data.followups` (action, responsable, échéance, ticket lié) | existe |
-| 10 | Clôture et validation | `data.closure_reason`, `client_confirmation`, `client_rep_name` / `role` ; 3 blocs : **Intervenant** (`users_id`, `date_submit`), **Validation hiérarchique** (`users_id_validator`, `date_validation` ; supérieur via `users_id_supervisor`), **Représentant du client** (`received_by` / `users_id_ack`, `date_received`, état en attente / confirmé) | existe (`Renderer::signatures`) |
+| 1 | Informations générales | client final = `entities_id_client` ; contrat (nom · numéro) ; ticket = `glpi_tickets.id` + titre ; type, priorité ; niveau `data.level` ; ouverture `tickets.date` ; prise en charge `takeintoaccountdate` ; résolution `solvedate` ; intervenant ; équipement(s) `data.equipment` (pré-rempli par `glpi_items_tickets`) ; mode d'intervention `data.mode` | existe |
+| 2 | Description et impact | `data.incident_start`, `degraded_services` (service impacté), `users_affected`, `symptoms` (pré-rempli par `tickets.content`) ; `interruption` est saisi mais non imprimé (disponibilité du trimestriel) | existe |
+| 3 | Chronologie | `data.timeline` pré-rempli par `Builder::timeline` : ouverture, prise en charge, changements de statut (`glpi_logs`, option 12), suivis et tâches publics, solutions, résolution, clôture | existe |
+| 4 | Diagnostic | `data.cause_category` (intitulé *Catégories de cause*), `diag_state` (pastille), `diagnosis` (Analyse) | existe |
+| 5 | Solution | `data.workaround_state` / `workaround`, `fix_state` / `fix` ; sans détail saisi, solution acceptée du ticket (`glpi_itilsolutions`) | existe |
+| 6 | Respect des engagements (SLA) | cible et réalisé de la prise en charge (`time_to_own` / `takeintoaccountdate`) et de la résolution (`time_to_resolve` / `solvedate`), heures comptées selon le calendrier du SLM (`Builder::slaInfo`) ; sans SLA : « Aucun engagement de délai associé à ce ticket » | existe (calculé, hors formulaire) |
+| 7 | Tests de validation | `data.tests` (test effectué, résultat attendu, résultat *Conforme* / *Non conforme*) | existe |
+| 8 | Temps passé | `data.time_spent` (date, intervenant, tâche, durée) pré-rempli par `Builder::timeSpent` depuis `glpi_tickettasks.actiontime` (catégorie de tâche) ; total | existe |
+| 9 | Actions de suivi | `data.followups` (action, responsable, échéance) | existe |
+| 10 | Clôture | `closedate` du ticket, `data.recurrence` (*Première occurrence* / *Récurrent*), `satisfaction`, `closure_reason` | existe |
+| — | Signatures, annexes | **Intervenant** (`users_id`, `date_submit`), **Validé par** (`users_id_validator`, `date_validation`), **Pour le client** (`client_rep_name`, `client_rep_role`, « Lu et approuvé ») ; `data.annexes` | existe (`Renderer::signatures`) |
 
-Mise en page récurrente : mention de confidentialité, référence en pied de page et pagination « Page n / N ».
-Ces éléments sont dessinés par `PdfDocument::Header()` / `Footer()` (lot 4) et repris à l'écran par
-`Renderer::header()` / `footer()` (déjà en place).
+Mise en page : maquette « Rapport curatif » (Design.html, 4 pages A4). Page de garde, puis une feuille par page
+(`Renderer::pageGroups()` : 01–04, 05–08, 09–10 avec signatures et annexes), chacune avec l'en-tête (marque, type de
+document, référence) et le pied « <marque> · Document confidentiel », « Page n / N ». Les mêmes feuilles sont
+affichées dans GLPI (`Renderer::body()`) et dans la page imprimable (`Renderer::document()`) ; à l'impression le
+pied est dessiné dans la marge basse (`@page`) et compte les pages réelles, et l'en-tête est répété si une feuille
+déborde. Le PDF serveur (lot 4) devra reprendre ce découpage.
 
 ## 5. Droits et visibilité
 
@@ -112,7 +117,7 @@ Ces éléments sont dessinés par `PdfDocument::Header()` / `Footer()` (lot 4) e
 
 | Droit | Valeurs | Usage |
 |---|---|---|
-| `plugin_rapport_report` | Lire, Créer, Modifier, Purger, **Valider** (1024), **Envoyer** (2048), **Confirmer la réception** (4096) | Curatif, préventif, trimestriel |
+| `plugin_rapport_report` | Lire, Créer, Modifier, Purger, **Valider** (1024), **Envoyer** (2048), **Confirmer la réception et signer** (4096) | Curatif, préventif, trimestriel |
 | `plugin_rapport_comex` | Lire (consulter et exporter) | COMEX |
 
 ### Règles
@@ -129,6 +134,29 @@ Ces éléments sont dessinés par `PdfDocument::Header()` / `Footer()` (lot 4) e
 Les trois conditions COMEX sont regroupées dans `Comex::canUse()`. Le droit seul ne suffit pas : un profil
 « Direction » attribué sur une ESN ou un client ne voit rien. Le même profil attribué récursivement sur la
 racine voit le COMEX, tant que l'entité active est la racine.
+
+## 5 bis. Signatures électroniques
+
+| Table | Contenu |
+|---|---|
+| `glpi_plugin_rapport_signatures` | Une ligne par signature : rôle (`author`, `validator`, `client`), signataire, décision et réserves, image PNG, méthode (`session`, `link`), empreinte du contenu, IP, navigateur, date UTC, sceau, annulation |
+| `glpi_plugin_rapport_recipients` | Destinataires d'un envoi et leur jeton personnel (64 caractères hexadécimaux) |
+| `glpi_plugin_rapport_usersignatures` | Signature mémorisée de chaque intervenant |
+
+- **Empreinte** : `Report::computeContentHash()` couvre la référence, le type, l'intitulé, le ticket, le contrat,
+  les entités, la période, le rédacteur et les données (contenu figé compris), **hors** nom du valideur et date
+  de validation. Les trois signataires signent donc la même empreinte.
+- **Figement** : le contenu repris de GLPI est figé à la soumission (`Report::hasFrozenSnapshot()`) ; la validation
+  ajoute seulement le valideur et l'empreinte de validation (`fingerprint`).
+- **État** (`Signature::state()`) : `valid` si l'empreinte signée égale l'empreinte actuelle et que le sceau est bon ;
+  `outdated` si le rapport a changé depuis ; `altered` si l'enregistrement a été modifié (sceau HMAC-SHA256 avec la clé GLPI).
+- **Image** : `Signature::sanitizeImage()` ré-encode le PNG avec GD (taille, dimensions, nombre minimal de points tracés) ;
+  aucun contenu fourni par le client n'est affiché sans ce ré-encodage.
+- **Lien personnel** : `NotificationTargetReport::addAdditionnalUserInfo()` crée un jeton par destinataire à l'envoi
+  (GLPI construit alors un message par destinataire). `Report::findByToken()` accepte aussi l'ancien jeton commun (`ack_token`).
+- **Page publique** `front/ack.php` (sans session, pare-feu `STRATEGY_NO_CHECK`) : accusé de réception, puis signature.
+  Réponses `no-store`, `noindex`, `Referrer-Policy: no-referrer`.
+- **Journal** : chaque signature ajoute une ligne à l'historique du rapport. La notification `sign` prévient le rédacteur et le valideur.
 
 ## 6. Exports et charte graphique
 
@@ -147,9 +175,10 @@ Charte des rapports :
 | Couleur associée | **#a85a25** (C25 M71 J100 N15) | titres et textes de marque sur fond blanc (`--brand-dark`) |
 | États | #4d704c (conforme), #a85a25 (à surveiller), #b3261e (non conforme), #5f5f66 (sans objet) | identiques dans le HTML et le PPTX |
 
-`EntityConfig::DEFAULT_COLOR` est l'orange de la charte. Une ESN peut définir sa propre couleur (marque blanche) :
-`Renderer` en dérive alors la teinte foncée des textes. Les rapports figés avec l'ancienne couleur par défaut
-(`#1f3864`) s'affichent avec la charte. Police : Montserrat, puis les polices système.
+Ces couleurs servent à la présentation COMEX. Les rapports HTML / PDF suivent la maquette « Rapport curatif » :
+bleu nuit #1B2333, orange #EE7D22 (`Renderer::DESIGN_ACCENT`, utilisé à la place de `EntityConfig::DEFAULT_COLOR`),
+pastilles d'état de la maquette, polices Inter, Space Grotesk et JetBrains Mono servies par le plugin
+(`public/fonts`, licence OFL). Une ESN peut définir sa propre couleur (marque blanche) : elle remplace l'orange.
 
 Les entités sont affichées par leur **nom seul** (« Client Test »), jamais par leur chemin (« Root entity > ESN Test
 > Client Test ») : `EntityConfig::entityName()`, colonnes de recherche sur `glpi_entities.name`, et
@@ -195,7 +224,7 @@ d'action, à partir de `Quarterly::compute()` appliqué à chaque contrat puis c
 | **1 – fait** | Menu « Rapports » et 4 entrées, droit COMEX, `Comex::canUse()`, listes par type, page COMEX (sources de la période), invalidation du menu, document d'architecture |
 | **2 – fait** | `report.print.php`, `report.form.php` réaligné sur `Report` v2, création par type |
 | 3 | Curatif : sections dans l'ordre du modèle (SLA en 2), champs manquants de la section 1, horodatages de solution, pré-remplissage du temps passé |
-| 4 | `Brand` + `PdfDocument` : PDF serveur pour les 3 types, pièce jointe à l'envoi |
+| 4 | `Brand` + `PdfDocument` : PDF serveur pour les 3 types, signatures et certificat compris, PDF scellé, pièce jointe à l'envoi |
 | 5 | COMEX : consolidation, KPI, graphiques, exports PDF et PPTX, archivage |
 | 6 | Tests fonctionnels (sur le modèle de `formule`), traductions |
 

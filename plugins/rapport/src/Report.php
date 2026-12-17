@@ -22,20 +22,24 @@ use NotificationEvent;
 use Session;
 use Ticket;
 use User;
+use UserEmail;
 
 /**
  * Rapport d'intervention : curatif, préventif ou trimestriel (une seule table).
  *
  * - Ce que l'application connaît est repris automatiquement (Builder, Quarterly).
  * - Le reste est saisi par le rédacteur, rangé dans le JSON `data` (Schema).
- * - À la validation, tout est figé : les données automatiques sont copiées dans
- *   `data.snapshot`, une empreinte SHA-256 est calculée et le rapport est verrouillé.
+ * - À la soumission, les données automatiques sont copiées dans `data.snapshot` :
+ *   l'intervenant et le valideur signent ainsi le même contenu. À la validation,
+ *   une empreinte SHA-256 est calculée et le rapport est verrouillé.
  *
- * Circuit : Brouillon → Soumis → Validé → Envoyé au client → [Réception confirmée]
- *                         ↘ À corriger (motif obligatoire) → retour au rédacteur.
+ * Circuit : Brouillon → Soumis (signé par l'intervenant) → Validé (signé par le valideur)
+ *           → Envoyé au client → [Réception confirmée] → [Signé par le client]
+ *                         ↘ À corriger (motif obligatoire, signature de l'intervenant annulée).
  *
  * Le client voit un rapport envoyé dans l'onglet « Rapport curatif » de son ticket
- * et dans son menu « Rapports », et en confirme la réception (droit ACKNOWLEDGE).
+ * et dans son menu « Rapports », en confirme la réception et le signe (droit
+ * ACKNOWLEDGE), ou le fait depuis son lien personnel reçu par e-mail (front/ack.php).
  */
 class Report extends CommonDBTM
 {
@@ -49,7 +53,7 @@ class Report extends CommonDBTM
     // Droits spécifiques (en plus de Lire / Modifier / Créer / Supprimer / Purger).
     public const VALIDATE    = 1024; // valider ou renvoyer en correction (Managers / Admins)
     public const SEND        = 2048; // envoyer au client
-    public const ACKNOWLEDGE = 4096; // confirmer la réception (utilisateurs clients)
+    public const ACKNOWLEDGE = 4096; // confirmer la réception et signer (utilisateurs clients)
 
     public const TYPE_CURATIF     = 'curatif';
     public const TYPE_PREVENTIF   = 'preventif';
@@ -123,7 +127,11 @@ class Report extends CommonDBTM
         ];
     }
 
-    public static function statusBadge(int $status, bool $received = false): string
+    /**
+     * @param string $client_decision décision de la signature client en vigueur
+     *                                (Signature::DECISION_*), '' si le client n'a pas signé
+     */
+    public static function statusBadge(int $status, bool $received = false, string $client_decision = ''): string
     {
         $colors = [
             self::STATUS_DRAFT     => 'bg-secondary',
@@ -137,10 +145,21 @@ class Report extends CommonDBTM
             $colors[$status] ?? 'bg-secondary',
             htmlescape(self::getStatuses()[$status] ?? '')
         );
-        if ($received) {
+        if ($client_decision === Signature::DECISION_RESERVATIONS) {
+            $html .= ' <span class="badge bg-warning text-white">' . htmlescape(__('Signé avec réserves', 'rapport')) . '</span>';
+        } elseif ($client_decision !== '') {
+            $html .= ' <span class="badge bg-success text-white">' . htmlescape(__('Signé par le client', 'rapport')) . '</span>';
+        } elseif ($received) {
             $html .= ' <span class="badge bg-success text-white">' . htmlescape(__('Réception confirmée', 'rapport')) . '</span>';
         }
         return $html;
+    }
+
+    /** Décision du client si sa signature est en vigueur (Signature::DECISION_*), sinon ''. */
+    public static function clientDecisionFor(int $reports_id): string
+    {
+        $row = Signature::active($reports_id, Signature::ROLE_CLIENT);
+        return $row !== null ? (string) $row['decision'] : '';
     }
 
     // ------------------------------------------------------------------
@@ -152,13 +171,13 @@ class Report extends CommonDBTM
         if ($interface === 'helpdesk') {
             return [
                 READ              => __('Read'),
-                self::ACKNOWLEDGE => __('Confirmer la réception', 'rapport'),
+                self::ACKNOWLEDGE => __('Confirmer la réception et signer', 'rapport'),
             ];
         }
         $rights = parent::getRights($interface);
         $rights[self::VALIDATE]    = __('Valider', 'rapport');
         $rights[self::SEND]        = __('Envoyer au client', 'rapport');
-        $rights[self::ACKNOWLEDGE] = __('Confirmer la réception', 'rapport');
+        $rights[self::ACKNOWLEDGE] = __('Confirmer la réception et signer', 'rapport');
         return $rights;
     }
 
@@ -180,6 +199,18 @@ class Report extends CommonDBTM
     public function isFrozen(): bool
     {
         return in_array((int) ($this->fields['status'] ?? 0), [self::STATUS_VALIDATED, self::STATUS_SENT], true);
+    }
+
+    /** Données automatiques figées : depuis la soumission (signature de l'intervenant). */
+    public function hasFrozenSnapshot(): bool
+    {
+        return in_array((int) ($this->fields['status'] ?? 0), [self::STATUS_SUBMITTED, self::STATUS_VALIDATED, self::STATUS_SENT], true);
+    }
+
+    /** Le client a signé (signature en vigueur). */
+    public function isClientSigned(): bool
+    {
+        return Signature::active($this->getID(), Signature::ROLE_CLIENT) !== null;
     }
 
     public function isAuthor(): bool
@@ -253,6 +284,15 @@ class Report extends CommonDBTM
             && $this->canViewItem();
     }
 
+    /** Signer pour le client : rapport envoyé, pas encore signé, droit « Confirmer la réception et signer ». */
+    public function canSignAsClient(): bool
+    {
+        return (int) $this->fields['status'] === self::STATUS_SENT
+            && Session::haveRight(self::$rightname, self::ACKNOWLEDGE)
+            && $this->canViewItem()
+            && !$this->isClientSigned();
+    }
+
     // ------------------------------------------------------------------
     // Données
     // ------------------------------------------------------------------
@@ -281,14 +321,14 @@ class Report extends CommonDBTM
     }
 
     /**
-     * Données automatiques : figées si le rapport est validé, sinon calculées à la volée.
+     * Données automatiques : figées depuis la soumission, sinon calculées à la volée.
      *
      * @return array<string, mixed>
      */
     public function getSnapshot(): array
     {
         $data = $this->getRawData();
-        if ($this->isFrozen() && isset($data['snapshot']) && is_array($data['snapshot'])) {
+        if ($this->hasFrozenSnapshot() && isset($data['snapshot']) && is_array($data['snapshot'])) {
             return $data['snapshot'];
         }
         return $this->buildSnapshot();
@@ -347,6 +387,11 @@ class Report extends CommonDBTM
             'fingerprint'     => (string) ($f['fingerprint'] ?? ''),
             'data'            => $this->getData(),
             'snapshot'        => $this->getSnapshot(),
+            'content_hash'    => $hash = $this->computeContentHash(),
+            'signatures'      => array_map(
+                static fn(array $row): array => ['state' => Signature::state($row, $hash)] + $row,
+                Signature::forReport((int) $f['id'])
+            ),
         ];
     }
 
@@ -379,6 +424,33 @@ class Report extends CommonDBTM
     public function fingerprintMatches(): bool
     {
         return !empty($this->fields['fingerprint']) && hash_equals((string) $this->fields['fingerprint'], $this->computeFingerprint());
+    }
+
+    /**
+     * Empreinte SHA-256 du contenu signé : celle que signent l'intervenant (à la
+     * soumission), le valideur et le client. Elle ne dépend ni du valideur ni de la date
+     * de validation, qui ne sont connus qu'après la signature de l'intervenant.
+     */
+    public function computeContentHash(): string
+    {
+        $f    = $this->fields;
+        $data = $this->getRawData();
+        if (isset($data['snapshot']) && is_array($data['snapshot'])) {
+            unset($data['snapshot']['validator']);
+        }
+        return hash('sha256', self::encode([
+            'reference'          => (string) ($f['reference'] ?? ''),
+            'type'               => (string) ($f['type'] ?? ''),
+            'name'               => (string) ($f['name'] ?? ''),
+            'tickets_id'         => (int) ($f['tickets_id'] ?? 0),
+            'contracts_id'       => (int) ($f['contracts_id'] ?? 0),
+            'entities_id_esn'    => (int) ($f['entities_id_esn'] ?? 0),
+            'entities_id_client' => (int) ($f['entities_id_client'] ?? 0),
+            'date_begin'         => (string) ($f['date_begin'] ?? ''),
+            'date_end'           => (string) ($f['date_end'] ?? ''),
+            'users_id'           => (int) ($f['users_id'] ?? 0),
+            'data'               => $data,
+        ]));
     }
 
     // ------------------------------------------------------------------
@@ -736,8 +808,71 @@ class Report extends CommonDBTM
         }
     }
 
-    public function submit(): bool
+    /**
+     * Saisie d'une signature (formulaire GLPI ou page publique).
+     *
+     * @param array<string, mixed> $input signature_image, signature_consent ; client : signer_name,
+     *                                    signer_function, decision, reservations
+     * @return array{image: string, name: string, function: string, decision: string, comment: string}|string
+     *         la signature, ou le message d'erreur
+     */
+    public static function signatureInput(array $input, bool $client = false, bool $need_name = false): array|string
     {
+        if (empty($input['signature_consent'])) {
+            return __('Cochez la case de certification pour signer.', 'rapport');
+        }
+        $name = trim((string) ($input['signer_name'] ?? ''));
+        if ($need_name && mb_strlen($name) < 2) {
+            return __('Indiquez votre nom et votre prénom.', 'rapport');
+        }
+        $comment  = $client ? trim((string) ($input['reservations'] ?? '')) : '';
+        $decision = $client && (($input['decision'] ?? '') === Signature::DECISION_RESERVATIONS || $comment !== '')
+            ? Signature::DECISION_RESERVATIONS
+            : Signature::DECISION_APPROVED;
+        if ($decision === Signature::DECISION_RESERVATIONS && $comment === '') {
+            return __('Précisez vos réserves.', 'rapport');
+        }
+        $image = Signature::sanitizeImage((string) ($input['signature_image'] ?? ''));
+        if ($image === null) {
+            return __('Signature manquante ou illisible : signez dans le cadre, puis recommencez.', 'rapport');
+        }
+        return [
+            'image'    => $image,
+            'name'     => mb_substr($name, 0, 150),
+            'function' => mb_substr(trim((string) ($input['signer_function'] ?? '')), 0, 150),
+            'decision' => $decision,
+            'comment'  => $comment,
+        ];
+    }
+
+    /** Signataire connecté : nom affiché et adresse e-mail par défaut. @return array{users_id: int, name: string, email: string} */
+    private static function sessionSigner(): array
+    {
+        $users_id = (int) Session::getLoginUserID();
+        return [
+            'users_id' => $users_id,
+            'name'     => (string) User::getFriendlyNameById($users_id),
+            'email'    => (string) UserEmail::getDefaultForUser($users_id),
+        ];
+    }
+
+    /** Ligne de l'historique du rapport (onglet Historique). */
+    private function logEvent(string $message): void
+    {
+        Log::history($this->getID(), self::class, [0, '', $message], '', Log::HISTORY_LOG_SIMPLE_MESSAGE);
+    }
+
+    /**
+     * Soumission : l'intervenant signe. Les données reprises de GLPI sont figées à ce
+     * moment, pour que l'intervenant et le valideur signent le même contenu.
+     *
+     * @param array<string, mixed> $input voir signatureInput() ; save_signature : mémoriser le tracé
+     */
+    public function submit(array $input = []): bool
+    {
+        /** @var \DBmysql $DB */
+        global $DB;
+
         if (!$this->canEditContent()) {
             return false;
         }
@@ -757,18 +892,44 @@ class Report extends CommonDBTM
             );
             return false;
         }
-        if (
-            !$this->workflowUpdate([
-                'status'      => self::STATUS_SUBMITTED,
-                'date_submit' => $_SESSION['glpi_currenttime'],
-            ])
-        ) {
+        $signature = self::signatureInput($input);
+        if (is_string($signature)) {
+            Session::addMessageAfterRedirect(htmlescape($signature), false, ERROR);
             return false;
         }
+
+        $data             = $this->getData();
+        $data['snapshot'] = $this->buildSnapshot();
+        $signer           = self::sessionSigner();
+
+        $DB->beginTransaction();
+        try {
+            $done = $this->workflowUpdate([
+                'status'      => self::STATUS_SUBMITTED,
+                'date_submit' => $_SESSION['glpi_currenttime'],
+                'data'        => self::encode($data),
+            ]) && Signature::record($this, Signature::ROLE_AUTHOR, $signature['image'], $this->computeContentHash(), $signer + [
+                'method' => Signature::METHOD_SESSION,
+            ]);
+            if (!$done) {
+                $DB->rollBack();
+                return false;
+            }
+            $DB->commit();
+        } catch (\Throwable $e) {
+            $DB->rollBack();
+            throw $e;
+        }
+
+        if (!empty($input['save_signature'])) {
+            Signature::saveImage($signer['users_id'], $signature['image']);
+        }
+        $this->logEvent(sprintf(__('Signé par l\'intervenant : %s', 'rapport'), $signer['name']));
         $this->raise('submit');
         return true;
     }
 
+    /** Renvoi en correction : la signature de l'intervenant est annulée et les données de GLPI ne sont plus figées. */
     public function reject(string $comment): bool
     {
         if (!$this->canValidate()) {
@@ -782,17 +943,27 @@ class Report extends CommonDBTM
             !$this->workflowUpdate([
                 'status'            => self::STATUS_TO_FIX,
                 'rejection_comment' => mb_substr($comment, 0, 5000),
+                'data'              => self::encode($this->getData()),
             ])
         ) {
             return false;
         }
+        Signature::revoke($this->getID(), Signature::ROLE_AUTHOR);
         $this->raise('reject');
         return true;
     }
 
-    /** Validation : figé des données automatiques + empreinte SHA-256, puis verrouillage. */
-    public function validate(): bool
+    /**
+     * Validation : le valideur signe le contenu soumis (figé à la soumission), l'empreinte
+     * SHA-256 est calculée et le rapport est verrouillé.
+     *
+     * @param array<string, mixed> $input voir signatureInput() ; save_signature : mémoriser le tracé
+     */
+    public function validate(array $input = []): bool
     {
+        /** @var \DBmysql $DB */
+        global $DB;
+
         if (!$this->canValidate()) {
             Session::addMessageAfterRedirect(
                 __('Validation impossible : réservée au supérieur hiérarchique du rédacteur ou à un Manager/Admin, et jamais au rédacteur lui-même.', 'rapport'),
@@ -801,28 +972,51 @@ class Report extends CommonDBTM
             );
             return false;
         }
+        $signature = self::signatureInput($input);
+        if (is_string($signature)) {
+            Session::addMessageAfterRedirect(htmlescape($signature), false, ERROR);
+            return false;
+        }
+        $signer = self::sessionSigner();
 
-        $this->fields['users_id_validator'] = (int) Session::getLoginUserID();
+        $this->fields['users_id_validator'] = $signer['users_id'];
         $this->fields['date_validation']    = $_SESSION['glpi_currenttime'];
         $this->fields['status']             = self::STATUS_VALIDATED;
 
+        // Contenu signé par l'intervenant ; figé maintenant pour un rapport soumis avant la 2.2.
+        $raw                         = $this->getRawData();
         $data                        = $this->getData();
-        $data['snapshot']            = $this->buildSnapshot();
+        $data['snapshot']            = is_array($raw['snapshot'] ?? null) ? $raw['snapshot'] : $this->buildSnapshot();
+        $data['snapshot']['validator'] = $signer['name'];
         $this->fields['data']        = self::encode($data);
         $this->fields['fingerprint'] = $this->computeFingerprint();
 
-        if (
-            !$this->workflowUpdate([
+        $DB->beginTransaction();
+        try {
+            $done = $this->workflowUpdate([
                 'status'             => self::STATUS_VALIDATED,
                 'users_id_validator' => $this->fields['users_id_validator'],
                 'date_validation'    => $this->fields['date_validation'],
                 'rejection_comment'  => '',
                 'data'               => $this->fields['data'],
                 'fingerprint'        => $this->fields['fingerprint'],
-            ])
-        ) {
-            return false;
+            ]) && Signature::record($this, Signature::ROLE_VALIDATOR, $signature['image'], $this->computeContentHash(), $signer + [
+                'method' => Signature::METHOD_SESSION,
+            ]);
+            if (!$done) {
+                $DB->rollBack();
+                return false;
+            }
+            $DB->commit();
+        } catch (\Throwable $e) {
+            $DB->rollBack();
+            throw $e;
         }
+
+        if (!empty($input['save_signature'])) {
+            Signature::saveImage($signer['users_id'], $signature['image']);
+        }
+        $this->logEvent(sprintf(__('Signé par le valideur : %s', 'rapport'), $signer['name']));
         $this->raise('validate');
         return true;
     }
@@ -894,34 +1088,154 @@ class Report extends CommonDBTM
     }
 
     /**
+     * Rapport et destinataire d'un lien reçu par e-mail : jeton personnel du destinataire
+     * (envois depuis la 2.2), ou jeton commun du rapport (envois plus anciens).
+     *
+     * @return array{report: self, recipient: array<string, mixed>|null}|null
+     */
+    public static function findByToken(string $token): ?array
+    {
+        if (!preg_match('/^[a-f0-9]{64}$/', $token)) {
+            return null;
+        }
+        $report    = new self();
+        $recipient = Signature::recipientByToken($token);
+        if ($recipient !== null) {
+            if (!$report->getFromDB((int) $recipient['reports_id'])) {
+                return null;
+            }
+        } elseif (!$report->getFromDBByCrit(['ack_token' => $token])) {
+            return null;
+        }
+        return ['report' => $report, 'recipient' => $recipient];
+    }
+
+    /** Enregistre la réception si elle ne l'est pas encore (sans session : lien reçu par e-mail). */
+    private function markReceived(string $by, int $users_id): bool
+    {
+        /** @var \DBmysql $DB */
+        global $DB;
+
+        if ($this->isReceived()) {
+            return false;
+        }
+        $now = $_SESSION['glpi_currenttime'] ?? date('Y-m-d H:i:s');
+        $DB->update(self::getTable(), [
+            'date_received' => $now,
+            'received_by'   => mb_substr($by, 0, 255),
+            'users_id_ack'  => $users_id,
+            'date_mod'      => $now,
+        ], ['id' => $this->getID(), 'date_received' => null]);
+        $this->getFromDB($this->getID());
+        return true;
+    }
+
+    /**
      * Confirmation par le lien reçu par courriel (page publique, sans session).
      *
      * @return self|null le rapport, ou null si le jeton est inconnu
      */
     public static function acknowledgeByToken(string $token, string $name): ?self
     {
-        /** @var \DBmysql $DB */
-        global $DB;
-
-        if (!preg_match('/^[a-f0-9]{64}$/', $token)) {
+        $found = self::findByToken($token);
+        if ($found === null) {
             return null;
         }
-        $report = new self();
-        if (!$report->getFromDBByCrit(['ack_token' => $token])) {
-            return null;
-        }
-        if ((int) $report->fields['status'] === self::STATUS_SENT && empty($report->fields['date_received'])) {
-            $by  = trim($name) !== '' ? mb_substr(trim($name), 0, 150) : __('client', 'rapport');
-            $now = date('Y-m-d H:i:s');
-            $DB->update(self::getTable(), [
-                'date_received' => $now,
-                'received_by'   => sprintf(__('%s (lien de confirmation)', 'rapport'), $by),
-                'date_mod'      => $now,
-            ], ['id' => $report->getID(), 'date_received' => null]);
-            $report->getFromDB($report->getID());
-            $report->raise('confirm');
+        $report    = $found['report'];
+        $recipient = $found['recipient'];
+        if ((int) $report->fields['status'] === self::STATUS_SENT && !$report->isReceived()) {
+            $by = trim($name) !== '' ? mb_substr(trim($name), 0, 150) : ((string) ($recipient['email'] ?? '') ?: __('client', 'rapport'));
+            if ($report->markReceived(sprintf(__('%s (lien de confirmation)', 'rapport'), $by), (int) ($recipient['users_id'] ?? 0))) {
+                $report->raise('confirm');
+            }
         }
         return $report;
+    }
+
+    /**
+     * Signature du client connecté à GLPI (interface simplifiée). Signer vaut accusé de réception.
+     *
+     * @param array<string, mixed> $input voir signatureInput()
+     */
+    public function clientSign(array $input): bool
+    {
+        if (!$this->canSignAsClient()) {
+            Session::addMessageAfterRedirect(__('Ce rapport ne peut pas être signé.', 'rapport'), false, ERROR);
+            return false;
+        }
+        $signature = self::signatureInput($input, true);
+        if (is_string($signature)) {
+            Session::addMessageAfterRedirect(htmlescape($signature), false, ERROR);
+            return false;
+        }
+        $signer = self::sessionSigner();
+        return $this->recordClientSignature($signature, $signer + [
+            'method'   => Signature::METHOD_SESSION,
+            'function' => $signature['function'],
+        ], $signer['name']);
+    }
+
+    /**
+     * Signature du client par son lien personnel (page publique, sans session).
+     *
+     * @param array<string, mixed> $input voir signatureInput()
+     * @return string '' si la signature est enregistrée, sinon le message d'erreur
+     */
+    public static function signByToken(string $token, array $input): string
+    {
+        $found = self::findByToken($token);
+        if ($found === null) {
+            return __('Ce lien est invalide ou a expiré.', 'rapport');
+        }
+        $report    = $found['report'];
+        $recipient = $found['recipient'];
+        if ((int) $report->fields['status'] !== self::STATUS_SENT) {
+            return __('Ce rapport n\'est pas en attente de signature.', 'rapport');
+        }
+        if ($report->isClientSigned()) {
+            return __('Ce rapport est déjà signé.', 'rapport');
+        }
+        $signature = self::signatureInput($input, true, true);
+        if (is_string($signature)) {
+            return $signature;
+        }
+        $ok = $report->recordClientSignature($signature, [
+            'users_id'      => (int) ($recipient['users_id'] ?? 0),
+            'recipients_id' => (int) ($recipient['id'] ?? 0),
+            'name'          => $signature['name'],
+            'function'      => $signature['function'],
+            'email'         => (string) ($recipient['email'] ?? ''),
+            'method'        => Signature::METHOD_LINK,
+        ], sprintf(__('%s (lien de signature)', 'rapport'), $signature['name']));
+        return $ok ? '' : __('La signature n\'a pas pu être enregistrée. Merci de réessayer.', 'rapport');
+    }
+
+    /**
+     * @param array{image: string, decision: string, comment: string} $signature
+     * @param array<string, mixed>                                      $signer
+     */
+    private function recordClientSignature(array $signature, array $signer, string $received_by): bool
+    {
+        $signer['decision'] = $signature['decision'];
+        $signer['comment']  = $signature['comment'];
+        if (!Signature::record($this, Signature::ROLE_CLIENT, $signature['image'], $this->computeContentHash(), $signer)) {
+            return false;
+        }
+        $this->markReceived($received_by, (int) ($signer['users_id'] ?? 0));
+        $this->logEvent(sprintf(
+            $signature['decision'] === Signature::DECISION_RESERVATIONS
+                ? __('Signé par le client, avec réserves : %s', 'rapport')
+                : __('Signé par le client : %s', 'rapport'),
+            (string) $signer['name']
+        ));
+        $this->raise('sign');
+        return true;
+    }
+
+    /** Purge : signatures et liens des destinataires. */
+    public function cleanDBonPurge()
+    {
+        Signature::deleteForReport($this->getID());
     }
 
     // ------------------------------------------------------------------
@@ -949,7 +1263,7 @@ class Report extends CommonDBTM
         if ($this->canEditContent()) {
             $this->showEditForm();
         } else {
-            echo '<div class="card mb-3"><div class="card-body">' . Renderer::body($this->getContent(), false) . '</div></div>';
+            echo '<div class="card mb-3"><div class="card-body">' . Renderer::body($this->getContent()) . '</div></div>';
         }
 
         $this->showWorkflowActions();
@@ -966,7 +1280,7 @@ class Report extends CommonDBTM
         $items  = [
             __('Référence', 'rapport')    => '<strong>' . htmlescape((string) $f['reference']) . '</strong>',
             __('Type', 'rapport')         => htmlescape(self::getTypes()[$f['type']] ?? ''),
-            __('Statut', 'rapport')       => self::statusBadge((int) $f['status'], $this->isReceived()),
+            __('Statut', 'rapport')       => self::statusBadge((int) $f['status'], $this->isReceived(), self::clientDecisionFor($this->getID())),
             __('ESN', 'rapport')          => htmlescape($esn > 0 ? EntityConfig::entityName($esn) : __('Vente directe', 'rapport')),
             __('Client final', 'rapport') => htmlescape($client > 0 ? EntityConfig::entityName($client) : __('Général (tous)', 'rapport')),
             __('Rédacteur', 'rapport')    => htmlescape($f['users_id'] ? User::getFriendlyNameById((int) $f['users_id']) : ''),
@@ -1003,6 +1317,16 @@ class Report extends CommonDBTM
                 }
                 $items[$label] = htmlescape($value);
             }
+        }
+        $client = Signature::active($this->getID(), Signature::ROLE_CLIENT);
+        if ($client !== null) {
+            $items[__('Signé par le client le', 'rapport')] = htmlescape(sprintf(
+                __('%1$s par %2$s', 'rapport'),
+                Html::convDateTime($client['date_creation']),
+                $client['name']
+            )) . ($client['decision'] === Signature::DECISION_RESERVATIONS
+                ? '<div class="text-warning small">' . htmlescape(sprintf(__('Avec réserves : %s', 'rapport'), $client['comment'])) . '</div>'
+                : '');
         }
         if (!empty($f['fingerprint'])) {
             $items[__('Empreinte SHA-256', 'rapport')] = '<code class="small text-break">' . htmlescape((string) $f['fingerprint']) . '</code> '
@@ -1051,25 +1375,78 @@ class Report extends CommonDBTM
         Html::closeForm();
     }
 
+    /**
+     * Formulaire de signature : champs propres ($fields), zone de signature, case de
+     * certification et bouton. Intervenants et valideurs retrouvent leur tracé mémorisé.
+     */
+    private function signForm(string $action, string $button, string $button_class, string $consent, bool $staff, string $fields = ''): string
+    {
+        $saved = $staff ? Signature::savedImage((int) Session::getLoginUserID()) : '';
+        return '<form method="post" action="' . htmlescape(self::getFormURL()) . '" class="rapport-signform mb-3">'
+            . '<input type="hidden" name="id" value="' . (int) $this->getID() . '">'
+            . $fields
+            . '<div class="mb-2">' . Signature::padHtml($saved) . '</div>'
+            . ($staff
+                ? '<label class="form-check mb-1"><input class="form-check-input" type="checkbox" name="save_signature" value="1"' . ($saved !== '' ? ' checked' : '') . '>'
+                    . '<span class="form-check-label">' . htmlescape(__('Mémoriser ma signature pour les prochains rapports', 'rapport')) . '</span></label>'
+                : '')
+            . '<label class="form-check mb-2"><input class="form-check-input" type="checkbox" name="signature_consent" value="1" required>'
+            . '<span class="form-check-label">' . htmlescape($consent) . '</span></label>'
+            . '<button class="btn ' . $button_class . '" name="' . $action . '" value="1"><i class="ti ti-signature me-1"></i>' . htmlescape($button) . '</button>'
+            . Html::closeForm(false);
+    }
+
+    /**
+     * Champs de la signature du client : nom (lien public seulement), fonction,
+     * décision (« Lu et approuvé », avec ou sans réserves) et réserves.
+     *
+     * @param string|null $fixed_name nom du signataire connecté, ou null pour le saisir
+     */
+    public static function clientSignFields(?string $fixed_name, string $default_name = ''): string
+    {
+        $html = $fixed_name !== null
+            ? '<p class="mb-2">' . sprintf(htmlescape(__('Signataire : %s', 'rapport')), '<strong>' . htmlescape($fixed_name) . '</strong>') . '</p>'
+            : '<div class="mb-2"><label class="form-label" for="rapport_sign_name">' . htmlescape(__('Nom et prénom', 'rapport')) . ' *</label>'
+                . '<input class="form-control" id="rapport_sign_name" name="signer_name" maxlength="150" required autocomplete="name" value="' . htmlescape($default_name) . '"></div>';
+        return $html
+            . '<div class="mb-2"><label class="form-label" for="rapport_sign_function">' . htmlescape(__('Fonction', 'rapport')) . '</label>'
+            . '<input class="form-control" id="rapport_sign_function" name="signer_function" maxlength="150" autocomplete="organization-title"></div>'
+            . '<div class="mb-2"><label class="form-check"><input class="form-check-input" type="radio" name="decision" value="' . Signature::DECISION_APPROVED . '" checked>'
+            . '<span class="form-check-label">' . htmlescape(__('Lu et approuvé', 'rapport')) . '</span></label>'
+            . '<label class="form-check"><input class="form-check-input" type="radio" name="decision" value="' . Signature::DECISION_RESERVATIONS . '">'
+            . '<span class="form-check-label">' . htmlescape(__('Lu et approuvé, avec réserves', 'rapport')) . '</span></label></div>'
+            . '<div class="mb-2"><label class="form-label" for="rapport_sign_reservations">' . htmlescape(__('Réserves (obligatoires si vous signez avec réserves)', 'rapport')) . '</label>'
+            . '<textarea class="form-control" id="rapport_sign_reservations" name="reservations" rows="2" maxlength="5000"></textarea></div>';
+    }
+
     private function showWorkflowActions(): void
     {
         $status = (int) $this->fields['status'];
         $url    = htmlescape(self::getFormURL());
         $id     = (int) $this->getID();
         $blocks = [];
+        $wide   = [];
 
         $form = static function (string $inner, string $extra = '') use ($url, $id): string {
             return '<form method="post" action="' . $url . '" class="d-inline-block me-2 mb-2 align-top"' . $extra . '>'
                 . '<input type="hidden" name="id" value="' . $id . '">' . $inner . Html::closeForm(false);
         };
+        $title = static fn(string $text): string => '<h5 class="mt-2 mb-2">' . htmlescape($text) . '</h5>';
 
         if ($this->canEditContent()) {
             if ($this->fields['type'] === self::TYPE_CURATIF) {
                 $blocks[] = $form('<button class="btn btn-outline-secondary" name="refresh" value="1"><i class="ti ti-refresh me-1"></i>'
                     . htmlescape(__('Reprendre la chronologie du ticket', 'rapport')) . '</button>');
             }
-            $blocks[] = $form('<button class="btn btn-warning" name="submit_report" value="1"><i class="ti ti-send me-1"></i>'
-                . htmlescape(__('Soumettre à validation', 'rapport')) . '</button>');
+            $wide[] = $title(__('Signer et soumettre à validation', 'rapport'))
+                . $this->signForm(
+                    'submit_report',
+                    __('Signer et soumettre', 'rapport'),
+                    'btn-warning',
+                    __('Je certifie l\'exactitude de ce rapport et je le signe électroniquement.', 'rapport'),
+                    true,
+                    '<p class="text-muted small mb-2">' . htmlescape(__('Enregistrez vos dernières saisies avant de signer : la signature porte sur le rapport enregistré.', 'rapport')) . '</p>'
+                );
             if ($this->canPurgeItem()) {
                 $blocks[] = $form(
                     '<button class="btn btn-outline-danger" name="purge" value="1"><i class="ti ti-trash me-1"></i>'
@@ -1081,8 +1458,14 @@ class Report extends CommonDBTM
 
         if ($status === self::STATUS_SUBMITTED) {
             if ($this->canValidate()) {
-                $blocks[] = $form('<button class="btn btn-success" name="validate_report" value="1"><i class="ti ti-lock-check me-1"></i>'
-                    . htmlescape(__('Valider et verrouiller', 'rapport')) . '</button>');
+                $wide[] = $title(__('Valider et signer', 'rapport'))
+                    . $this->signForm(
+                        'validate_report',
+                        __('Signer et valider', 'rapport'),
+                        'btn-success',
+                        __('J\'ai vérifié ce rapport ; je le valide et le signe électroniquement. Son contenu sera verrouillé.', 'rapport'),
+                        true
+                    );
                 $blocks[] = $form('<div class="input-group"><input class="form-control" name="rejection_comment" required style="min-width:18rem" placeholder="'
                     . htmlescape(__('Motif de la correction demandée', 'rapport')) . '"><button class="btn btn-outline-danger" name="reject_report" value="1">'
                     . htmlescape(__('Demander une correction', 'rapport')) . '</button></div>');
@@ -1105,15 +1488,30 @@ class Report extends CommonDBTM
         }
 
         if ($this->canConfirmReception()) {
-            $blocks[] = $form('<button class="btn btn-success" name="confirm_reception" value="1"><i class="ti ti-circle-check me-1"></i>'
+            $blocks[] = $form('<button class="btn btn-outline-success" name="confirm_reception" value="1"><i class="ti ti-circle-check me-1"></i>'
                 . htmlescape(__('Je confirme avoir reçu ce rapport', 'rapport')) . '</button>');
         }
 
-        if ($blocks === []) {
+        if ($this->canSignAsClient()) {
+            $wide[] = $title(__('Signer le rapport', 'rapport'))
+                . $this->signForm(
+                    'client_sign',
+                    __('Signer le rapport', 'rapport'),
+                    'btn-success',
+                    __('J\'ai pris connaissance de ce rapport et je le signe électroniquement.', 'rapport'),
+                    false,
+                    self::clientSignFields(self::sessionSigner()['name'])
+                );
+        }
+
+        if ($blocks === [] && $wide === []) {
             return;
         }
         echo '<div class="card"><div class="card-header"><h4 class="card-title">' . htmlescape(__('Circuit de validation', 'rapport')) . '</h4></div>';
-        echo '<div class="card-body">' . implode('', $blocks) . '</div></div>';
+        echo '<div class="card-body">' . implode('', $blocks) . implode('', $wide) . '</div></div>';
+        if ($wide !== []) {
+            echo '<style>' . Signature::padCss() . '</style>' . Html::scriptBlock(Signature::padScript());
+        }
         echo Html::scriptBlock(<<<'JS'
             document.querySelectorAll('form[data-rapport-confirm]').forEach(function (form) {
                 form.addEventListener('submit', function (event) {
@@ -1294,7 +1692,7 @@ class Report extends CommonDBTM
         $report = new self();
         echo '<div class="p-3">';
         if ($report->getFromDBByCrit(['type' => self::TYPE_CURATIF, 'tickets_id' => $ticket->getID()])) {
-            echo '<p>' . self::statusBadge((int) $report->fields['status'], $report->isReceived()) . ' '
+            echo '<p>' . self::statusBadge((int) $report->fields['status'], $report->isReceived(), self::clientDecisionFor($report->getID())) . ' '
                 . '<a href="' . htmlescape($report->getLinkURL()) . '">' . htmlescape($report->fields['reference'] . ' – ' . $report->fields['name']) . '</a></p>';
             echo '</div>';
             return;
@@ -1407,7 +1805,7 @@ class Report extends CommonDBTM
             echo '<tr><td><a href="' . htmlescape(self::getFormURLWithID((int) $row['id'])) . '">' . htmlescape((string) $row['reference']) . '</a></td>'
                 . '<td>' . htmlescape((string) $row['name']) . '</td>'
                 . '<td>' . htmlescape((int) $row['entities_id_client'] > 0 ? EntityConfig::entityName((int) $row['entities_id_client']) : __('Général', 'rapport')) . '</td>'
-                . '<td>' . self::statusBadge((int) $row['status'], !empty($row['date_received'])) . '</td>'
+                . '<td>' . self::statusBadge((int) $row['status'], !empty($row['date_received']), self::clientDecisionFor((int) $row['id'])) . '</td>'
                 . '<td>' . htmlescape((string) Html::convDateTime($row['date_begin'])) . '</td></tr>';
         }
         echo '</tbody></table></div>';

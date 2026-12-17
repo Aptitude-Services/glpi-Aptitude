@@ -123,6 +123,59 @@ function plugin_rapport_tables(): array
             KEY `date_begin` (`date_begin`),
             KEY `date_mod` (`date_mod`),
             KEY `date_creation` (`date_creation`)",
+
+        // Signatures électroniques (intervenant, valideur, client) : tracé, preuve,
+        // empreinte du contenu signé. Une signature annulée reste, marquée révoquée.
+        'glpi_plugin_rapport_signatures' => "
+            `id` int {SIGN} NOT NULL AUTO_INCREMENT,
+            `reports_id` int {SIGN} NOT NULL DEFAULT '0',
+            `role` varchar(20) NOT NULL DEFAULT '',
+            `users_id` int {SIGN} NOT NULL DEFAULT '0',
+            `recipients_id` int {SIGN} NOT NULL DEFAULT '0',
+            `name` varchar(255) NOT NULL DEFAULT '',
+            `function` varchar(255) NOT NULL DEFAULT '',
+            `email` varchar(255) NOT NULL DEFAULT '',
+            `decision` varchar(20) NOT NULL DEFAULT 'approved',
+            `comment` text,
+            `image` mediumtext,
+            `method` varchar(20) NOT NULL DEFAULT 'session',
+            `document_hash` varchar(64) NOT NULL DEFAULT '',
+            `ip_address` varchar(100) NOT NULL DEFAULT '',
+            `user_agent` varchar(255) NOT NULL DEFAULT '',
+            `signed_utc` varchar(20) NOT NULL DEFAULT '',
+            `seal` varchar(64) NOT NULL DEFAULT '',
+            `is_revoked` tinyint NOT NULL DEFAULT '0',
+            `date_revoked` timestamp NULL DEFAULT NULL,
+            `date_creation` timestamp NULL DEFAULT NULL,
+            PRIMARY KEY (`id`),
+            KEY `reports_id` (`reports_id`),
+            KEY `role` (`role`),
+            KEY `users_id` (`users_id`),
+            KEY `recipients_id` (`recipients_id`),
+            KEY `is_revoked` (`is_revoked`),
+            KEY `date_creation` (`date_creation`)",
+
+        // Destinataires d'un envoi : un lien personnel (jeton) par destinataire.
+        'glpi_plugin_rapport_recipients' => "
+            `id` int {SIGN} NOT NULL AUTO_INCREMENT,
+            `reports_id` int {SIGN} NOT NULL DEFAULT '0',
+            `users_id` int {SIGN} NOT NULL DEFAULT '0',
+            `email` varchar(255) NOT NULL DEFAULT '',
+            `token` varchar(64) NOT NULL,
+            `date_creation` timestamp NULL DEFAULT NULL,
+            PRIMARY KEY (`id`),
+            UNIQUE KEY `token` (`token`),
+            KEY `reports_id` (`reports_id`),
+            KEY `users_id` (`users_id`)",
+
+        // Signature mémorisée d'un intervenant ou d'un valideur (proposée d'office).
+        'glpi_plugin_rapport_usersignatures' => "
+            `id` int {SIGN} NOT NULL AUTO_INCREMENT,
+            `users_id` int {SIGN} NOT NULL DEFAULT '0',
+            `image` mediumtext,
+            `date_mod` timestamp NULL DEFAULT NULL,
+            PRIMARY KEY (`id`),
+            UNIQUE KEY `users_id` (`users_id`)",
     ];
 }
 
@@ -490,8 +543,8 @@ function plugin_rapport_install_notifications(): void
             'name'    => 'Rapport – envoyé au client',
             'subject' => '##rapport.brand## – ##rapport.type## ##rapport.reference##',
             'html'    => '<p>Bonjour,</p><p>Le rapport suivant est disponible.</p>' . $header
-                . '<p><a href="##rapport.printurl##">Consulter le rapport</a></p>'
-                . '<p>Merci de confirmer sa réception : <a href="##rapport.ackurl##">je confirme avoir reçu ce rapport</a>.</p>'
+                . '<p><a href="##rapport.ackurl##">Consulter, accuser réception et signer le rapport</a></p>'
+                . '<p>Ce lien vous est personnel : il permet de lire le rapport, d\'en accuser réception puis de le signer électroniquement.</p>'
                 . '<p>Cordialement,<br>##rapport.brand##</p>',
             'targets' => [NotificationTargetReport::CLIENT_CONTACTS, NotificationTargetReport::EXTRA_ADDRESSES],
         ],
@@ -502,7 +555,42 @@ function plugin_rapport_install_notifications(): void
                 . '<p><a href="##rapport.url##">Ouvrir le rapport</a></p>',
             'targets' => [NotificationTargetReport::AUTHOR, NotificationTargetReport::VALIDATOR],
         ],
+        'sign' => [
+            'name'    => 'Rapport – signé par le client',
+            'subject' => '[##rapport.reference##] Rapport signé par le client',
+            'html'    => '<p>Le rapport a été signé par ##rapport.signedby## le ##rapport.signeddate## : ##rapport.signdecision##.</p>'
+                . '##IFrapport.reservations##<p><strong>Réserves :</strong> ##rapport.reservations##</p>##ENDIFrapport.reservations##'
+                . $header . '<p><a href="##rapport.url##">Ouvrir le rapport</a></p>',
+            'targets' => [NotificationTargetReport::AUTHOR, NotificationTargetReport::VALIDATOR],
+        ],
     ];
+
+    // Modèle « envoyé au client » des versions < 2.2 : remplacé par le nouveau texte
+    // (lien de signature) seulement s'il n'a pas été personnalisé.
+    $old_send = '<p>Bonjour,</p><p>Le rapport suivant est disponible.</p>' . $header
+        . '<p><a href="##rapport.printurl##">Consulter le rapport</a></p>'
+        . '<p>Merci de confirmer sa réception : <a href="##rapport.ackurl##">je confirme avoir reçu ce rapport</a>.</p>'
+        . '<p>Cordialement,<br>##rapport.brand##</p>';
+    foreach (
+        $DB->request([
+            'SELECT'     => ['glpi_notificationtemplatetranslations.id'],
+            'FROM'       => 'glpi_notificationtemplatetranslations',
+            'INNER JOIN' => [
+                'glpi_notificationtemplates' => [
+                    'ON' => ['glpi_notificationtemplates' => 'id', 'glpi_notificationtemplatetranslations' => 'notificationtemplates_id'],
+                ],
+            ],
+            'WHERE'      => [
+                'glpi_notificationtemplates.itemtype'               => $itemtype,
+                'glpi_notificationtemplatetranslations.content_html' => $old_send,
+            ],
+        ]) as $row
+    ) {
+        $DB->update('glpi_notificationtemplatetranslations', [
+            'content_html' => $definitions['send']['html'],
+            'content_text' => plugin_rapport_notification_text($definitions['send']['html']),
+        ], ['id' => $row['id']]);
+    }
 
     foreach ($definitions as $event => $def) {
         if (countElementsInTable('glpi_notifications', ['itemtype' => $itemtype, 'event' => $event]) > 0) {
@@ -519,7 +607,7 @@ function plugin_rapport_install_notifications(): void
             'notificationtemplates_id' => $templates_id,
             'language'                 => '',
             'subject'                  => $def['subject'],
-            'content_text'             => trim(html_entity_decode(strip_tags(str_replace(['</p>', '<br>'], ["\n\n", "\n"], $def['html'])))),
+            'content_text'             => plugin_rapport_notification_text($def['html']),
             'content_html'             => $def['html'],
         ]);
         $DB->insert('glpi_notifications', [
@@ -548,6 +636,12 @@ function plugin_rapport_install_notifications(): void
             ]);
         }
     }
+}
+
+/** Version texte d'un modèle de notification HTML. */
+function plugin_rapport_notification_text(string $html): string
+{
+    return trim(html_entity_decode(strip_tags(str_replace(['</p>', '<br>'], ["\n\n", "\n"], $html))));
 }
 
 /**

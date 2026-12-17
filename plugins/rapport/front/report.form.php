@@ -56,16 +56,24 @@ if (isset($_POST['refresh'])) {
 
 if (isset($_POST['submit_report'])) {
     $report->check($id, UPDATE);
-    if ($report->submit()) {
-        Session::addMessageAfterRedirect(__('Rapport soumis à validation.', 'rapport'));
+    if ($report->submit($_POST)) {
+        Session::addMessageAfterRedirect(__('Rapport signé et soumis à validation.', 'rapport'));
     }
     Html::back();
 }
 
 if (isset($_POST['validate_report'])) {
     $report->check($id, READ);
-    if ($report->validate()) {
-        Session::addMessageAfterRedirect(__('Rapport validé : son contenu est désormais figé.', 'rapport'));
+    if ($report->validate($_POST)) {
+        Session::addMessageAfterRedirect(__('Rapport signé et validé : son contenu est désormais figé.', 'rapport'));
+    }
+    Html::back();
+}
+
+if (isset($_POST['client_sign'])) {
+    $report->check($id, READ);
+    if ($report->clientSign($_POST)) {
+        Session::addMessageAfterRedirect(__('Rapport signé. Merci.', 'rapport'));
     }
     Html::back();
 }

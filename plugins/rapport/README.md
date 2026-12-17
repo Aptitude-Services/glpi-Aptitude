@@ -4,27 +4,46 @@ Rapports d'intervention Aptitude Support, avec un circuit de validation commun.
 
 | Rapport | Créé depuis | Contenu |
 |---|---|---|
-| **Curatif** | onglet *Rapport curatif* d'un ticket (un seul par ticket) | Repris automatiquement : description, chronologie (suivis, tâches et solution publics), contrat (celui du ticket, sinon celui qui couvre l'équipement du ticket, avec le plugin Formules), délais TTO/TTR tenus ou dépassés. Saisi par l'ingénieur : impact, catégorie de cause, cause, solution, tests, actions de suivi, durée d'interruption, état de la correction définitive. |
+| **Curatif** | onglet *Rapport curatif* d'un ticket (un seul par ticket) | Repris automatiquement : description, chronologie (suivis, tâches et solution publics), contrat (celui du ticket, sinon celui qui couvre l'équipement du ticket, avec le plugin Formules), délais TTO/TTR tenus ou dépassés, temps passé (tâches du ticket). Saisi par l'ingénieur : impact, catégorie de cause, analyse, solution, tests, actions de suivi, récurrence, satisfaction client, état de la correction définitive, durée d'interruption (non imprimée, elle sert à la disponibilité du trimestriel). |
 | **Préventif** | onglet *Rapports* d'un contrat (une visite = un rapport) | Équipements du contrat et contrôles types actifs proposés d'office. Chaque élément est noté *Conforme*, *À surveiller*, *Non conforme* ou *Sans objet*. Recommandations avec priorité et conclusion. |
 | **Trimestriel** | onglet *Rapports* d'un contrat (trimestre + année) | Calculé à partir des curatifs et préventifs **validés** de la période : volumes, délais tenus, disponibilité, causes, corrections, contrôles, état du parc, plan d'action. Saisi : commentaires du plan d'action et synthèse. |
 
 ## Circuit
 
 ```
-Brouillon ──soumettre──▶ À valider ──valider──▶ Validé (figé) ──envoyer──▶ Envoyé ──confirmation──▶ Reçu
-    ▲                        │
-    └───────renvoyer─────────┘  (avec motif)
+Brouillon ──signer et soumettre──▶ À valider ──signer et valider──▶ Validé (figé) ──envoyer──▶ Envoyé ──▶ Reçu ──▶ Signé par le client
+    ▲                                  │                                                   (accusé de réception, puis signature)
+    └─────────────renvoyer─────────────┘  (avec motif : la signature de l'intervenant est annulée)
 ```
 
 - Seul un **brouillon** est modifiable.
-- **Valider** exige le droit *Valider* et n'est **jamais possible pour le rédacteur** du rapport.
-- À la validation, le contenu complet est figé en JSON (`frozen_content`). L'affichage, le PDF et l'envoi n'utilisent plus que ce contenu figé.
-- **Envoyer** : PDF en pièce jointe, et un lien de confirmation de réception unique pour le client (page publique `front/ack.php`, confirmation par bouton).
+- **Soumettre** exige la signature de l'intervenant. Le contenu (données reprises de GLPI comprises) est figé dès
+  la soumission : le valideur signe exactement ce que l'intervenant a signé.
+- **Valider** exige le droit *Valider* et la signature du valideur. Ce n'est **jamais possible pour le rédacteur** du rapport.
+- **Envoyer** : chaque destinataire reçoit un **lien personnel** (page publique `front/ack.php`) pour consulter le
+  rapport, en accuser réception et le signer. Les liens des envois antérieurs à la 2.2 restent valables.
 - La réception peut aussi être saisie par l'équipe (*Marquer comme reçu*).
 - **Côté client** (interface simplifiée) : une fois envoyé, le rapport curatif apparaît dans l'onglet
-  *Rapport curatif* de son ticket, avec le bouton *Je confirme avoir reçu ce rapport*. Son menu a une
-  rubrique *Rapports* > *Curatif*, *Préventif*, *Trimestriel* (rapports envoyés de ses entités). Avant l'envoi, le
-  client ne voit rien.
+  *Rapport curatif* de son ticket, avec le bouton *Je confirme avoir reçu ce rapport* et le formulaire de signature.
+  Son menu a une rubrique *Rapports* > *Curatif*, *Préventif*, *Trimestriel* (rapports envoyés de ses entités).
+  Avant l'envoi, le client ne voit rien.
+
+## Signatures électroniques (2.2)
+
+Trois signatures sur chaque rapport, curatif, préventif et trimestriel : **intervenant** (à la soumission),
+**valideur** (à la validation), **client** (après l'envoi, par son lien personnel ou depuis GLPI).
+
+- Signature manuscrite tracée à la souris, au doigt ou au stylet. Chaque signataire coche aussi une case de consentement.
+  Les intervenants peuvent mémoriser leur signature pour les rapports suivants.
+- Le client indique son nom et sa fonction, et choisit *Lu et approuvé* ou *Lu et approuvé, avec réserves* (réserves obligatoires dans ce cas).
+  Sa signature vaut accusé de réception.
+- Chaque signature enregistre la date (heure locale et UTC), la méthode (compte GLPI ou lien personnel), l'adresse IP,
+  le navigateur et l'**empreinte SHA-256 du contenu signé**. Un sceau HMAC (clé GLPI) protège l'enregistrement.
+- Le rapport affiche les trois signatures, puis un **certificat de signature** (signataire, date, moyen, état).
+  Toute modification du rapport après une signature, ou toute altération de l'enregistrement, est signalée
+  (*Contenu modifié après la signature*, *Altérée*).
+- Renvoyer un rapport pour correction annule la signature de l'intervenant : il signe à nouveau à la soumission suivante.
+- La notification *Rapport – signé par le client* prévient le rédacteur et le valideur (réserves comprises).
 
 ## Règles de calcul du trimestriel
 
@@ -67,11 +86,24 @@ Menu : rubrique **Rapports** > *Curatif*, *Préventif*, *Trimestriel*, *COMEX*.
 - Pour faire évoluer la charte, remplacer `templates/comex.pptx` en gardant ses dispositions 2 (contenu) et 3
   (couverture) et le logo de la première diapositive.
 
+## Mise en page des rapports
+
+Format de la maquette « Rapport curatif » (4 pages A4), le même dans GLPI, à l'impression et dans le PDF :
+
+- page 1 : page de garde (marque, « Document confidentiel », type de rapport, client et site, référence,
+  contrat, ticket ou visite, date, intervenant) ;
+- curatif : page 2 = sections 01 à 04, page 3 = 05 à 08, page 4 = 09, 10, signatures et annexes ;
+- préventif : 01–03, 04, 05–08 ; trimestriel : 01–02, 03–04, 05–06, 07–10 (pas de maquette pour ces deux
+  types : découpage proposé) ;
+- chaque page : en-tête (marque, document, référence) et pied « <marque> · Document confidentiel », « Page n / N ».
+  À l'impression, une page trop longue continue sur la suivante, avec l'en-tête.
+
 ## Charte
 
-- Couleur institutionnelle **#f58436**, couleur associée **#a85a25** : couleur par défaut des documents
-  (en-tête, titres, filets) et de la présentation COMEX. Une ESN peut définir sa couleur dans l'onglet
-  *Rapports* de son entité (marque blanche).
+- Rapports : bleu nuit **#1B2333** et orange **#EE7D22** de la maquette ; polices Inter, Space Grotesk et
+  JetBrains Mono, fournies par le plugin (`public/fonts`, licence OFL). Une ESN peut définir sa couleur dans
+  l'onglet *Rapports* de son entité (marque blanche).
+- Présentation COMEX : couleur institutionnelle **#f58436**, couleur associée **#a85a25**.
 - Les entités sont affichées par leur nom seul (« Client Test »), sans le chemin « Root entity > ESN Test > ».
 
 ## Limites de cette version
@@ -80,6 +112,8 @@ Menu : rubrique **Rapports** > *Curatif*, *Préventif*, *Trimestriel*, *COMEX*.
   PowerPoint. Les indicateurs consolidés multi-clients et l'export PDF du COMEX ne sont pas encore implémentés
   (`ARCHITECTURE.md`, § 6 et 7).
 - Le valideur est toute personne ayant le droit *Valider* (sauf le rédacteur). Le lien hiérarchique « supérieur du rédacteur » n'est pas vérifié.
+- Signatures : signature électronique simple (pas de certificat qualifié ni de code à usage unique par e-mail).
+  Le PDF scellé côté serveur, avec les signatures, n'est pas encore produit (lot 4) : le client imprime la page en PDF depuis son navigateur.
 - La liste des équipements d'un préventif est celle du contrat au moment de la création du rapport.
 
 ## Structure
