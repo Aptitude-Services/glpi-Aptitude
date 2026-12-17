@@ -169,6 +169,18 @@ function plugin_init_custombranding()
         $PLUGIN_HOOKS['add_javascript']['custombranding'][] = 'front/dropdowns.js.php';
     }
 
+    // Onglets de l'accueil masqués : script servi par PHP (clés des onglets masqués) qui les
+    // retire de la page d'accueil. Seulement sur cette page, et seulement si des onglets sont
+    // masqués. La feuille de style les cache dès le premier affichage.
+    try {
+        $home_tabs = PluginCustombrandingHometabs::isHomePage() && PluginCustombrandingHometabs::isEnabled();
+    } catch (\Throwable $e) {
+        $home_tabs = false;
+    }
+    if ($home_tabs) {
+        $PLUGIN_HOOKS['add_javascript']['custombranding'][] = 'front/hometabs.js.php';
+    }
+
     if (count($anonymous_js) > 0) {
         $PLUGIN_HOOKS['add_javascript_anonymous_page']['custombranding'] = $anonymous_js;
     }

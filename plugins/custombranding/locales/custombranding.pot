@@ -222,6 +222,10 @@ msgstr ""
 msgid "Hide the whole section"
 msgstr ""
 
+#: inc/hometabs.class.php
+msgid "Home page tabs"
+msgstr ""
+
 #: inc/config.class.php:488
 msgid "Hide this link"
 msgstr ""

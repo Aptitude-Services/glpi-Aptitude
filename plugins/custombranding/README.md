@@ -29,6 +29,8 @@ Personnalise l'identité visuelle de GLPI **sans modifier le cœur** de l'applic
   « (Arborescence) » (voir ci-dessous) ;
 - menu : masquer les entrées inutiles (PDU, Baies, Global…) ou une section entière
   (Gestion, Outils…) pour tous les profils (voir ci-dessous) ;
+- onglets de l'accueil : masquer *Vue personnelle*, *Vue globale*, *Flux RSS*, *Tous*…
+  pour tous les profils (voir ci-dessous) ;
 - intitulés : masquer des groupes ou des intitulés de la page *Configuration > Intitulés*
   (voir ci-dessous) ;
 - langues : ne proposer que certaines langues (français et anglais, par exemple) dans les
@@ -97,6 +99,28 @@ par les liens des autres pages, avec ses boutons « Ajouter », « Modèles »�
   (ex. `{"management":["__sector"]}`).
 - Hors production (environnement de développement ou de test), GLPI régénère le menu de
   la session à chaque appel : la page de réglage le refiltre après avoir lu le menu.
+
+### Onglets de l'accueil masqués
+
+Carte *Onglets de l'accueil* du formulaire : une case par onglet de la page d'accueil de
+l'interface standard (*Tableau de bord*, *Vue personnelle*, *Vue groupe*, *Vue globale*,
+*Flux RSS*, *Tous*). Les onglets cochés disparaissent, pour tous les profils, de la barre
+d'onglets et de la liste qui la remplace sur petit écran ; *Tous* n'affiche plus que les
+onglets restants. Décocher une case réaffiche l'onglet.
+
+- GLPI affiche toujours *Vue personnelle*, *Vue globale* et *Tous*, sans réglage ni point
+  d'accroche côté serveur : le retrait se fait dans le navigateur (`resources/hometabs.js`,
+  servi par `front/hometabs.js.php` sur la seule page d'accueil). La feuille de style cache
+  les liens dès le premier affichage (GLPI 11/12).
+- Si l'onglet ouvert (le dernier consulté, que GLPI garde) est masqué, le premier onglet
+  restant s'ouvre et devient l'onglet courant.
+- Une page qui n'aurait plus aucun onglet hors *Tous* (ex. utilisateur sans tableau de bord,
+  toutes les vues masquées) reste telle que GLPI l'affiche.
+- Ce n'est qu'un affichage : le contenu d'un onglet masqué reste accessible par son
+  adresse, selon les droits. Pour retirer *Flux RSS* par les droits : ligne *Flux RSS
+  publics* du profil (onglet *Outils*).
+- Stockage : clé `home_tabs_hidden`, liste JSON de noms (`dashboard`, `personal`, `group`,
+  `global`, `rss`, `all`), ex. `["personal","rss","all"]`.
 
 ### Intitulés masqués
 
@@ -269,6 +293,7 @@ custombranding/
 │   ├── dropdowns.class.php    Intitulés masqués de la page « Intitulés » (configuration, script)
 │   ├── entitylogo.class.php   Logos par entité : onglet « Logo » des entités, choix du logo affiché
 │   ├── entitypath.class.php   Nom de l'entité active sans les entités parentes non habilitées
+│   ├── hometabs.class.php     Onglets de l'accueil masqués (configuration, style, script)
 │   ├── image.class.php        Validation des envois, stockage, diffusion des images
 │   ├── language.class.php     Langues proposées (configuration, script)
 │   ├── login.class.php        Page de connexion en deux colonnes (style, script, illustration)
@@ -282,11 +307,13 @@ custombranding/
 │   ├── asset.php              Diffusion sécurisée des images (public ; logos d'entité : session requise)
 │   ├── branding.css.php       Feuille de style dynamique (public)
 │   ├── dropdowns.js.php       Script des intitulés masqués (session requise)
+│   ├── hometabs.js.php        Script des onglets de l'accueil masqués (session requise)
 │   ├── languages.js.php       Script des langues proposées (session requise)
 │   ├── login.js.php           Script de la page de connexion en deux colonnes (public)
 │   └── portal.js.php          Script du portail self-service moderne (session requise)
 ├── resources/
 │   ├── dropdowns.js           Retrait des intitulés masqués de la page « Intitulés »
+│   ├── hometabs.js            Retrait des onglets masqués de la page d'accueil
 │   ├── languages.js           Retrait des langues non retenues des listes de langues
 │   ├── login-split.css        Style de la page de connexion en deux colonnes
 │   ├── login-split.js         Titre, œil du mot de passe, alerte majuscules, lien déplacé

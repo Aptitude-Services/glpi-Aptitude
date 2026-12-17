@@ -38,7 +38,9 @@ if (!defined('GLPI_ROOT')) {
  *  - languages : langues proposées dans les listes de langues, codes séparés par des virgules
  *    (ex. « fr_FR,en_GB » ; voir PluginCustombrandingLanguage), chaîne vide = toutes les langues ;
  *  - dropdowns_hidden : intitulés masqués de la page « Configuration > Intitulés », liste JSON
- *    de classes (voir PluginCustombrandingDropdowns), chaîne vide = tous les intitulés.
+ *    de classes (voir PluginCustombrandingDropdowns), chaîne vide = tous les intitulés ;
+ *  - home_tabs_hidden : onglets masqués de la page d'accueil, liste JSON de noms
+ *    (voir PluginCustombrandingHometabs), chaîne vide = tous les onglets.
  */
 class PluginCustombrandingConfig
 {
@@ -79,7 +81,7 @@ class PluginCustombrandingConfig
         $keys = array_merge(
             PluginCustombrandingImage::getSlotKeys(),
             array_keys(self::COLORS),
-            ['font_family', 'login_hide_help', 'login_footer_text', 'login_hide_copyright', 'login_layout', 'menu_hidden', 'portal_layout', 'app_name', 'languages', 'dropdowns_hidden']
+            ['font_family', 'login_hide_help', 'login_footer_text', 'login_hide_copyright', 'login_layout', 'menu_hidden', 'portal_layout', 'app_name', 'languages', 'dropdowns_hidden', PluginCustombrandingHometabs::CONFIG_KEY]
         );
         return array_fill_keys($keys, '');
     }
@@ -425,6 +427,18 @@ class PluginCustombrandingConfig
             $values['dropdowns_hidden'] = $dropdowns;
         }
 
+        // 4 ter. Onglets de l'accueil masqués : même principe (repère « home_tabs_form »).
+        if (!empty($post['home_tabs_form'])) {
+            $is_glpi10 = !PluginCustombrandingToolbox::isGlpi11OrLater();
+            $home_tabs = PluginCustombrandingHometabs::buildFromPost($post['home_tabs_hidden'] ?? null, $is_glpi10);
+            if ($is_glpi10) {
+                /** @var \DBmysql $DB */
+                global $DB;
+                $home_tabs = $DB->escape($home_tabs);
+            }
+            $values[PluginCustombrandingHometabs::CONFIG_KEY] = $home_tabs;
+        }
+
         // 5. Langues proposées : seulement si la section a été envoyée (aucune langue choisie
         //    = aucune valeur reçue = toutes les langues). Codes de langues installées seulement.
         if (!empty($post['languages_form'])) {
@@ -648,6 +662,9 @@ class PluginCustombrandingConfig
 
         // --- Menu -----------------------------------------------------------------
         PluginCustombrandingMenu::showFormCard();
+
+        // --- Onglets de l'accueil -----------------------------------------------------
+        PluginCustombrandingHometabs::showFormCard();
 
         // --- Intitulés --------------------------------------------------------------
         PluginCustombrandingDropdowns::showFormCard();
