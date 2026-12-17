@@ -11,6 +11,8 @@
  *    moins des exclusions ;
  *  - référence automatique APT<n>-<JJMM>/COM/<AAAA>, figée après création ;
  *  - critère de règle « Formule du contrat » pour affecter les SLA aux tickets ;
+ *  - onglet « Objectifs SLA » sur le SLA (SLM) : couverture 8x5/24x7 et grille P1–P4,
+ *    qui tiennent à jour calendrier, SLA GLPI et règles métier ;
  *  - tickets hors couverture et ouverture limitée à P3/P4.
  *
  * @license   GPLv3+ https://www.gnu.org/licenses/gpl-3.0.html
@@ -22,8 +24,10 @@ use GlpiPlugin\Formule\ContractOffer;
 use GlpiPlugin\Formule\Coverage;
 use GlpiPlugin\Formule\Formula;
 use GlpiPlugin\Formule\LicenseAlert;
+use GlpiPlugin\Formule\SlaObjective;
+use GlpiPlugin\Formule\SlmCoverage;
 
-define('PLUGIN_FORMULE_VERSION', '0.4.0');
+define('PLUGIN_FORMULE_VERSION', '0.5.0');
 define('PLUGIN_FORMULE_MIN_GLPI', '11.0.0');
 define('PLUGIN_FORMULE_MAX_GLPI', '12.0.99');
 
@@ -46,6 +50,11 @@ function plugin_init_formule(): void
     Plugin::registerClass(ContractOffer::class, ['addtabon' => ['Contract']]);
     Plugin::registerClass(LicenseAlert::class);
 
+    // Onglet « Objectifs SLA » sur le SLA GLPI (SLM), colonne « Couverture » de la liste.
+    Plugin::registerClass(SlaObjective::class, ['addtabon' => ['SLM']]);
+    Plugin::registerClass(SlmCoverage::class);
+    plugin_formule_slm_page($PLUGIN_HOOKS);
+
     // Client : urgence Moyenne (P3) ou Basse (P4) seulement.
     Coverage::restrictClientUrgency();
 
@@ -67,8 +76,14 @@ function plugin_init_formule(): void
         'Item_Ticket' => 'plugin_formule_item_ticket_add',
     ];
     $PLUGIN_HOOKS[Hooks::ITEM_UPDATE]['formule'] = [
-        'Contract' => 'plugin_formule_contract_update',
-        'Ticket'   => 'plugin_formule_ticket_update',
+        'Contract'     => 'plugin_formule_contract_update',
+        'Ticket'       => 'plugin_formule_ticket_update',
+        'ContractType' => 'plugin_formule_contracttype_update',
+    ];
+    // SLA ou formule supprimés : réglages et règles générées retirés.
+    $PLUGIN_HOOKS[Hooks::ITEM_PURGE]['formule'] = [
+        'SLM'          => 'plugin_formule_slm_purge',
+        'ContractType' => 'plugin_formule_contracttype_purge',
     ];
 
     // Bandeau « hors couverture » et champ de justification d'escalade dans le ticket.
@@ -78,6 +93,39 @@ function plugin_init_formule(): void
     // Critère « Formule du contrat » dans les règles métier des tickets
     // (fonctions plugin_formule_getRuleCriteria / ruleCollectionPrepareInputDataForProcess).
     $PLUGIN_HOOKS[Hooks::USE_RULES]['formule'] = ['RuleTicket'];
+}
+
+/**
+ * Pages des SLA, chargées sur elles seulement :
+ *  - fiche (front/slm.form.php) : onglets horizontaux, « Objectifs SLA » et « Historique » ;
+ *  - liste (front/slm.php) : colonne intitulée « Couverture ».
+ */
+function plugin_formule_slm_page(array &$hooks): void
+{
+    $path = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+    if (!str_ends_with($path, '/front/slm.form.php') && !str_ends_with($path, '/front/slm.php')) {
+        return;
+    }
+
+    // GLPI garde l'adresse des fichiers d'un plugin un mois : la date du fichier force le rechargement.
+    $file = static function (string $relative): string {
+        $mtime = @filemtime(__DIR__ . '/public/' . $relative);
+        return $relative . ($mtime !== false ? '?h=' . $mtime : '');
+    };
+    $hooks[Hooks::ADD_CSS]['formule']        = [$file('css/slm.css')];
+    $hooks[Hooks::ADD_JAVASCRIPT]['formule'] = [$file('js/slm.js')];
+
+    // Fiche d'un SLA existant : « Objectifs SLA » par défaut à la place des onglets masqués.
+    $active = Session::getActiveTab('SLM');
+    if (
+        str_ends_with($path, '/front/slm.form.php')
+        && (int) ($_GET['id'] ?? 0) > 0
+        && !isset($_GET['forcetab'])
+        && ($active === '' || $active === 'SLM$main' || $active === -1 || $active === '-1'
+            || str_starts_with($active, 'SLA$') || str_starts_with($active, 'OLA$'))
+    ) {
+        Session::setActiveTab('SLM', SlaObjective::class . '$1');
+    }
 }
 
 /**

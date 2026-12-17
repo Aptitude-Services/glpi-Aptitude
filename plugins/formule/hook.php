@@ -12,12 +12,16 @@
  * -------------------------------------------------------------------------
  */
 
+use Glpi\Cache\CacheManager;
 use GlpiPlugin\Formule\ContractOffer;
 use GlpiPlugin\Formule\Coverage;
 use GlpiPlugin\Formule\Criterion;
 use GlpiPlugin\Formule\CriterionCategory;
 use GlpiPlugin\Formule\ItemContract;
+use GlpiPlugin\Formule\Formula;
 use GlpiPlugin\Formule\LicenseAlert;
+use GlpiPlugin\Formule\SlaObjective;
+use GlpiPlugin\Formule\SlmCoverage;
 
 /**
  * Tables du plugin (ordre de création ; suppression dans l'ordre inverse).
@@ -127,6 +131,47 @@ function plugin_formule_tables(): array
             `date_sent` timestamp NULL DEFAULT NULL,
             PRIMARY KEY (`id`),
             UNIQUE KEY `unicity` (`softwarelicenses_id`, `expire`, `months`)",
+
+        // Onglet « Objectifs SLA » : couverture d'un SLA GLPI (SLM).
+        // 8x5 : horaires et jours ouvrés (0 = dimanche), calendrier tenu par le plugin.
+        'glpi_plugin_formule_slmcoverages' => "
+            `id` int {SIGN} NOT NULL AUTO_INCREMENT,
+            `slms_id` int {SIGN} NOT NULL DEFAULT '0',
+            `coverage` varchar(10) NOT NULL DEFAULT '24x7',
+            `begin` time NOT NULL DEFAULT '08:00:00',
+            `end` time NOT NULL DEFAULT '17:00:00',
+            `days` varchar(20) NOT NULL DEFAULT '1,2,3,4,5',
+            `calendars_id` int {SIGN} NOT NULL DEFAULT '0',
+            `date_creation` timestamp NULL DEFAULT NULL,
+            `date_mod` timestamp NULL DEFAULT NULL,
+            PRIMARY KEY (`id`),
+            UNIQUE KEY `slms_id` (`slms_id`),
+            KEY `coverage` (`coverage`),
+            KEY `calendars_id` (`calendars_id`)",
+
+        // Grille P1–P4 : délai de réponse, d'intervention et de résolution.
+        // slas_id : SLA GLPI tenu par le plugin (réponse = TTO, résolution = TTR, intervention : aucun).
+        'glpi_plugin_formule_slatargets' => "
+            `id` int {SIGN} NOT NULL AUTO_INCREMENT,
+            `slms_id` int {SIGN} NOT NULL DEFAULT '0',
+            `priority` tinyint NOT NULL DEFAULT '0',
+            `kind` varchar(20) NOT NULL DEFAULT '',
+            `number_time` int DEFAULT NULL,
+            `definition_time` varchar(10) NOT NULL DEFAULT 'hour',
+            `slas_id` int {SIGN} NOT NULL DEFAULT '0',
+            PRIMARY KEY (`id`),
+            UNIQUE KEY `unicity` (`slms_id`, `priority`, `kind`),
+            KEY `slas_id` (`slas_id`)",
+
+        // Règles métier générées : une par formule et par priorité GLPI (1 à 6).
+        'glpi_plugin_formule_slarules' => "
+            `id` int {SIGN} NOT NULL AUTO_INCREMENT,
+            `contracttypes_id` int {SIGN} NOT NULL DEFAULT '0',
+            `priority` tinyint NOT NULL DEFAULT '0',
+            `rules_id` int {SIGN} NOT NULL DEFAULT '0',
+            PRIMARY KEY (`id`),
+            UNIQUE KEY `unicity` (`contracttypes_id`, `priority`),
+            KEY `rules_id` (`rules_id`)",
     ];
 }
 
@@ -156,6 +201,9 @@ function plugin_formule_install(): bool
     plugin_formule_seed();
     plugin_formule_seed_criteria();
     plugin_formule_apply_excel();
+    plugin_formule_apply_sla_objectives();
+    plugin_formule_install_labels();
+    plugin_formule_install_display_preferences();
 
     // Paramètres (Configuration > Plugins > Formules de contrat : à venir).
     Config::setConfigurationValues('plugin:formule', [
@@ -308,23 +356,27 @@ function plugin_formule_seed_category(string $name): int
  *  - comment  : description du type de contrat (positionnement, clients, périmètre,
  *               horaires, délai de prise en charge), sur le modèle de BRONZE dans l'application ;
  *  - criteria : codes des critères inclus (catalogue de plugin_formule_seed_criteria()) ;
- *  - aliases  : anciens noms du même type, renommés (FREE dans l'application = STARTER).
+ *  - aliases  : anciens noms du même type, renommés (FREE dans l'application = STARTER) ;
+ *  - coverage : couverture de départ de son SLA (8x5 ou 24x7).
  *
- * @return array<string, array{comment: string, criteria: list<string>, aliases?: list<string>}>
+ * @return array<string, array{comment: string, criteria: list<string>, coverage: string, aliases?: list<string>}>
  */
 function plugin_formule_excel_formulas(): array
 {
     return [
         'STARTER' => [
             'aliases'  => ['FREE'],
+            'coverage' => '8x5',
             'comment'  => 'Formule Starter — Garantie SAV pour tout client avec support incidents en 8x5 et SLA 4h.',
             'criteria' => ['support_n1_n2', 'support_n3_expert'],
         ],
         'BRONZE' => [
+            'coverage' => '8x5',
             'comment'  => 'Formule Bronze — Assistance essentielle pour PME non critique avec support incidents en 8x5 et SLA J+1.',
             'criteria' => ['support_n1_n2', 'reporting_trimestriel', 'gestion_vulnerabilites', 'gestion_spares'],
         ],
         'SILVER' => [
+            'coverage' => '8x5',
             'comment'  => 'Formule Silver — Assistance opérationnelle pour PME structurées avec support et supervision en 8x5 et SLA 4h.',
             'criteria' => [
                 'support_n1_n2', 'support_n3_expert', 'supervision_disponibilite', 'changements_mineurs',
@@ -332,6 +384,7 @@ function plugin_formule_excel_formulas(): array
             ],
         ],
         'GOLD' => [
+            'coverage' => '24x7',
             'comment'  => 'Formule Gold — Assistance avancée sécurité pour SI critiques avec support et sécurité en 24x7 et SLA 2h.',
             'criteria' => [
                 'support_n1_n2', 'support_n3_expert', 'supervision_disponibilite', 'supervision_performance',
@@ -341,6 +394,7 @@ function plugin_formule_excel_formulas(): array
             ],
         ],
         'PLATINUM' => [
+            'coverage' => '24x7',
             'comment'  => 'Formule Platinum — MSSP / Critique pour banques, telcos et infrastructures critiques avec Managed Security Services en 24x7 et SLA 1h.',
             'criteria' => [
                 'support_n1_n2', 'support_n3_expert', 'supervision_disponibilite', 'supervision_performance',
@@ -499,6 +553,127 @@ function plugin_formule_apply_excel_formula(string $name, array $definition): vo
 }
 
 /**
+ * Un SLA GLPI (SLM) par formule de l'Excel encore sans SLA, nommé comme elle :
+ * couverture de l'Excel (8x5 du lundi au vendredi, 08:00–17:00, ou 24x7) et grille P1–P4
+ * de l'application ; SLA « Temps de prise en charge » / « Temps de résolution » et règles
+ * métier créés. Une formule déjà reliée à un SLA le garde tel quel : son onglet
+ * « Objectifs SLA » crée SLA et règles au premier enregistrement.
+ */
+function plugin_formule_apply_sla_objectives(): void
+{
+    /** @var \DBmysql $DB */
+    global $DB;
+
+    foreach (plugin_formule_excel_formulas() as $name => $definition) {
+        $type = $DB->request([
+            'SELECT' => 'id',
+            'FROM'   => ContractType::getTable(),
+            'WHERE'  => ['name' => $name],
+            'ORDER'  => 'id',
+            'LIMIT'  => 1,
+        ])->current();
+        $formula = $type ? Formula::getForContractType((int) $type['id']) : null;
+        if ($formula === null || (int) $formula['slms_id'] > 0) {
+            continue;
+        }
+
+        // SLA du même nom déjà créé à la main : repris.
+        $existing = $DB->request([
+            'SELECT' => 'id',
+            'FROM'   => SLM::getTable(),
+            'WHERE'  => ['name' => $name],
+            'ORDER'  => 'id',
+            'LIMIT'  => 1,
+        ])->current();
+        $slm = new SLM();
+        $slms_id = $existing
+            ? (int) $existing['id']
+            : (int) $slm->add([
+                'name'         => $name,
+                'entities_id'  => 0,
+                'is_recursive' => 1,
+                'calendars_id' => 0,
+                'comment'      => sprintf('SLA de la formule %s : délais réglés dans l\'onglet « Objectifs SLA ».', $name),
+            ]);
+        if ($slms_id <= 0 || !$slm->getFromDB($slms_id)) {
+            continue;
+        }
+
+        (new Formula())->update(['id' => (int) $formula['id'], 'slms_id' => $slms_id]);
+
+        // Un SLA repris qui a déjà ses propres délais n'est pas réécrit.
+        if (countElementsInTable(SLA::getTable(), ['slms_id' => $slms_id]) === 0) {
+            SlaObjective::initialize($slm, $definition['coverage']);
+        }
+    }
+
+    // Règles générées remises d'aplomb à chaque mise à jour du plugin (noms, SLA, formules supprimées).
+    foreach ($DB->request(['SELECT' => 'contracttypes_id', 'FROM' => 'glpi_plugin_formule_formulas']) as $row) {
+        SlaObjective::syncRulesForFormula((int) $row['contracttypes_id']);
+    }
+    foreach ($DB->request(['SELECT' => 'contracttypes_id', 'FROM' => 'glpi_plugin_formule_slarules', 'DISTINCT' => true]) as $row) {
+        SlaObjective::syncRulesForFormula((int) $row['contracttypes_id']);
+    }
+}
+
+/**
+ * « Niveau(x) de service(s) » devient « SLA » dans GLPI, sans toucher au cœur :
+ * traduction locale (dossier _locales/core_formule), retirée à la désinstallation.
+ */
+function plugin_formule_install_labels(): void
+{
+    $dir = GLPI_LOCAL_I18N_DIR . '/core_formule';
+    if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
+        trigger_error(sprintf('Formules : dossier %s impossible à créer, « Niveaux de services » garde son nom.', $dir), E_USER_WARNING);
+        return;
+    }
+
+    $labels = [
+        // Pluriel : trois formes en français dans GLPI.
+        'Service level'  => ['SLA', 'SLA', 'SLA'],
+        'Service levels' => 'SLA',
+    ];
+    $content = "<?php\n\n// Créé par le plugin Formules (supprimé à sa désinstallation).\nreturn " . var_export($labels, true) . ";\n";
+    if (@file_put_contents($dir . '/fr_FR.php', $content) === false) {
+        trigger_error(sprintf('Formules : écriture impossible dans %s.', $dir), E_USER_WARNING);
+        return;
+    }
+    (new CacheManager())->getTranslationsCacheInstance()->clear();
+}
+
+function plugin_formule_uninstall_labels(): void
+{
+    $dir = GLPI_LOCAL_I18N_DIR . '/core_formule';
+    if (is_file($dir . '/fr_FR.php')) {
+        @unlink($dir . '/fr_FR.php');
+    }
+    if (is_dir($dir)) {
+        @rmdir($dir);
+    }
+    (new CacheManager())->getTranslationsCacheInstance()->clear();
+}
+
+/**
+ * Liste des SLA : colonnes Nom et Couverture (affichage par défaut, si aucun n'est encore réglé).
+ */
+function plugin_formule_install_display_preferences(): void
+{
+    /** @var \DBmysql $DB */
+    global $DB;
+
+    if (countElementsInTable('glpi_displaypreferences', ['itemtype' => 'SLM', 'users_id' => 0]) > 0) {
+        return;
+    }
+    $DB->insert('glpi_displaypreferences', [
+        'itemtype'  => 'SLM',
+        'num'       => SlmCoverage::SEARCH_OPTION,
+        'rank'      => 1,
+        'users_id'  => 0,
+        'interface' => 'central',
+    ]);
+}
+
+/**
  * Désinstallation : tables, configuration, tâche planifiée, journaux.
  */
 function plugin_formule_uninstall(): bool
@@ -506,9 +681,20 @@ function plugin_formule_uninstall(): bool
     /** @var \DBmysql $DB */
     global $DB;
 
+    // Règles métier générées : leur critère « Formule du contrat » disparaît avec le plugin.
+    if ($DB->tableExists('glpi_plugin_formule_slarules')) {
+        foreach ($DB->request(['SELECT' => 'rules_id', 'FROM' => 'glpi_plugin_formule_slarules']) as $row) {
+            (new RuleTicket())->delete(['id' => (int) $row['rules_id']], true);
+        }
+    }
+
     foreach (array_reverse(array_keys(plugin_formule_tables())) as $table) {
         $DB->dropTable($table, true);
     }
+
+    // SLA, SLA GLPI (TTO/TTR) et calendriers restent : ce sont des objets GLPI natifs.
+    plugin_formule_uninstall_labels();
+    $DB->delete('glpi_displaypreferences', ['itemtype' => 'SLM', 'num' => SlmCoverage::SEARCH_OPTION]);
 
     // Les types de contrat créés depuis l'Excel restent : ce sont des objets GLPI natifs.
     Config::deleteConfigurationValues('plugin:formule', ['license_alert_months', 'criteria_seeded', 'excel_formulas_applied']);
@@ -621,4 +807,41 @@ function plugin_formule_ticket_update(Ticket $ticket): void
 function plugin_formule_item_ticket_add(Item_Ticket $link): void
 {
     ItemContract::afterItemLinked($link);
+}
+
+// -------------------------------------------------------------------------
+// SLA (SLM) : onglet « Objectifs SLA », colonne « Couverture »
+// -------------------------------------------------------------------------
+
+/**
+ * Colonne et filtre « Couverture » de la liste des SLA.
+ *
+ * @return array<int, array<string, mixed>>
+ */
+function plugin_formule_getAddSearchOptionsNew($itemtype): array
+{
+    if ($itemtype !== 'SLM' || !Plugin::isPluginActive('formule')) {
+        return [];
+    }
+    return SlmCoverage::getSearchOptionsForSlm();
+}
+
+function plugin_formule_slm_purge(SLM $slm): void
+{
+    SlaObjective::cleanForSlm($slm);
+}
+
+function plugin_formule_contracttype_purge(ContractType $type): void
+{
+    SlaObjective::syncRulesForFormula($type->getID());
+}
+
+/**
+ * Formule renommée : ses règles « SLA <formule> – P<n> » aussi.
+ */
+function plugin_formule_contracttype_update(ContractType $type): void
+{
+    if (in_array('name', $type->updates ?? [], true)) {
+        SlaObjective::syncRulesForFormula($type->getID());
+    }
 }

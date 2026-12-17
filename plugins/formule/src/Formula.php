@@ -240,6 +240,9 @@ class Formula extends CommonDBTM
 
         ContractOffer::normalizeForContractType($contracttypes_id);
 
+        // Règles métier « SLA <formule> – P<n> » : délais du SLA choisi.
+        SlaObjective::syncRulesForFormula($contracttypes_id);
+
         Session::addMessageAfterRedirect(__('Formule enregistrée.', 'formule'));
         return true;
     }

@@ -5,7 +5,7 @@ le type de contrat est un modèle (SLA + critères + forfait) dont chaque contra
 
 **Contenu final d'un contrat = critères de la formule + suppléments − exclusions.**
 
-État : **0.4.0**. La version 0.1.0 a été installée et testée sur GLPI 11.0.14 (dev, Docker) : 34 tests fonctionnels
+État : **0.5.0** (testée sur la pile locale GLPI 12, Docker). La version 0.1.0 a été installée et testée sur GLPI 11.0.14 (dev, Docker) : 34 tests fonctionnels
 (catalogue, formule, contrat, référence, offre, critère de règle, couverture, P3/P4, escalade, alertes) et rendu des onglets.
 La 0.2.0 (onglets à interrupteurs, ajout de critères, catalogue initial) n'a pas encore été testée dans GLPI.
 
@@ -20,6 +20,11 @@ La 0.2.0 (onglets à interrupteurs, ajout de critères, catalogue initial) n'a p
 | Héritage formule → contrat, suppléments, exclusions, badges | Onglet « Contenu de l'offre » du contrat (`src/ContractOffer.php`) |
 | Écran des critères : une carte par catégorie, un interrupteur par critère, compteurs « cochés / total », recherche | `src/CriteriaBoard.php`, commun aux deux onglets |
 | Ajouter un critère absent de la liste depuis l'onglet (nom, description) : créé dans le catalogue, puis inclus dans la formule ou ajouté en supplément du contrat | Bouton « Ajouter un critère » de chaque catégorie (droit de créer des intitulés requis) ; code unique déduit du nom |
+| Une grille SLA par formule : couverture 8x5 (horaires, 5 jours ouvrés au plus) ou 24x7, et délais P1–P4 de réponse, d'intervention et de résolution | Onglet « Objectifs SLA » du SLA (`src/SlaObjective.php`, enregistré par `front/slaobjective.form.php`) |
+| Ce que GLPI utilise, tenu à jour à chaque enregistrement : calendrier « Couverture <SLA> » (8x5) ou aucun (24x7), SLA GLPI « Temps de prise en charge » (délai de réponse) et « Temps de résolution » par priorité, règles métier « SLA <formule> – P<n> (<priorité>) » (à la création et à la mise à jour du ticket) | `SlaObjective::store()` ; une case vide supprime son SLA GLPI. Le délai d'intervention n'a pas d'équivalent GLPI : il est seulement enregistré |
+| Liste des SLA : colonnes Nom et Couverture, filtre Couverture (8x5 / 24x7) | Option de recherche 31501 (`src/SlmCoverage.php`) |
+| « Niveaux de services » s'appelle « SLA » (français), sans toucher au cœur | Traduction locale `files/_locales/core_formule/fr_FR.php`, écrite à l'installation, supprimée à la désinstallation |
+| Fiche d'un SLA : onglets horizontaux « Objectifs SLA » puis « Historique » ; onglets natifs « Niveau de service », « SLA », « OLA » et « Tous » masqués (le formulaire de création reste natif) | `public/css/slm.css`, `public/js/slm.js`, chargés sur les pages des SLA seulement (`plugin_formule_slm_page()` dans `setup.php`) |
 
 La description de la formule (couverture, clients visés…) reste dans le champ natif
 « Commentaires » du type de contrat. Ce qui est **inclus** se coche dans l'onglet « Formule ».
@@ -36,7 +41,30 @@ En cas d'écart avec l'ancienne application de ticketing, **l'Excel commercial f
 | GOLD | 24x7 | 2h | Support N1 / N2, Support N3 expert, Supervision disponibilité et performance, Analyse logs sécurité, Détection (Basique), Réponse (Guidée), Changements : Standards, Revue firewall (Périodique), Durcissement (Recommandé), Reporting mensuel + Comité trimestriel, Conformité (Partiel), Gestion des vulnérabilités, Gestion des spares |
 | PLATINUM | 24x7 | 1h | Support N1 / N2, Support N3 expert, Supervision disponibilité et performance, Analyse logs sécurité (corrélée SOC), Détection (Avancée SOC), Réponse (Active), Changements : Illimités (hors projet), Revue firewall (Trimestrielle), Durcissement (Proactif), Reporting mensuel + Comité trimestriel, Comité de pilotage, Conformité (ISO / PCI / Audit), Gestion des vulnérabilités |
 
-Pas encore dans GLPI : délais par priorité (SLM), forfait de tickets, mode de facturation, engagement contractuel.
+Grille de départ de chaque SLA (celle de l'application, identique pour les 5 formules ; à ajuster dans l'onglet) :
+
+| Priorité | Délai de réponse | Délai d'intervention | Délai de résolution |
+|---|---|---|---|
+| P1 | 30 min | 2 h | 2 h |
+| P2 | 30 min | 3 h | 4 h |
+| P3 | 2 h | 4 h | 8 h |
+| P4 | 4 h | 8 h | 24 h |
+
+Pas encore dans GLPI : forfait de tickets, mode de facturation, engagement contractuel.
+
+### Mise à jour 0.4.0 → 0.5.0
+
+Configuration > Plugins > Formules de contrat : **Mettre à jour**, puis **Activer** (ou `plugin:install` puis `plugin:activate`
+en console), puis `cache:clear` pour le nouveau libellé « SLA ». Trois tables sont créées. À ce moment-là :
+
+- chaque formule de l'Excel encore **sans SLA** en reçoit un, à son nom (un SLA du même nom déjà créé à la main est repris) :
+  couverture de l'Excel (STARTER, BRONZE, SILVER : 8x5 du lundi au vendredi, 08:00–17:00 ; GOLD, PLATINUM : 24x7),
+  grille de départ ci-dessus, SLA GLPI et règles métier créés ;
+- une formule **déjà reliée à un SLA** le garde tel quel : ouvrir son onglet « Objectifs SLA » et **Enregistrer**
+  crée calendrier, SLA GLPI et règles ;
+- les règles générées sont remises d'aplomb (noms, SLA) à chaque mise à jour du plugin.
+
+À la désinstallation, les règles générées et le libellé « SLA » sont retirés ; les SLA, SLA GLPI et calendriers restent.
 
 ### Mise à jour 0.3.0 → 0.4.0
 
@@ -77,12 +105,12 @@ Les tables ne changent pas.
 1. **Entités** : Aptitude (racine) > ESN > clients finaux. Les clients en vente directe sont placés sous Aptitude.
    Un contrat est créé dans l'entité du client final. Le vendeur est l'entité parente.
 2. **Calendriers** (Configuration > Calendriers) : « Heures ouvrées », « 24x7 »…
-3. **SLM par formule** (Assistance > Niveaux de services) : un SLM « GOLD » avec son calendrier,
-   et 8 SLA (TTO et TTR pour P1 à P4).
-4. **Formule** : Configuration > Intitulés > Types de contrat > « GOLD » > onglet *Formule*.
-5. **Règles métier des tickets**, 8 par formule, sur ce modèle :
-   « Formule du contrat = GOLD » ET « Priorité = Très haute » → SLA TTO « GOLD P1 » + SLA TTR « GOLD P1 ».
-   Cocher « à la création » et « à la mise à jour » pour que l'escalade recalcule les échéances.
+3. **SLA par formule** (Configuration > SLA) : onglet *Objectifs SLA* du SLA « GOLD » ; le plugin tient
+   le calendrier, les SLA GLPI (prise en charge et résolution, P1 à P4) et les règles métier.
+4. **Formule** : Configuration > Intitulés > Types de contrat > « GOLD » > onglet *Formule* (choisir son SLA).
+5. **Règles métier des tickets** : générées, 6 par formule (une par priorité GLPI), sur ce modèle :
+   « Formule du contrat = GOLD » ET « Priorité = Très haute » → SLA « GOLD – P1 – Délai de réponse » + « GOLD – P1 – Délai de résolution »,
+   à la création et à la mise à jour (l'escalade recalcule les échéances). Ne pas les modifier à la main.
 6. **Contrat par défaut de l'entité** (onglet Assistance de l'entité) : rattache le contrat aux tickets du client.
 7. **Matrice de priorité** (Configuration > Générale > Assistance) : aucune combinaison
    urgence × impact accessible au client ne doit dépasser *Moyenne* (P3).
@@ -107,3 +135,5 @@ Correspondance des priorités : P1 = 5 (Très haute) ou 6 (Majeure), P2 = 4 (Hau
 - [ ] Date de fin libre. Aujourd'hui GLPI utilise début + durée en mois.
 - [ ] Le collecteur de mails crée les tickets hors couverture en les marquant : décider s'il doit les refuser.
 - [ ] Traductions (`locales/`), droits dédiés si `dropdown` / `contract` ne suffisent pas.
+- [ ] Délai d'intervention : enregistré seulement ; à brancher (OLA, tâche planifiée ou rapport) quand son usage sera décidé.
+- [ ] Après désinstallation puis réinstallation, les SLA déjà créés gardent leurs SLA GLPI mais perdent leur grille : enregistrer chaque onglet « Objectifs SLA ».

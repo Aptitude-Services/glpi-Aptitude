@@ -1,0 +1,24 @@
+/*
+ * Formule – page d'un SLA GLPI (front/slm.form.php), chargée sur cette page seulement.
+ * Onglets « Objectifs SLA » et « Historique » seulement : les onglets natifs « Niveau de
+ * service », « SLA », « OLA » et « Tous » sont masqués (la création garde son formulaire).
+ */
+#tabspanel li:has(> a[data-glpi-ajax-content*="_glpi_tab=SLM%24main"]),
+#tabspanel li:has(> a[data-glpi-ajax-content*="_glpi_tab=SLA%24"]),
+#tabspanel li:has(> a[data-glpi-ajax-content*="_glpi_tab=OLA%24"]),
+#tabspanel li:has(> a[data-show-all-tabs]) {
+    display: none !important;
+}
+
+/* Les deux onglets restants s'affichent à l'horizontale (voir js/slm.js). */
+.formule-sla .formule-sla-label {
+    min-width: 9rem;
+}
+
+.formule-sla .formule-sla-number {
+    width: 5rem;
+}
+
+.formule-sla .formule-sla-grid th[scope="col"] {
+    white-space: nowrap;
+}
