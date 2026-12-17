@@ -39,9 +39,12 @@ Trois signatures sur chaque rapport, curatif, préventif et trimestriel : **inte
   Sa signature vaut accusé de réception.
 - Chaque signature enregistre la date (heure locale et UTC), la méthode (compte GLPI ou lien personnel), l'adresse IP,
   le navigateur et l'**empreinte SHA-256 du contenu signé**. Un sceau HMAC (clé GLPI) protège l'enregistrement.
-- Le rapport affiche les trois signatures, puis un **certificat de signature** (signataire, date, moyen, état).
-  Toute modification du rapport après une signature, ou toute altération de l'enregistrement, est signalée
-  (*Contenu modifié après la signature*, *Altérée*).
+- Le rapport affiche les trois signatures (nom, date, tracé), sans certificat ni empreinte imprimés : ces preuves
+  restent enregistrées dans GLPI. Une signature valide n'a pas de mention ; toute modification du rapport après
+  une signature, ou toute altération de l'enregistrement, est signalée sur la signature
+  (*Contenu modifié après la signature*, *Signature altérée*).
+- Marque blanche : le logo de l'ESN (onglet *Rapports* de l'entité) remplace son nom sur la page de garde et
+  dans l'en-tête des pages. Il est figé avec le rapport à la soumission.
 - Renvoyer un rapport pour correction annule la signature de l'intervenant : il signe à nouveau à la soumission suivante.
 - La notification *Rapport – signé par le client* prévient le rédacteur et le valideur (réserves comprises).
 

@@ -112,8 +112,7 @@ class Renderer
             $sheets[0] = '<div class="rp-draft">' . self::e(__('Document de travail – non validé', 'rapport')) . '</div>' . $sheets[0];
         }
         $last           = count($sheets) - 1;
-        $sheets[$last] .= self::signatures($content) . self::annexes($content) . self::signatureCertificate($content)
-            . ($content['type'] === Report::TYPE_CURATIF ? '' : self::integrity($content));
+        $sheets[$last] .= self::signatures($content) . self::annexes($content);
 
         $style = self::brandStyle($brand);
         $total = count($sheets) + 1;
@@ -1042,8 +1041,10 @@ class Renderer
     }
 
     /**
-     * Bloc d'un signataire : tracé de la signature électronique et son état, ou, sans
-     * signature électronique, nom, date et case à signer à la main.
+     * Bloc d'un signataire : nom, date et tracé de la signature électronique, ou, sans
+     * signature électronique, nom, date et case à signer à la main. Une signature
+     * valide n'a pas de mention ; seule une signature qui ne correspond plus au
+     * contenu, ou altérée, est signalée.
      *
      * @param array<string, mixed>|null $sig ligne de Signature avec son état (`state`)
      */
@@ -1063,58 +1064,11 @@ class Renderer
             $html .= '<div class="rp-sign-res"><strong>' . self::e(__('Avec réserves :', 'rapport')) . '</strong> ' . self::e((string) $sig['comment']) . '</div>';
         }
         $html .= match ($sig['state'] ?? '') {
-            Signature::STATE_VALID    => '<div class="rp-sign-ok">' . self::ICON_CHECK . self::e(__('Signature vérifiée', 'rapport')) . '</div>',
+            Signature::STATE_VALID    => '',
             Signature::STATE_OUTDATED => '<div class="rp-sign-ko">' . self::e(__('Contenu modifié après la signature', 'rapport')) . '</div>',
             default                   => '<div class="rp-sign-ko">' . self::e(__('Signature altérée', 'rapport')) . '</div>',
         };
         return $html . '</div>';
-    }
-
-    /**
-     * Certificat des signatures électroniques : qui a signé, quand, comment, et
-     * l'empreinte du contenu signé. L'adresse IP n'est imprimée que pour le client
-     * (les intervenants signent depuis leur compte GLPI).
-     *
-     * @param array<string, mixed> $c
-     */
-    private static function signatureCertificate(array $c): string
-    {
-        $roles = Signature::roles();
-        $rows  = [];
-        foreach ((array) ($c['signatures'] ?? []) as $sig) {
-            if (!is_array($sig)) {
-                continue;
-            }
-            $link   = $sig['method'] === Signature::METHOD_LINK;
-            $rows[] = [
-                self::e($roles[$sig['role']] ?? $sig['role']),
-                self::e((string) $sig['name']) . ((string) $sig['email'] !== '' ? '<br><span class="rp-muted">' . self::e((string) $sig['email']) . '</span>' : ''),
-                self::e(self::dateAt($sig['date_creation'])) . '<br><span class="rp-muted rp-mono">' . self::e((string) $sig['signed_utc']) . '</span>',
-                self::e($link ? __('Lien personnel reçu par e-mail', 'rapport') : __('Compte GLPI authentifié', 'rapport'))
-                    . ($sig['role'] === Signature::ROLE_CLIENT && (string) $sig['ip_address'] !== ''
-                        ? '<br><span class="rp-muted">' . self::e(sprintf(__('IP %s', 'rapport'), $sig['ip_address'])) . '</span>'
-                        : ''),
-                self::e(match ($sig['state'] ?? '') {
-                    Signature::STATE_VALID    => __('Vérifiée', 'rapport'),
-                    Signature::STATE_OUTDATED => __('Contenu modifié', 'rapport'),
-                    default                   => __('Altérée', 'rapport'),
-                }),
-            ];
-        }
-        if ($rows === []) {
-            return '';
-        }
-        $current = (string) ($c['content_hash'] ?? '');
-        $signed  = array_values(array_diff(array_unique(array_map(
-            static fn($sig) => is_array($sig) ? (string) $sig['document_hash'] : '',
-            (array) $c['signatures']
-        )), [$current, '']));
-        $note = $signed === []
-            ? sprintf(__('Empreinte SHA-256 du contenu signé : %s. Chaque signature est liée à cette empreinte : toute modification du rapport après la signature est détectée.', 'rapport'), $current)
-            : sprintf(__('Empreinte SHA-256 du contenu actuel : %1$s. Elle diffère de l\'empreinte signée (%2$s) : le rapport a été modifié après la signature.', 'rapport'), $current, implode(', ', $signed));
-        return '<section class="rp-sec rp-certificate">' . self::sectionHead(self::ICON_SIGN, __('Certificat de signature électronique', 'rapport'), 'sign')
-            . self::table([__('Rôle', 'rapport'), __('Signataire', 'rapport'), __('Date', 'rapport'), __('Moyen', 'rapport'), __('État', 'rapport')], $rows)
-            . '<p class="rp-integrity">' . self::e($note) . '</p></section>';
     }
 
     /** @param array<string, mixed> $c */
@@ -1162,25 +1116,18 @@ class Renderer
             . '<h2>' . self::e($title) . '</h2></div>';
     }
 
-    /** @param array<string, mixed> $c */
-    private static function integrity(array $c): string
-    {
-        if (($c['fingerprint'] ?? '') === '') {
-            return '';
-        }
-        return '<p class="rp-integrity">' . self::e(sprintf(
-            __('Rapport %1$s validé le %2$s par %3$s. Empreinte SHA-256 du contenu validé : %4$s', 'rapport'),
-            $c['reference'],
-            self::dateTime($c['date_validation']),
-            (string) ($c['snapshot']['validator'] ?? ''),
-            $c['fingerprint']
-        )) . '</p>';
-    }
-
-    /** En-tête répété : marque, type de document et référence. @param array<string, mixed> $brand */
+    /**
+     * En-tête répété : marque (son logo s'il y en a un, sinon son nom), type de document
+     * et référence.
+     *
+     * @param array<string, mixed> $brand
+     */
     private static function header(array $c, array $brand): string
     {
-        return '<div class="rp-header"><div class="rp-header-brand">' . self::e($brand['name']) . '</div>'
+        $mark = $brand['logo'] !== ''
+            ? '<img class="rp-header-logo" src="' . self::e($brand['logo']) . '" alt="' . self::e($brand['name']) . '">'
+            : self::e($brand['name']);
+        return '<div class="rp-header"><div class="rp-header-brand">' . $mark . '</div>'
             . '<div class="rp-header-doc">' . self::e($c['document_title'])
             . ((string) $c['reference'] !== '' ? ' · <span class="rp-mono">' . self::e($c['reference']) . '</span>' : '') . '</div></div>';
     }
@@ -1703,15 +1650,13 @@ class Renderer
 .rapport-doc .rp-sign-ko{margin-top:auto;display:inline-flex;align-self:flex-start;background:#FDECEA;color:#b3261e;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px}
 .rapport-doc .rp-sign-img{display:block;width:100%;height:84px;object-fit:contain;object-position:left center;margin-top:8px;border-bottom:1px solid #E3E6EB}
 .rapport-doc .rp-sign-res{font-size:12px;color:#a85a25;margin-top:4px;word-break:break-word}
-.rapport-doc .rp-certificate{break-inside:avoid;page-break-inside:avoid}
 .rapport-doc .rp-muted{color:#5B6474;font-size:11px}
-.rapport-doc .rp-integrity{font-size:10px;color:#5B6474;word-break:break-all;margin:16px 0 0;border-top:1px solid #E3E6EB;padding-top:6px}
 .rp-cover{background:#fff;color:#1B2333;font-family:Inter,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .rp-cover-band{position:relative;display:flex;flex-direction:column;flex:none;height:620px;padding:48px 56px 56px;background:#1B2333}
 .rp-cover-panel{position:absolute;top:0;right:0;bottom:0;width:260px;background:#222C40}
 .rp-cover-top{position:relative;display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
 .rp-cover-logo{min-height:60px;display:flex;align-items:center}
-.rp-cover-logo img{display:block;max-width:180px;max-height:60px;background:#fff;padding:6px 10px;border-radius:6px}
+.rp-cover-logo img{display:block;max-width:240px;max-height:88px;background:#fff;padding:6px 10px;border-radius:6px}
 .rp-cover-brand{font-family:"Space Grotesk",Inter,sans-serif;font-size:28px;font-weight:700;color:#fff}
 .rp-cover-conf{padding-top:22px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#fff;text-align:right}
 .rp-cover-main{position:relative;margin-top:auto;max-width:520px}
@@ -1755,8 +1700,10 @@ table.rp-page{width:100%;border-collapse:collapse;margin:0;background:none}
 table.rp-page>*>tr>td{padding:0;border:0;background:none;vertical-align:top}
 table.rp-page>thead>tr>td{padding-bottom:22px}
 .rp-sheet .rapport-doc{padding:0;border-radius:0}
+.rp-sheet .rapport-doc>:last-child{margin-bottom:0}
 .rp-header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:12px;border-bottom:2px solid var(--brand);font-size:12px;color:#5B6474}
 .rp-header-brand{font-family:"Space Grotesk",Inter,sans-serif;font-size:18px;font-weight:700;color:#1B2333}
+.rp-header-logo{display:block;max-width:160px;max-height:40px}
 .rp-header-doc{text-align:right}
 .rp-header-doc .rp-mono{color:#1B2333}
 .rp-footer{display:flex;justify-content:space-between;gap:12px;padding-top:12px;border-top:1px solid #E3E6EB;font-size:12px;color:#5B6474}
