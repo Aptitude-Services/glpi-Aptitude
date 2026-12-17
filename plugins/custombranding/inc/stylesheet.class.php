@@ -481,11 +481,19 @@ class PluginCustombrandingStylesheet
                 . "}\n";
         }
         $stack = '"' . $family . '", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+
+        // Les icônes gardent leur police (« ti ti-… » de Tabler, « fa-… » de Font Awesome) :
+        // GLPI pose parfois la classe « btn » sur l'icône elle-même (<i class="btn … ti ti-copy">,
+        // barre du tableau de bord), qui s'afficherait sinon en rectangle vide.
+        $not_icon = ':not(.ti):not([class*="fa-"])';
+        $targets  = ['body', '.btn', '.form-control', '.form-select', '.dropdown-menu', '.select2-container', '.tooltip', '.popover'];
+        $selector = implode(', ', array_map(static fn(string $target): string => $target . $not_icon, $targets));
+
         $css  .= ":root, [data-bs-theme], [data-glpi-theme] {\n"
             . "    --tblr-font-sans-serif: {$stack} !important;\n"
             . "    --tblr-body-font-family: {$stack} !important;\n"
             . "}\n"
-            . "body, .btn, .form-control, .form-select, .dropdown-menu, .select2-container, .tooltip, .popover {\n"
+            . "{$selector} {\n"
             . "    font-family: {$stack} !important;\n"
             . "}\n";
 
