@@ -47,6 +47,11 @@ function plugin_init_formule(): void
 
     // Onglet « Formule » sur le type de contrat, « Contenu de l'offre » sur le contrat.
     Plugin::registerClass(Formula::class, ['addtabon' => ['ContractType']]);
+
+    // « Types de contrats » (les formules) dans le menu Gestion, juste après « Contrats »
+    // (menu_toadd l'ajoute en fin de section, redefine_menus le remonte).
+    $PLUGIN_HOOKS[Hooks::MENU_TOADD]['formule']     = ['management' => ['ContractType']];
+    $PLUGIN_HOOKS[Hooks::REDEFINE_MENUS]['formule'] = 'plugin_formule_redefine_menus';
     Plugin::registerClass(ContractOffer::class, ['addtabon' => ['Contract']]);
     Plugin::registerClass(LicenseAlert::class);
 

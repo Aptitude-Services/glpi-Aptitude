@@ -17,6 +17,7 @@ La 0.2.0 (onglets à interrupteurs, ajout de critères, catalogue initial) n'a p
 | Catalogue initial : les 24 critères de l'Excel des formules, en 6 catégories | Créés une seule fois à l'installation ou à la mise à jour (`plugin_formule_seed_criteria()` dans `hook.php`) |
 | Les 5 formules de l'Excel (STARTER, BRONZE, SILVER, GOLD, PLATINUM) : type de contrat, description, critères inclus | Créées ou réalignées une seule fois, au passage en 0.4.0 (`plugin_formule_apply_excel()` dans `hook.php`) |
 | Formule = type de contrat natif + SLM obligatoire, critères inclus, forfait, actif | Onglet « Formule » du type de contrat (`src/Formula.php`) |
+| Accès aux formules : entrée « Types de contrats » dans le menu Gestion, juste après « Contrats » (droit de lire les intitulés requis). Une fois sur la page, GLPI surligne *Configuration > Intitulés*, comme pour tout intitulé | Hooks `menu_toadd` (`setup.php`) et `redefine_menus` (`plugin_formule_redefine_menus()` dans `hook.php`) |
 | Héritage formule → contrat, suppléments, exclusions, badges | Onglet « Contenu de l'offre » du contrat (`src/ContractOffer.php`) |
 | Écran des critères : une carte par catégorie, un interrupteur par critère, compteurs « cochés / total », recherche | `src/CriteriaBoard.php`, commun aux deux onglets |
 | Ajouter un critère absent de la liste depuis l'onglet (nom, description) : créé dans le catalogue, puis inclus dans la formule ou ajouté en supplément du contrat | Bouton « Ajouter un critère » de chaque catégorie (droit de créer des intitulés requis) ; code unique déduit du nom |
@@ -107,7 +108,7 @@ Les tables ne changent pas.
 2. **Calendriers** (Configuration > Calendriers) : « Heures ouvrées », « 24x7 »…
 3. **SLA par formule** (Configuration > SLA) : onglet *Objectifs SLA* du SLA « GOLD » ; le plugin tient
    le calendrier, les SLA GLPI (prise en charge et résolution, P1 à P4) et les règles métier.
-4. **Formule** : Configuration > Intitulés > Types de contrat > « GOLD » > onglet *Formule* (choisir son SLA).
+4. **Formule** : Gestion > Types de contrats (ou Configuration > Intitulés > Types de contrat) > « GOLD » > onglet *Formule* (choisir son SLA).
 5. **Règles métier des tickets** : générées, 6 par formule (une par priorité GLPI), sur ce modèle :
    « Formule du contrat = GOLD » ET « Priorité = Très haute » → SLA « GOLD – P1 – Délai de réponse » + « GOLD – P1 – Délai de résolution »,
    à la création et à la mise à jour (l'escalade recalcule les échéances). Ne pas les modifier à la main.

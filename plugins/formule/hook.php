@@ -723,6 +723,37 @@ function plugin_formule_getDropdown(): array
     ];
 }
 
+/**
+ * Hook « redefine_menus » : « Types de contrats », que menu_toadd ajoute en fin de
+ * section Gestion, est remonté juste après « Contrats ». Sans l'une des deux entrées
+ * (droit manquant, entrée masquée), le menu est rendu tel quel.
+ *
+ * @param mixed $menu
+ *
+ * @return mixed
+ */
+function plugin_formule_redefine_menus($menu)
+{
+    $content = is_array($menu) ? ($menu['management']['content'] ?? null) : null;
+    if (!is_array($content) || !isset($content['contract'], $content['contracttype'])) {
+        return $menu;
+    }
+
+    $ordered = [];
+    foreach ($content as $key => $entry) {
+        if ($key === 'contracttype') {
+            continue;
+        }
+        $ordered[$key] = $entry;
+        if ($key === 'contract') {
+            $ordered['contracttype'] = $content['contracttype'];
+        }
+    }
+    $menu['management']['content'] = $ordered;
+
+    return $menu;
+}
+
 // -------------------------------------------------------------------------
 // Règles métier des tickets : critère « Formule du contrat »
 // -------------------------------------------------------------------------
