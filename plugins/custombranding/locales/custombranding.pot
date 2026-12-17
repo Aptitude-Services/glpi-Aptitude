@@ -194,6 +194,10 @@ msgstr ""
 msgid "GLPI default"
 msgstr ""
 
+#: inc/entitylogo.class.php:328
+msgid "General logo"
+msgstr ""
+
 #: inc/config.class.php:479
 msgid "Help link"
 msgstr ""
@@ -233,6 +237,11 @@ msgstr ""
 
 #: inc/config.class.php:98
 msgid "Including icons."
+msgstr ""
+
+#: inc/entitylogo.class.php:321
+#, php-format
+msgid "Inherited from %s"
 msgstr ""
 
 #: inc/config.class.php:352
@@ -304,12 +313,24 @@ msgstr ""
 msgid "Login page logo"
 msgstr ""
 
+#: inc/entitylogo.class.php:40
+msgid "Logo"
+msgstr ""
+
 #: inc/config.class.php:324
 msgid "Logos and images"
 msgstr ""
 
+#: inc/entitylogo.class.php:436
+msgid "Logos saved."
+msgstr ""
+
 #: inc/image.class.php:134
 msgid "Main logo"
+msgstr ""
+
+#: inc/entitylogo.class.php:318
+msgid "Main logo used"
 msgstr ""
 
 #: inc/menu.class.php:205
@@ -417,6 +438,10 @@ msgstr ""
 
 #: inc/image.class.php:138
 msgid "Reduced logo"
+msgstr ""
+
+#: inc/entitylogo.class.php:319
+msgid "Reduced logo used"
 msgstr ""
 
 #: inc/config.class.php:578

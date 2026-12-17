@@ -52,7 +52,9 @@ class PluginCustombrandingStylesheet
         header('X-Content-Type-Options: nosniff');
         // Revalidation systématique : une modification est visible immédiatement,
         // et le navigateur reçoit un « 304 Not Modified » tant que rien ne change.
-        PluginCustombrandingToolbox::sendCacheHeaders($etag, 'no-cache');
+        // « private » : le contenu dépend de la session (logo de l'entité active, portail),
+        // un cache partagé ne doit pas le garder.
+        PluginCustombrandingToolbox::sendCacheHeaders($etag, 'private, no-cache');
 
         if (PluginCustombrandingToolbox::isNotModified($etag)) {
             http_response_code(304);
@@ -94,13 +96,22 @@ class PluginCustombrandingStylesheet
     /**
      * Logos de la barre latérale (dépliée et repliée).
      *
+     * Utilisateur connecté : logos de l'entité active ou de son parent le plus proche qui en a
+     * (onglet « Logo » des entités) ; à défaut, et sur les pages anonymes, logos généraux.
+     * La feuille est revalidée à chaque page : son ETag change avec l'entité active.
+     *
      * @return string
      */
     private static function buildLogoRules(): string
     {
-        $main    = PluginCustombrandingConfig::getImageUrl('logo_main');
-        // Sans logo réduit, le logo principal est réutilisé (plutôt que le « G » de GLPI).
-        $reduced = PluginCustombrandingConfig::getImageUrl('logo_reduced') ?? $main;
+        $entity_logos = self::getEntityLogoUrls();
+        if ($entity_logos !== null) {
+            [$main, $reduced] = $entity_logos;
+        } else {
+            $main    = PluginCustombrandingConfig::getImageUrl('logo_main');
+            // Sans logo réduit, le logo principal est réutilisé (plutôt que le « G » de GLPI).
+            $reduced = PluginCustombrandingConfig::getImageUrl('logo_reduced') ?? $main;
+        }
 
         $css = '';
 
@@ -140,7 +151,29 @@ class PluginCustombrandingStylesheet
                 CSS;
         }
 
-        return $css . self::buildDashboardLogoRules($main);
+        return $css . self::buildDashboardLogoRules($main, $entity_logos !== null);
+    }
+
+    /**
+     * URL des logos principal et réduit de l'entité active, ou null si aucun logo d'entité
+     * ne s'applique (page anonyme, aucune entité de la branche n'a de logo).
+     *
+     * @return array{0: string, 1: string}|null
+     */
+    private static function getEntityLogoUrls(): ?array
+    {
+        // Une erreur ici ne doit pas priver les pages des logos généraux.
+        try {
+            $active = PluginCustombrandingEntitylogo::getActiveEntity();
+            if ($active === null) {
+                return null;
+            }
+            $main    = PluginCustombrandingEntitylogo::getImageUrl('logo_main', $active);
+            $reduced = PluginCustombrandingEntitylogo::getImageUrl('logo_reduced', $active);
+        } catch (\Throwable $e) {
+            return null;
+        }
+        return $main !== null && $reduced !== null ? [$main, $reduced] : null;
     }
 
     /**
@@ -149,14 +182,16 @@ class PluginCustombrandingStylesheet
      *
      * Fond blanc : logo de la page de connexion (fait pour la carte blanche),
      * à défaut le logo principal ; thème sombre : l'inverse.
+     * Logo d'entité : le logo principal de l'entité dans les deux cas.
      *
-     * @param string|null $main URL du logo principal
+     * @param string|null $main        URL du logo principal
+     * @param bool        $entity_logo Le logo principal est celui d'une entité
      *
      * @return string
      */
-    private static function buildDashboardLogoRules(?string $main): string
+    private static function buildDashboardLogoRules(?string $main, bool $entity_logo = false): string
     {
-        $login = PluginCustombrandingConfig::getImageUrl('login_logo');
+        $login = $entity_logo ? null : PluginCustombrandingConfig::getImageUrl('login_logo');
         $light = $login ?? $main;
         $dark  = $main ?? $login;
         if ($light === null || $dark === null) {

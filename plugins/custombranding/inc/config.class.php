@@ -877,7 +877,7 @@ class PluginCustombrandingConfig
      *
      * @return array|null
      */
-    private static function getUploadedFile(array $files, string $slot): ?array
+    public static function getUploadedFile(array $files, string $slot): ?array
     {
         if (!isset($files[$slot]) || !is_array($files[$slot])) {
             return null;

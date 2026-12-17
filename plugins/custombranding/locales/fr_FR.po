@@ -194,6 +194,10 @@ msgstr "Plein écran."
 msgid "GLPI default"
 msgstr "Valeur par défaut de GLPI"
 
+#: inc/entitylogo.class.php:328
+msgid "General logo"
+msgstr "Logo général"
+
 #: inc/config.class.php:479
 msgid "Help link"
 msgstr "Lien « Aide »"
@@ -234,6 +238,11 @@ msgstr "Les dimensions de l’image ne doivent pas dépasser %1$d × %2$d pixels
 #: inc/config.class.php:98
 msgid "Including icons."
 msgstr "Icônes comprises."
+
+#: inc/entitylogo.class.php:321
+#, php-format
+msgid "Inherited from %s"
+msgstr "Hérité de %s"
 
 #: inc/config.class.php:352
 msgid "Interface font"
@@ -304,13 +313,25 @@ msgstr "Illustration de la page de connexion"
 msgid "Login page logo"
 msgstr "Logo de la page de connexion"
 
+#: inc/entitylogo.class.php:40
+msgid "Logo"
+msgstr "Logo"
+
 #: inc/config.class.php:324
 msgid "Logos and images"
 msgstr "Logos et images"
 
+#: inc/entitylogo.class.php:436
+msgid "Logos saved."
+msgstr "Logos enregistrés."
+
 #: inc/image.class.php:134
 msgid "Main logo"
 msgstr "Logo principal"
+
+#: inc/entitylogo.class.php:318
+msgid "Main logo used"
+msgstr "Logo principal utilisé"
 
 #: inc/menu.class.php:205
 msgid "Menu"
@@ -418,6 +439,10 @@ msgstr "Couleur primaire"
 #: inc/image.class.php:138
 msgid "Reduced logo"
 msgstr "Logo réduit"
+
+#: inc/entitylogo.class.php:319
+msgid "Reduced logo used"
+msgstr "Logo réduit utilisé"
 
 #: inc/config.class.php:578
 msgid "Requires GLPI 11 or later."

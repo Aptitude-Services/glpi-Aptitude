@@ -8,6 +8,8 @@ Personnalise l'identité visuelle de GLPI **sans modifier le cœur** de l'applic
   applications de double authentification ; vide = « GLPI » ;
 - logo principal (barre latérale dépliée) ;
 - logo réduit (barre latérale repliée) ; à défaut, le logo principal est réutilisé ;
+- logos par entité : chaque entité (un client, une sous-entité) peut avoir ses logos,
+  hérités par ses sous-entités (voir ci-dessous) ;
 - logo et arrière-plan (image et/ou couleur) de la page de connexion ;
 - lien « Aide » sous le cadre de connexion (GLPI 12) : masquable. La liste
   « Source de connexion » se masque, elle, par l'option native de GLPI
@@ -191,6 +193,31 @@ choisie = toutes les langues (comportement de GLPI).
   compris ceux des onglets chargés plus tard ; Select2 relit les options à chaque ouverture.
 - Stockage : clé `languages` (codes séparés par des virgules, ex. `fr_FR,en_GB`, ou vide).
 
+### Logos par entité
+
+Onglet **Logo** de la fiche d'une entité (*Administration > Entités*) : logo principal et
+logo réduit propres à cette entité. Les utilisateurs voient dans le menu le logo de leur
+entité active ; une entité sans logo prend celui de son parent le plus proche qui en a un,
+et à défaut le logo général de la configuration du plugin.
+
+Exemple : Aptitude > JSON > JSON Abidjan. JSON dépose son logo : les utilisateurs de JSON
+et de JSON Abidjan le voient. JSON Abidjan dépose ensuite le sien : seuls ses utilisateurs
+le voient. Changer d'entité dans le sélecteur change le logo.
+
+- Les deux logos viennent toujours de la même entité ; s'il en manque un, l'autre le
+  remplace (jamais le logo réduit d'un parent à côté du logo principal d'un enfant).
+- Droits : il faut pouvoir modifier les entités (*Entités* / *Modifier* dans le profil) et
+  avoir accès à l'entité. L'administrateur d'un client change donc les logos de son entité
+  et de ses sous-entités, pas ceux des autres clients ni de l'entité racine.
+- Les logos d'une entité ne sont servis (`front/asset.php?slot=…&entity=<id>`) qu'à un
+  utilisateur connecté qui a accès à cette entité ; le logo d'un parent est servi au nom de
+  l'entité active, sans donner accès au parent. Sans session : 404.
+- Le tableau de bord en plein écran prend aussi le logo principal de l'entité.
+- La page de connexion garde le logo général : avant la connexion, l'entité n'est pas connue.
+- Stockage : `files/_plugins/custombranding/entities/<id>/logo_main.<ext>` et
+  `logo_reduced.<ext>`, mêmes contrôles que les logos généraux. Une entité supprimée
+  définitivement emporte ses logos (hook `item_purge`).
+
 ### Nom de l'entité affiché
 
 GLPI affiche le chemin complet de l'entité active (« Aptitude > HUDSON ») dans
@@ -237,6 +264,7 @@ custombranding/
 ├── inc/
 │   ├── config.class.php       Configuration (API Config de GLPI) + formulaire
 │   ├── dropdowns.class.php    Intitulés masqués de la page « Intitulés » (configuration, script)
+│   ├── entitylogo.class.php   Logos par entité : onglet « Logo » des entités, choix du logo affiché
 │   ├── entitypath.class.php   Nom de l'entité active sans les entités parentes non habilitées
 │   ├── image.class.php        Validation des envois, stockage, diffusion des images
 │   ├── language.class.php     Langues proposées (configuration, script)
@@ -247,7 +275,8 @@ custombranding/
 │   └── toolbox.class.php      Compatibilité GLPI 10/11, URL, échappement, couleurs, cache HTTP
 ├── front/
 │   ├── config.form.php        Page d'administration (clé à molette)
-│   ├── asset.php              Diffusion sécurisée des images (public)
+│   ├── entitylogo.form.php    Enregistrement de l'onglet « Logo » d'une entité (session requise)
+│   ├── asset.php              Diffusion sécurisée des images (public ; logos d'entité : session requise)
 │   ├── branding.css.php       Feuille de style dynamique (public)
 │   ├── dropdowns.js.php       Script des intitulés masqués (session requise)
 │   ├── languages.js.php       Script des langues proposées (session requise)
@@ -274,6 +303,8 @@ custombranding/
 | Configuration | `Config::setConfigurationValues('plugin:custombranding', …)` | Pas de table dédiée ; nettoyage par `Config::deleteConfigurationValues()` |
 | Stockage des images | `GLPI_PLUGIN_DOC_DIR/custombranding` (par défaut `files/_plugins/custombranding`) | Hors du dossier du plugin : survit aux mises à jour, jamais servi directement |
 | Noms de fichiers | Imposés : `<emplacement>.<ext>` (ex. `logo_main.png`) | Le nom envoyé n'est jamais utilisé : pas de path traversal possible |
+| Logos par entité | Fichiers sous `entities/<id>/`, pas de table | Le disque dit quelles entités ont un logo : sans logo d'entité, aucune requête en base ; la désinstallation efface le dossier |
+| Feuille de style | `Cache-Control: private, no-cache` | Son contenu dépend de la session (entité active, portail) : revalidée à chaque page, jamais gardée par un cache partagé |
 | CSS dynamique | `front/branding.css.php` (et non `css/`) | GLPI 11/12 n'exécutent les PHP de plugins que dans `front/`, `ajax/`, `report/` |
 | Script favicon | `public/js/branding.js` | GLPI 11/12 ne servent les fichiers statiques des plugins que depuis `public/` |
 | Adresse des scripts `public/js/` (GLPI 11/12) | Date du fichier ajoutée (`?h=…`) | GLPI les fait garder un mois et ne suffixe que la version du plugin : sans ce repère, un script modifié resterait l'ancien jusqu'à un changement de version. Pas sous GLPI 10, qui refuse un nom de fichier suivi d'un paramètre |
@@ -288,7 +319,8 @@ custombranding/
   par GLPI : jeton `_glpi_csrf_token` en v10 (hook `csrf_compliant`) et v11, en-têtes
   `Sec-Fetch-Site` / `Origin` en v12.
 - **Droits** : page de configuration et clé à molette réservées à `config` / `UPDATE`
-  (contrôlé dans le script ET, sous GLPI 11/12, par le pare-feu).
+  (contrôlé dans le script ET, sous GLPI 11/12, par le pare-feu). Onglet « Logo » d'une
+  entité : `entity` / `UPDATE` et accès à l'entité.
 - **Envois** : liste blanche d'extensions par emplacement, taille maximale, type réel
   détecté par `finfo` (jamais le type déclaré par le navigateur), `getimagesize()` pour
   les images matricielles (type cohérent, dimensions ≤ 6000 px), analyse XML des SVG
@@ -342,7 +374,8 @@ Plugins*. Les images (`files/_plugins/custombranding`) et les réglages sont con
 ### Désinstallation
 
 *Configuration > Plugins* > **Désinstaller** : supprime les clés `plugin:custombranding`
-de `glpi_configs`, les images et leur dossier. Une simple désactivation ne supprime rien.
+de `glpi_configs`, les images (logos des entités compris) et leur dossier. Une simple
+désactivation ne supprime rien.
 
 ## Procédure de test
 
@@ -418,10 +451,21 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
     dans le menu ». `front/blacklist.php` s'ouvre toujours. Décocher : tout revient.
 17. **Désinstallation** : le dossier `files/_plugins/custombranding` disparaît et la requête
     `SELECT * FROM glpi_configs WHERE context = 'plugin:custombranding';` ne renvoie rien.
+18. **Logos par entité** : avec une entité A et deux sous-entités A1 et A2, déposer un logo
+    principal sur A (onglet *Logo*). En entité active A1 : logo de A dans le menu, replié
+    compris ; l'onglet *Logo* de A1 indique « Hérité de A ». Déposer logo principal et logo
+    réduit sur A2 : en entité active A2, ses logos ; en A1, toujours celui de A ; à la
+    racine, le logo général. Sans session, `asset.php?slot=logo_main&entity=<A1>` répond 404 ;
+    connecté sur A1, la même adresse avec l'identifiant d'une autre branche répond 404.
+    Un profil sans droit de modifier les entités voit l'onglet sans champ d'envoi.
+    Cocher « Supprimer l'image actuelle » sur A2 : A2 reprend le logo de A.
 
 ## Limites connues
 
 - GLPI < 10.0.18 : non pris en charge (pas de hook pour la page de connexion).
+- Logos par entité : la page de connexion garde le logo général (l'entité n'est connue
+  qu'après la connexion) ; favicon, couleurs et logo de la page de connexion restent
+  communs à toutes les entités.
 - Nom de l'application : GLPI 11/12 uniquement. Il ne change pas le logo ni les mentions
   « GLPI » des textes de GLPI eux-mêmes (pages d'aide, à propos…).
 - GLPI 13 et au-delà : refusé par la borne `12.0.99` tant que la compatibilité n'a pas été vérifiée.

@@ -57,6 +57,12 @@ class PluginCustombrandingImage
         ],
     ];
 
+    /** Emplacements qu'une entité peut personnaliser (les autres restent communs à toutes). */
+    public const ENTITY_SLOTS = ['logo_main', 'logo_reduced'];
+
+    /** @var int[]|null Entités qui ont un logo (cache de la requête, vidé à chaque envoi ou suppression). */
+    private static $entities_cache = null;
+
     /**
      * Types MIME acceptés après détection du contenu réel (finfo), par extension.
      * Le type MIME déclaré par le navigateur n'est jamais pris en compte.
@@ -181,6 +187,18 @@ class PluginCustombrandingImage
     }
 
     /**
+     * Emplacement qu'une entité peut personnaliser (logos de la barre latérale) ?
+     *
+     * @param mixed $slot
+     *
+     * @return bool
+     */
+    public static function isValidEntitySlot($slot): bool
+    {
+        return is_string($slot) && in_array($slot, self::ENTITY_SLOTS, true);
+    }
+
+    /**
      * Dossier de stockage, hors du dossier du plugin.
      *
      * @return string
@@ -191,17 +209,79 @@ class PluginCustombrandingImage
     }
 
     /**
+     * Dossier des logos propres aux entités : « entities/<id>/<emplacement>.<extension> ».
+     *
+     * @return string
+     */
+    public static function getEntitiesDir(): string
+    {
+        return self::getStorageDir() . '/entities';
+    }
+
+    /**
+     * Dossier des logos d'une entité (l'identifiant est un entier : aucun chemin ne vient de l'utilisateur).
+     *
+     * @param int $entities_id
+     *
+     * @return string
+     */
+    public static function getEntityDir(int $entities_id): string
+    {
+        return self::getEntitiesDir() . '/' . $entities_id;
+    }
+
+    /**
      * Crée le dossier de stockage si besoin et vérifie qu'il est accessible en écriture.
      *
      * @return bool
      */
     public static function ensureStorageDir(): bool
     {
-        $dir = self::getStorageDir();
+        return self::ensureDir(self::getStorageDir());
+    }
+
+    /**
+     * Crée un dossier si besoin et vérifie qu'il est accessible en écriture.
+     *
+     * @param string $dir
+     *
+     * @return bool
+     */
+    private static function ensureDir(string $dir): bool
+    {
         if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
             return false;
         }
         return is_writable($dir);
+    }
+
+    /**
+     * Identifiants des entités qui ont au moins un logo à elles.
+     * Lecture du disque seulement : sans logo d'entité, aucun accès à la base.
+     *
+     * @return int[]
+     */
+    public static function getEntitiesWithImages(): array
+    {
+        if (self::$entities_cache !== null) {
+            return self::$entities_cache;
+        }
+
+        $ids     = [];
+        $entries = is_dir(self::getEntitiesDir()) ? scandir(self::getEntitiesDir()) : false;
+        foreach ($entries !== false ? $entries : [] as $entry) {
+            if (preg_match('/^\d+$/', $entry) !== 1) {
+                continue;
+            }
+            foreach (self::ENTITY_SLOTS as $slot) {
+                if (self::getStoredPath($slot, (int) $entry) !== null) {
+                    $ids[] = (int) $entry;
+                    break;
+                }
+            }
+        }
+
+        return self::$entities_cache = $ids;
     }
 
     /**
@@ -210,13 +290,19 @@ class PluginCustombrandingImage
      * Le nom de fichier provient de la configuration et doit respecter le format
      * « <emplacement>.<extension autorisée> » ; le chemin résolu doit en outre
      * rester dans le dossier de stockage (protection contre le path traversal).
+     * Pour une entité, le fichier est cherché sous chacune des extensions autorisées.
      *
-     * @param string $slot
+     * @param string   $slot
+     * @param int|null $entities_id Entité propriétaire du logo, null pour le logo général
      *
      * @return string|null
      */
-    public static function getStoredPath(string $slot): ?string
+    public static function getStoredPath(string $slot, ?int $entities_id = null): ?string
     {
+        if ($entities_id !== null) {
+            return self::getEntityStoredPath($slot, $entities_id);
+        }
+
         if (!self::isValidSlot($slot)) {
             return null;
         }
@@ -230,8 +316,46 @@ class PluginCustombrandingImage
             return null;
         }
 
+        return self::realPathInStorage(self::getStorageDir() . '/' . $filename);
+    }
+
+    /**
+     * Chemin réel du logo d'une entité, ou null s'il n'existe pas.
+     *
+     * @param string $slot
+     * @param int    $entities_id
+     *
+     * @return string|null
+     */
+    private static function getEntityStoredPath(string $slot, int $entities_id): ?string
+    {
+        if (!self::isValidEntitySlot($slot) || $entities_id < 0) {
+            return null;
+        }
+        $dir = self::getEntityDir($entities_id);
+        if (!is_dir($dir)) {
+            return null;
+        }
+        foreach (self::SLOTS[$slot]['extensions'] as $extension) {
+            if (is_file($dir . '/' . $slot . '.' . $extension)) {
+                return self::realPathInStorage($dir . '/' . $slot . '.' . $extension);
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Chemin réel d'un fichier, à condition qu'il reste dans le dossier de stockage
+     * (protection contre le path traversal et les liens symboliques).
+     *
+     * @param string $path
+     *
+     * @return string|null
+     */
+    private static function realPathInStorage(string $path): ?string
+    {
         $real_dir  = realpath(self::getStorageDir());
-        $real_path = realpath(self::getStorageDir() . '/' . $filename);
+        $real_path = realpath($path);
         if (
             $real_dir === false
             || $real_path === false
@@ -248,13 +372,14 @@ class PluginCustombrandingImage
      * Informations sur l'image d'un emplacement (URL, en-têtes HTTP).
      * Appelée à chaque requête : volontairement légère (aucune lecture du contenu).
      *
-     * @param string $slot
+     * @param string   $slot
+     * @param int|null $entities_id Entité propriétaire du logo, null pour le logo général
      *
      * @return array{path: string, extension: string, content_type: string, size: int, mtime: int, version: string}|null
      */
-    public static function getInfo(string $slot): ?array
+    public static function getInfo(string $slot, ?int $entities_id = null): ?array
     {
-        $path = self::getStoredPath($slot);
+        $path = self::getStoredPath($slot, $entities_id);
         if ($path === null) {
             return null;
         }
@@ -269,21 +394,23 @@ class PluginCustombrandingImage
             'content_type' => self::CONTENT_TYPES[$extension],
             'size'         => $size,
             'mtime'        => $mtime,
-            // Version d'URL : change à chaque nouvel envoi (date de modification + taille).
-            'version'      => $mtime . '-' . $size,
+            // Version d'URL : change à chaque nouvel envoi (date de modification + taille)
+            // et, pour un logo d'entité, avec l'entité qui le fournit.
+            'version'      => ($entities_id !== null ? 'e' . $entities_id . '-' : '') . $mtime . '-' . $size,
         ];
     }
 
     /**
      * Dimensions d'une image matricielle stockée (aperçu du formulaire).
      *
-     * @param string $slot
+     * @param string   $slot
+     * @param int|null $entities_id Entité propriétaire du logo, null pour le logo général
      *
      * @return int[]|null [largeur, hauteur], null pour un SVG ou en cas d'échec
      */
-    public static function getDimensions(string $slot): ?array
+    public static function getDimensions(string $slot, ?int $entities_id = null): ?array
     {
-        $path = self::getStoredPath($slot);
+        $path = self::getStoredPath($slot, $entities_id);
         if ($path === null || strtolower(pathinfo($path, PATHINFO_EXTENSION)) === 'svg') {
             return null;
         }
@@ -294,16 +421,20 @@ class PluginCustombrandingImage
     /**
      * Valide puis enregistre un fichier envoyé pour un emplacement.
      *
-     * @param string $slot Emplacement
-     * @param array  $file Entrée de $_FILES (name, tmp_name, error, size)
+     * @param string   $slot        Emplacement
+     * @param array    $file        Entrée de $_FILES (name, tmp_name, error, size)
+     * @param int|null $entities_id Entité propriétaire du logo, null pour le logo général
      *
      * @return string Nom du fichier enregistré, à stocker dans la configuration
      *
      * @throws RuntimeException Message traduit, affichable à l'administrateur
      */
-    public static function store(string $slot, array $file): string
+    public static function store(string $slot, array $file, ?int $entities_id = null): string
     {
-        if (!self::isValidSlot($slot)) {
+        if (
+            !self::isValidSlot($slot)
+            || ($entities_id !== null && (!self::isValidEntitySlot($slot) || $entities_id < 0))
+        ) {
             throw new RuntimeException(__('Unknown image slot.', 'custombranding'));
         }
         $rules = self::SLOTS[$slot];
@@ -352,14 +483,14 @@ class PluginCustombrandingImage
         }
 
         // 5. Enregistrement sous un nom imposé, de façon atomique
-        if (!self::ensureStorageDir()) {
+        $dir = $entities_id === null ? self::getStorageDir() : self::getEntityDir($entities_id);
+        if (!self::ensureDir($dir)) {
             throw new RuntimeException(__('The storage directory is not writable.', 'custombranding'));
         }
         if ($extension === 'jpeg') {
             $extension = 'jpg';
         }
         $filename    = $slot . '.' . $extension;
-        $dir         = self::getStorageDir();
         $temp_target = $dir . '/.upload-' . bin2hex(random_bytes(8));
 
         if (!move_uploaded_file($tmp_path, $temp_target)) {
@@ -372,7 +503,8 @@ class PluginCustombrandingImage
         }
 
         // 6. Suppression de l'ancienne image de l'emplacement (si autre extension)
-        self::delete($slot, $filename);
+        self::delete($slot, $filename, $entities_id);
+        self::$entities_cache = null;
 
         return $filename;
     }
@@ -381,33 +513,60 @@ class PluginCustombrandingImage
      * Supprime le(s) fichier(s) d'un emplacement.
      *
      * @param string      $slot
-     * @param string|null $keep Nom de fichier à conserver
+     * @param string|null $keep        Nom de fichier à conserver
+     * @param int|null    $entities_id Entité propriétaire du logo, null pour le logo général
      *
      * @return void
      */
-    public static function delete(string $slot, ?string $keep = null): void
+    public static function delete(string $slot, ?string $keep = null, ?int $entities_id = null): void
     {
-        if (!self::isValidSlot($slot)) {
+        if (
+            !self::isValidSlot($slot)
+            || ($entities_id !== null && (!self::isValidEntitySlot($slot) || $entities_id < 0))
+        ) {
             return;
         }
+        $dir = $entities_id === null ? self::getStorageDir() : self::getEntityDir($entities_id);
         foreach (self::SLOTS[$slot]['extensions'] as $extension) {
             $filename = $slot . '.' . $extension;
-            $path     = self::getStorageDir() . '/' . $filename;
+            $path     = $dir . '/' . $filename;
             if ($filename !== $keep && is_file($path)) {
                 @unlink($path);
             }
         }
+        if ($entities_id !== null) {
+            self::$entities_cache = null;
+            // Dossier vide (plus aucun logo) : retiré, l'entité hérite de nouveau.
+            @rmdir($dir);
+        }
     }
 
     /**
-     * Supprime toutes les images et le dossier de stockage (désinstallation).
+     * Supprime tous les logos d'une entité (entité supprimée définitivement).
+     *
+     * @param int $entities_id
      *
      * @return void
      */
-    public static function deleteStorageDir(): void
+    public static function deleteEntityDir(int $entities_id): void
     {
-        $dir = self::getStorageDir();
-        if (!is_dir($dir)) {
+        if ($entities_id < 0) {
+            return;
+        }
+        self::emptyDir(self::getEntityDir($entities_id));
+        self::$entities_cache = null;
+    }
+
+    /**
+     * Supprime les fichiers d'un dossier, puis le dossier lui-même.
+     *
+     * @param string $dir
+     *
+     * @return void
+     */
+    private static function emptyDir(string $dir): void
+    {
+        if (!is_dir($dir) || is_link($dir)) {
             return;
         }
         $entries = scandir($dir);
@@ -423,26 +582,45 @@ class PluginCustombrandingImage
     }
 
     /**
-     * Envoie l'image d'un emplacement au navigateur.
-     *
-     * @param string $slot              Emplacement demandé (non fiable : vient de l'URL)
-     * @param string $requested_version Paramètre « v » de l'URL
+     * Supprime toutes les images et le dossier de stockage (désinstallation).
      *
      * @return void
      */
-    public static function serve(string $slot, string $requested_version = ''): void
+    public static function deleteStorageDir(): void
     {
-        $info = self::isValidSlot($slot) ? self::getInfo($slot) : null;
+        $entities_dir = self::getEntitiesDir();
+        $entries      = is_dir($entities_dir) && !is_link($entities_dir) ? scandir($entities_dir) : false;
+        foreach ($entries !== false ? $entries : [] as $entry) {
+            if (preg_match('/^\d+$/', $entry) === 1) {
+                self::emptyDir($entities_dir . '/' . $entry);
+            }
+        }
+        self::emptyDir($entities_dir);
+        self::emptyDir(self::getStorageDir());
+        self::$entities_cache = null;
+    }
+
+    /**
+     * Envoie l'image d'un emplacement au navigateur.
+     *
+     * @param string   $slot              Emplacement demandé (non fiable : vient de l'URL)
+     * @param string   $requested_version Paramètre « v » de l'URL
+     * @param int|null $entities_id       Entité qui fournit le logo (déjà contrôlée), null pour le logo général
+     *
+     * @return void
+     */
+    public static function serve(string $slot, string $requested_version = '', ?int $entities_id = null): void
+    {
+        $info = self::isValidSlot($slot) ? self::getInfo($slot, $entities_id) : null;
 
         if ($info === null || !self::hasExpectedContent($info['path'], $info['extension'])) {
-            http_response_code(404);
-            header('Content-Type: text/plain; charset=UTF-8');
-            header('X-Content-Type-Options: nosniff');
-            echo 'Not found';
+            self::sendNotFound();
             return;
         }
 
         $etag = '"' . md5($slot . '|' . $info['version'] . '|' . $info['size']) . '"';
+        // Logo d'entité : réservé aux utilisateurs connectés, jamais gardé par un cache partagé.
+        $scope = $entities_id === null ? 'public' : 'private';
 
         header('Content-Type: ' . $info['content_type']);
         header('X-Content-Type-Options: nosniff');
@@ -454,7 +632,7 @@ class PluginCustombrandingImage
         // URL versionnée (?v=<date>-<taille>) : cache longue durée ; sinon revalidation.
         PluginCustombrandingToolbox::sendCacheHeaders(
             $etag,
-            $requested_version === $info['version'] ? 'public, max-age=31536000, immutable' : 'no-cache'
+            $requested_version === $info['version'] ? $scope . ', max-age=31536000, immutable' : $scope . ', no-cache'
         );
 
         if (PluginCustombrandingToolbox::isNotModified($etag)) {
@@ -464,6 +642,19 @@ class PluginCustombrandingImage
 
         header('Content-Length: ' . $info['size']);
         readfile($info['path']);
+    }
+
+    /**
+     * Réponse « 404 Not Found » (image absente ou non autorisée : aucune différence visible).
+     *
+     * @return void
+     */
+    public static function sendNotFound(): void
+    {
+        http_response_code(404);
+        header('Content-Type: text/plain; charset=UTF-8');
+        header('X-Content-Type-Options: nosniff');
+        echo 'Not found';
     }
 
     /**

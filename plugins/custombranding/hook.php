@@ -167,3 +167,25 @@ function plugin_custombranding_change_entity($params = null)
         );
     }
 }
+
+/**
+ * Hook « item_purge » sur Entity : une entité supprimée définitivement emporte ses logos.
+ *
+ * @param CommonDBTM $item Entité supprimée
+ *
+ * @return void
+ */
+function plugin_custombranding_item_purge_entity($item)
+{
+    try {
+        if ($item instanceof Entity && (int) $item->getID() >= 0) {
+            PluginCustombrandingImage::deleteEntityDir((int) $item->getID());
+        }
+    } catch (\Throwable $e) {
+        // La suppression de l'entité ne doit jamais échouer à cause d'un logo.
+        trigger_error(
+            sprintf('Custom Branding : logos de l\'entité supprimée non effacés : %s', $e->getMessage()),
+            E_USER_WARNING
+        );
+    }
+}

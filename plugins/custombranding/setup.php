@@ -195,6 +195,11 @@ function plugin_init_custombranding()
     // du menu. Toujours déclaré : il rétablit aussi les entrées qu'on réaffiche.
     $PLUGIN_HOOKS['redefine_menus']['custombranding'] = 'plugin_custombranding_redefine_menus';
 
+    // Logos par entité : onglet « Logo » sur la fiche des entités ; les logos d'une entité
+    // supprimée définitivement sont effacés avec elle.
+    Plugin::registerClass('PluginCustombrandingEntitylogo', ['addtabon' => ['Entity']]);
+    $PLUGIN_HOOKS['item_purge']['custombranding'] = ['Entity' => 'plugin_custombranding_item_purge_entity'];
+
     // Clé à molette dans « Configuration > Plugins » : uniquement pour les administrateurs.
     if (Session::haveRight('config', UPDATE)) {
         $PLUGIN_HOOKS['config_page']['custombranding'] = 'front/config.form.php';
