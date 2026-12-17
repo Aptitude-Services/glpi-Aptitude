@@ -615,7 +615,7 @@ class Report extends CommonDBTM
         $contracts_id = (int) ($input['contracts_id'] ?? 0) ?: Builder::ticketContract($ticket->getID());
         $contract     = new Contract();
         if (!$contract->getFromDB($contracts_id) || !$contract->canViewItem()) {
-            Session::addMessageAfterRedirect(__('Aucun contrat trouvé pour ce ticket : ajoutez au ticket l\'équipement concerné et vérifiez qu\'il figure dans l\'onglet « Éléments » de son contrat (ou choisissez le contrat dans l\'onglet « Rapport curatif » du ticket).', 'rapport'), false, ERROR);
+            Session::addMessageAfterRedirect(htmlescape(Builder::missingContractReason($ticket, $contracts_id)), false, ERROR);
             return false;
         }
 

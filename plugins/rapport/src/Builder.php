@@ -14,6 +14,7 @@ use Calendar;
 use CommonDBTM;
 use CommonITILObject;
 use Contract;
+use Glpi\DBAL\QueryExpression;
 use Glpi\RichText\RichText;
 use GlpiPlugin\Formule\ItemContract;
 use Location;
@@ -147,6 +148,175 @@ class Builder
         ])->current();
 
         return (int) ($row['contracts_id'] ?? 0);
+    }
+
+    /**
+     * Pourquoi le curatif d'un ticket n'a pas de contrat, en une phrase qui dit
+     * quoi corriger : reprend un à un les critères de ticketContract() (contrat
+     * lié au ticket, sinon celui d'un équipement, plugin Formules).
+     *
+     * @param int $contracts_id contrat retenu mais que l'utilisateur ne peut pas voir (0 : aucun)
+     */
+    public static function missingContractReason(Ticket $ticket, int $contracts_id = 0): string
+    {
+        /** @var \DBmysql $DB */
+        /** @var array<string, mixed> $CFG_GLPI */
+        global $DB, $CFG_GLPI;
+
+        $by_hand = ' ' . __('Vous pouvez aussi choisir le contrat dans l\'onglet « Rapport curatif » du ticket.', 'rapport');
+
+        if ($contracts_id > 0) {
+            $contract = new Contract();
+            if (!$contract->getFromDB($contracts_id)) {
+                return sprintf(__('Le contrat n° %d lié au ticket n\'existe plus : retirez-le de l\'onglet « Contrats » du ticket.', 'rapport'), $contracts_id);
+            }
+            return sprintf(
+                __('Le contrat « %1$s » (entité « %2$s ») est hors de vos entités actives ou de vos droits : passez sur une entité qui le contient, ou demandez le droit de lire les contrats.', 'rapport'),
+                $contract->getName(),
+                EntityConfig::entityName((int) $contract->fields['entities_id'])
+            );
+        }
+        if (!Plugin::isPluginActive('formule') || !class_exists(ItemContract::class)) {
+            return __('Aucun contrat n\'est lié au ticket, et le plugin Formules, qui le déduit des équipements, n\'est pas actif.', 'rapport') . $by_hand;
+        }
+
+        // Équipements du ticket (le formulaire qui a créé le ticket y est aussi rattaché : ignoré).
+        $or    = [];
+        $names = [];
+        foreach ($DB->request(['FROM' => 'glpi_items_tickets', 'WHERE' => ['tickets_id' => $ticket->getID()]]) as $row) {
+            $item = getItemForItemtype((string) $row['itemtype']);
+            if (!in_array($row['itemtype'], $CFG_GLPI['contract_types'], true) || !$item instanceof CommonDBTM) {
+                continue;
+            }
+            $or[]    = ['glpi_contracts_items.itemtype' => $row['itemtype'], 'glpi_contracts_items.items_id' => (int) $row['items_id']];
+            $names[] = $item->getFromDB((int) $row['items_id']) ? '« ' . $item->getName() . ' »' : $item::getTypeName(1) . ' n° ' . (int) $row['items_id'];
+        }
+        if ($or === []) {
+            $chosen = self::formChosenItems($ticket->getID());
+            if ($chosen !== []) {
+                return sprintf(
+                    __('L\'équipement choisi dans le formulaire (%s) n\'a pas été rattaché au ticket : son type doit figurer dans les « Types d\'éléments associables » du profil du demandeur (Administration > Profils > onglet Assistance). Ajoutez-le dans l\'onglet « Éléments » du ticket.', 'rapport'),
+                    implode(', ', $chosen)
+                ) . $by_hand;
+            }
+            return __('Le ticket n\'a aucun équipement : ajoutez l\'équipement concerné dans l\'onglet « Éléments » du ticket.', 'rapport') . $by_hand;
+        }
+        $items = implode(', ', array_unique($names));
+
+        $contracts = $DB->request([
+            'SELECT'     => [
+                'glpi_contracts.id', 'glpi_contracts.name', 'glpi_contracts.entities_id', 'glpi_contracts.is_recursive',
+                'glpi_contracts.is_deleted', 'glpi_contracts.is_template', 'glpi_contracts.begin_date',
+                'glpi_contracts.duration', 'glpi_contracts.renewal',
+                new QueryExpression(
+                    'DATE_ADD(' . $DB->quoteName('glpi_contracts.begin_date') . ', INTERVAL '
+                    . $DB->quoteName('glpi_contracts.duration') . ' MONTH) AS ' . $DB->quoteName('end_next')
+                ),
+            ],
+            'DISTINCT'   => true,
+            'FROM'       => 'glpi_contracts_items',
+            'INNER JOIN' => [
+                'glpi_contracts' => ['ON' => ['glpi_contracts_items' => 'contracts_id', 'glpi_contracts' => 'id']],
+            ],
+            'WHERE'      => ['OR' => $or],
+        ]);
+        if (count($contracts) === 0) {
+            return sprintf(
+                __('%s ne figure dans l\'onglet « Éléments » d\'aucun contrat : ajoutez-le au contrat du client.', 'rapport'),
+                $items
+            ) . $by_hand;
+        }
+
+        // Mêmes critères que ItemContract::forItems() (plugin Formules), un par un.
+        $entities_id = (int) $ticket->fields['entities_id'];
+        $ancestors   = array_map('intval', array_values(getAncestorsOf('glpi_entities', $entities_id)));
+        $today       = substr((string) $_SESSION['glpi_currenttime'], 0, 10);
+        $why         = [];
+        foreach ($contracts as $c) {
+            $name   = '« ' . $c['name'] . ' »';
+            $entity = (int) $c['entities_id'];
+            if ((int) $c['is_deleted'] === 1) {
+                $why[] = sprintf(__('le contrat %s est à la corbeille', 'rapport'), $name);
+            } elseif ((int) $c['is_template'] === 1) {
+                $why[] = sprintf(__('%s est un gabarit de contrat', 'rapport'), $name);
+            } elseif ($entity !== $entities_id && in_array($entity, $ancestors, true) && (int) $c['is_recursive'] === 0) {
+                $why[] = sprintf(
+                    __('le contrat %1$s est dans l\'entité parente « %2$s » sans « Sous-entités » coché', 'rapport'),
+                    $name,
+                    EntityConfig::entityName($entity)
+                );
+            } elseif ($entity !== $entities_id && !in_array($entity, $ancestors, true)) {
+                $why[] = sprintf(
+                    __('le contrat %1$s est dans l\'entité « %2$s », qui ne contient pas « %3$s », l\'entité du ticket', 'rapport'),
+                    $name,
+                    EntityConfig::entityName($entity),
+                    EntityConfig::entityName($entities_id)
+                );
+            } elseif (
+                (int) $c['renewal'] !== Contract::RENEWAL_TACIT
+                && !empty($c['begin_date'])
+                && (int) $c['duration'] > 0
+                && (string) $c['end_next'] < $today
+            ) {
+                $why[] = sprintf(
+                    __('le contrat %1$s est arrivé à échéance le %2$s, sans reconduction tacite', 'rapport'),
+                    $name,
+                    \Html::convDate(date('Y-m-d', strtotime($c['end_next'] . ' -1 day')))
+                );
+            }
+        }
+        if ($why === []) {
+            return __('Aucun contrat trouvé pour ce ticket.', 'rapport') . $by_hand;
+        }
+
+        return sprintf(__('%1$s est bien sous contrat, mais %2$s.', 'rapport'), $items, implode(' ; ', $why)) . $by_hand;
+    }
+
+    /**
+     * Équipements choisis dans le formulaire qui a créé le ticket, même si
+     * GLPI ne les a pas rattachés au ticket. @return list<string>
+     */
+    private static function formChosenItems(int $tickets_id): array
+    {
+        /** @var \DBmysql $DB */
+        global $DB;
+
+        $link = 'glpi_forms_destinations_answerssets_formdestinationitems';
+        if (!$DB->tableExists($link)) {
+            return [];
+        }
+        $names = [];
+        foreach (
+            $DB->request([
+                'SELECT'     => ['glpi_forms_answerssets.answers'],
+                'FROM'       => 'glpi_forms_answerssets',
+                'INNER JOIN' => [
+                    $link => ['ON' => [$link => 'forms_answerssets_id', 'glpi_forms_answerssets' => 'id']],
+                ],
+                'WHERE'      => [$link . '.itemtype' => Ticket::class, $link . '.items_id' => $tickets_id],
+            ]) as $row
+        ) {
+            $answers = json_decode((string) $row['answers'], true);
+            foreach (is_array($answers) ? $answers : [] as $answer) {
+                $raw = $answer['raw_answer'] ?? null;
+                if (!is_array($raw) || $raw === []) {
+                    continue;
+                }
+                // Une réponse « élément » : {itemtype, items_id}, {itemtype, items_ids: [...]} ou une liste de {itemtype, items_id}.
+                foreach (array_is_list($raw) ? $raw : [$raw] as $value) {
+                    if (!is_array($value) || !is_string($value['itemtype'] ?? null)) {
+                        continue;
+                    }
+                    $item = getItemForItemtype($value['itemtype']);
+                    foreach ((array) ($value['items_ids'] ?? $value['items_id'] ?? []) as $id) {
+                        if ($item instanceof CommonDBTM && (int) $id > 0 && $item->getFromDB((int) $id)) {
+                            $names[] = '« ' . $item->getName() . ' »';
+                        }
+                    }
+                }
+            }
+        }
+        return array_values(array_unique($names));
     }
 
     /** Éléments (équipements) liés au ticket. @return list<string> */
