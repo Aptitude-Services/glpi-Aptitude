@@ -111,6 +111,13 @@ affichées dans GLPI (`Renderer::body()`) et dans la page imprimable (`Renderer:
 pied est dessiné dans la marge basse (`@page`) et compte les pages réelles, et l'en-tête est répété si une feuille
 déborde. Le PDF serveur (lot 4) devra reprendre ce découpage.
 
+Le préventif (`Renderer::preventif()`, 01 Contexte, 02 Équipements, 03 Synthèse, 04 Contrôles réalisés,
+05 Opérations, 06 Anomalies et recommandations, 07 Indicateurs, 08 Suite à donner) et le trimestriel
+(`Renderer::trimestriel()`) utilisent les mêmes briques que le curatif : `cells()`, `block()`, `table()` avec
+largeurs de colonnes, `kpi()` (carte avec pastille `objective()`), `targetTable()` (« Engagement / Objectif /
+Réalisé / Statut », comme le tableau SLA) et `priorityBadge()`. Les sections du formulaire du préventif portent
+les mêmes numéros (`Schema::preventif()`).
+
 ## 5. Droits et visibilité
 
 ### Droits de profil (Administration › Profils › onglet Rapports)

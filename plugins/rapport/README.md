@@ -95,6 +95,10 @@ Format de la maquette « Rapport curatif » (4 pages A4), le même dans GLPI, à
 - curatif : page 2 = sections 01 à 04, page 3 = 05 à 08, page 4 = 09, 10, signatures et annexes ;
 - préventif : 01–03, 04, 05–08 ; trimestriel : 01–02, 03–04, 05–06, 07–10 (pas de maquette pour ces deux
   types : découpage proposé) ;
+- préventif et trimestriel reprennent les éléments de la maquette : grilles « libellé / valeur », blocs gris
+  (synthèse, appréciation, faits marquants), tableaux, cartes d'indicateurs, tableau « Engagement / Objectif /
+  Réalisé / Statut » et pastilles d'état (*Conforme*, *À surveiller*, *Non conforme* ; *Atteint*, *Non atteint* ;
+  priorité *Haute* en rouge, *Moyenne* en orange) ;
 - chaque page : en-tête (marque, document, référence) et pied « <marque> · Document confidentiel », « Page n / N ».
   À l'impression, une page trop longue continue sur la suivante, avec l'en-tête.
 

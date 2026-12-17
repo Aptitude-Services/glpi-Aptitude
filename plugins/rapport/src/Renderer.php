@@ -39,9 +39,6 @@ class Renderer
     private const ICON_ANNEX = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg>';
     private const ICON_CHECK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 
-    /** @var array<string, array<string, array<string, mixed>>> champs du schéma, par type puis par clé */
-    private static array $fields = [];
-
     private static bool $css_done = false;
 
     // ------------------------------------------------------------------
@@ -405,65 +402,132 @@ class Renderer
     // ------------------------------------------------------------------
 
     /**
+     * Sections du préventif, présentées comme la maquette curative : grilles « libellé /
+     * valeur », blocs gris, tableaux, pastilles d'état.
+     *
      * @param array<string, mixed> $c
      * @return list<array{0: string, 1: string}>
      */
     private static function preventif(array $c): array
     {
         $d        = $c['data'];
-        $type     = Report::TYPE_PREVENTIF;
-        $controls = array_values(array_filter((array) ($d['controls'] ?? []), 'is_array'));
+        $s        = $c['snapshot'];
+        $controls = self::rows($d, 'controls');
         $counts   = self::controlCounts($controls);
 
-        // 1. Contexte.
-        $pairs = [];
-        foreach (self::parties($c) as $label => $value) {
-            $pairs[$label] = self::e($value);
+        // 01. Contexte de la visite (« — » quand une valeur manque).
+        $visit = '';
+        if (self::scalar($d['visit_number'] ?? '') !== '') {
+            $visit = self::scalar($d['visits_planned'] ?? '') !== ''
+                ? sprintf(__('n° %1$s sur %2$s', 'rapport'), $d['visit_number'], $d['visits_planned'])
+                : sprintf(__('n° %s', 'rapport'), $d['visit_number']);
         }
-        if ((string) ($d['visit_number'] ?? '') !== '') {
-            $pairs[__('Visite', 'rapport')] = self::e((string) ($d['visits_planned'] ?? '') !== ''
-                ? sprintf(__('n° %1$s sur %2$s prévue(s)', 'rapport'), $d['visit_number'], $d['visits_planned'])
-                : sprintf(__('n° %s', 'rapport'), $d['visit_number']));
-        }
-        foreach (['periodicity', 'planned_on', 'start', 'end', 'mode', 'level', 'technicians'] as $key) {
-            $field = self::field($type, $key);
-            $value = $field !== null ? self::value($field, $d[$key] ?? '') : '';
-            if ($value !== '') {
-                $pairs[(string) $field['label']] = $value;
-            }
-        }
-        $duration = self::duration((string) ($d['start'] ?? ''), (string) ($d['end'] ?? ''));
-        if ($duration !== '') {
-            $pairs[__('Durée', 'rapport')] = self::e($duration);
+        $technicians = trim(self::scalar($d['technicians'] ?? ''));
+        $context     = self::cells([
+            __('Client final', 'rapport')           => self::e(self::clientName($s)),
+            __('Contrat', 'rapport')                => self::e(self::contractLabel($s, ' · ')),
+            __('Visite', 'rapport')                 => self::e($visit),
+            __('Périodicité', 'rapport')            => self::e(Schema::label('periodicity', self::scalar($d['periodicity'] ?? ''))),
+            __('Planifiée le', 'rapport')           => self::e(self::date($d['planned_on'] ?? '')),
+            __('Mode d\'intervention', 'rapport')   => self::e(Schema::label('modes', self::scalar($d['mode'] ?? ''))),
+            __('Début', 'rapport')                  => self::e(self::dateTime($d['start'] ?? '')),
+            __('Fin', 'rapport')                    => self::e(self::dateTime($d['end'] ?? '')),
+            __('Durée', 'rapport')                  => self::e(self::duration(self::scalar($d['start'] ?? ''), self::scalar($d['end'] ?? ''))),
+            __('Intervenant(s)', 'rapport')         => self::e($technicians !== '' ? $technicians : (string) ($s['author'] ?? '')),
+            __('Niveau d\'intervention', 'rapport') => self::e(Schema::label('levels', self::scalar($d['level'] ?? ''))),
+            __('Équipements concernés', 'rapport')  => self::e((string) count(self::rows($d, 'equipments'))),
+        ]);
+
+        // 02. Équipements.
+        $equipments = [];
+        foreach (self::rows($d, 'equipments') as $row) {
+            $equipments[] = [self::e(self::scalar($row['name'] ?? '')), self::e(self::scalar($row['serial'] ?? '')), self::e(self::scalar($row['location'] ?? ''))];
         }
 
-        // 6. Anomalies : contrôles « à surveiller » ou « non conformes », puis recommandations.
+        // 05. Opérations réalisées.
+        $operations = [];
+        foreach (self::rows($d, 'operations') as $row) {
+            $operations[] = [self::e(self::scalar($row['time'] ?? '')), self::e(self::scalar($row['operation'] ?? '')), self::e(self::scalar($row['equipment'] ?? ''))];
+        }
+
+        // 06. Anomalies (contrôles « à surveiller » ou « non conformes »), puis recommandations.
         $categories = Schema::options('categories');
         $anomalies  = [];
         foreach ($controls as $control) {
             if (in_array($control['result'] ?? '', ['watch', 'ko'], true)) {
                 $anomalies[] = [
-                    self::e($categories[$control['category'] ?? ''] ?? ''),
-                    self::e($control['control'] ?? ''),
-                    self::e(($control['equipment'] ?? '') !== '' ? $control['equipment'] : __('tous', 'rapport')),
+                    self::e($categories[self::scalar($control['category'] ?? '')] ?? ''),
+                    self::e(self::scalar($control['control'] ?? '')),
+                    self::e(self::scalar($control['equipment'] ?? '') !== '' ? self::scalar($control['equipment']) : __('tous', 'rapport')),
                     self::resultBadge((string) $control['result']),
-                    self::e($control['comment'] ?? ''),
+                    self::e(self::scalar($control['comment'] ?? '')),
                 ];
             }
         }
+        $recommendations = [];
+        foreach (self::rows($d, 'recommendations') as $row) {
+            $recommendations[] = [
+                self::e(self::scalar($row['recommendation'] ?? '')),
+                self::priorityBadge(self::scalar($row['priority'] ?? '')),
+                self::e(Schema::label('efforts', self::scalar($row['effort'] ?? ''))),
+                self::e(self::scalar($row['owner'] ?? '')),
+                self::e(self::date($row['due'] ?? '')),
+                self::e(self::scalar($row['ticket'] ?? '')),
+            ];
+        }
         $anomalies_html = '<h3>' . self::e(__('Anomalies relevées', 'rapport')) . '</h3>'
-            . self::table([__('Catégorie', 'rapport'), __('Contrôle', 'rapport'), __('Équipement', 'rapport'), __('Résultat', 'rapport'), __('Commentaire', 'rapport')], $anomalies, '', __('Aucune anomalie.', 'rapport'))
-            . '<h3>' . self::e(__('Recommandations', 'rapport')) . '</h3>' . self::dataTable($type, 'recommendations', $d);
+            . self::table(
+                [__('Catégorie', 'rapport'), __('Contrôle', 'rapport'), __('Équipement', 'rapport'), __('Résultat', 'rapport'), __('Commentaire', 'rapport')],
+                $anomalies,
+                '',
+                __('Aucune anomalie.', 'rapport'),
+                ['widths' => ['18%', '28%', '16%', '16%', '22%']]
+            )
+            . '<h3>' . self::e(__('Recommandations', 'rapport')) . '</h3>'
+            . self::table(
+                [__('Recommandation', 'rapport'), __('Priorité', 'rapport'), __('Effort', 'rapport'), __('Responsable', 'rapport'), __('Échéance', 'rapport'), __('Ticket', 'rapport')],
+                $recommendations,
+                '',
+                __('Aucune recommandation.', 'rapport'),
+                ['widths' => ['32%', '12%', '10%', '16%', '16%', '14%']]
+            );
+
+        // 07. Indicateurs.
+        $indicators = [];
+        foreach (self::rows($d, 'indicators') as $row) {
+            $indicators[] = [self::e(self::scalar($row['indicator'] ?? '')), self::e(self::scalar($row['before'] ?? '')), self::e(self::scalar($row['after'] ?? ''))];
+        }
 
         return [
-            [__('Contexte de la visite', 'rapport'), self::grid($pairs, true)],
-            [__('Équipements', 'rapport'), self::dataTable($type, 'equipments', $d)],
-            [__('Synthèse', 'rapport'), self::controlCounter($counts) . self::fields($type, $d, ['summary'])],
+            [__('Contexte de la visite', 'rapport'), $context],
+            [__('Équipements', 'rapport'), self::table(
+                [__('Équipement', 'rapport'), __('N° de série', 'rapport'), __('Site', 'rapport')],
+                $equipments,
+                '',
+                null,
+                ['widths' => ['44%', '24%', '32%']]
+            )],
+            [__('Synthèse', 'rapport'), self::controlCounter($counts) . self::block(__('Synthèse de la visite', 'rapport'), self::text($d['summary'] ?? ''))],
             [__('Contrôles réalisés', 'rapport'), self::controlsByCategory($controls)],
-            [__('Opérations réalisées', 'rapport'), self::dataTable($type, 'operations', $d)],
+            [__('Opérations réalisées', 'rapport'), self::table(
+                [__('Heure', 'rapport'), __('Opération', 'rapport'), __('Équipement', 'rapport')],
+                $operations,
+                '',
+                null,
+                ['widths' => ['14%', '56%', '30%']]
+            )],
             [__('Anomalies et recommandations', 'rapport'), $anomalies_html],
-            [__('Indicateurs', 'rapport'), self::dataTable($type, 'indicators', $d)],
-            [__('Suite à donner', 'rapport'), self::fields($type, $d, ['next_date', 'next_subject'])],
+            [__('Indicateurs', 'rapport'), self::table(
+                [__('Indicateur', 'rapport'), __('Avant', 'rapport'), __('Après', 'rapport')],
+                $indicators,
+                '',
+                null,
+                ['widths' => ['50%', '25%', '25%']]
+            )],
+            [__('Suite à donner', 'rapport'), self::cells([
+                __('Prochaine intervention', 'rapport') => self::e(self::date($d['next_date'] ?? '')),
+                __('Objet', 'rapport')                  => self::e(self::scalar($d['next_subject'] ?? '')),
+            ])],
         ];
     }
 
@@ -485,19 +549,31 @@ class Renderer
         return $counts;
     }
 
-    /** Compteur des contrôles. @param array{total: int, ok: int, watch: int, ko: int, na: int, unrated: int} $counts */
+    /**
+     * Compteur des contrôles et état d'ensemble (pastille).
+     *
+     * @param array{total: int, ok: int, watch: int, ko: int, na: int, unrated: int} $counts
+     */
     private static function controlCounter(array $counts): string
     {
         $rated = $counts['total'] - $counts['na'] - $counts['unrated'];
         $rate  = $rated > 0 ? 100 * $counts['ok'] / $rated : null;
-        return '<div class="rp-kpis">'
-            . self::kpi(__('Contrôles', 'rapport'), (string) $counts['total'])
-            . self::kpi(__('Conformes', 'rapport'), (string) $counts['ok'], '', 'ok')
-            . self::kpi(__('À surveiller', 'rapport'), (string) $counts['watch'], '', $counts['watch'] > 0 ? 'watch' : '')
-            . self::kpi(__('Non conformes', 'rapport'), (string) $counts['ko'], '', $counts['ko'] > 0 ? 'ko' : '')
-            . self::kpi(__('Non applicables', 'rapport'), (string) $counts['na'])
-            . self::kpi(__('Taux de conformité', 'rapport'), self::pct($rate, 0), __('hors N/A', 'rapport'))
-            . '</div>';
+        $state = match (true) {
+            $counts['total'] === 0 => '',
+            $counts['ko'] > 0      => self::badge('ko', __('Non conforme', 'rapport')),
+            $counts['watch'] > 0   => self::badge('watch', __('À surveiller', 'rapport')),
+            $counts['unrated'] > 0 => self::badge('na', __('Incomplet', 'rapport')),
+            default                => self::badge('ok', __('Conforme', 'rapport')),
+        };
+        return self::cells([
+            __('Contrôles réalisés', 'rapport') => (string) $counts['total'],
+            __('Conformes', 'rapport')          => (string) $counts['ok'],
+            __('Taux de conformité', 'rapport') => self::e(self::pct($rate, 0))
+                . ($rate !== null ? ' <span class="rp-muted">' . self::e(__('hors N/A', 'rapport')) . '</span>' : ''),
+            __('À surveiller', 'rapport')       => (string) $counts['watch'],
+            __('Non conformes', 'rapport')      => (string) $counts['ko'],
+            __('État d\'ensemble', 'rapport')   => $state,
+        ]);
     }
 
     /** @param list<array<string, mixed>> $controls */
@@ -509,7 +585,7 @@ class Renderer
         $labels = Schema::options('categories');
         $groups = [];
         foreach ($controls as $control) {
-            $groups[(string) ($control['category'] ?? '')][] = $control;
+            $groups[self::scalar($control['category'] ?? '')][] = $control;
         }
         $ordered = [];
         foreach (array_keys($labels) as $category) {
@@ -527,13 +603,19 @@ class Renderer
             $rows = [];
             foreach ($list as $control) {
                 $rows[] = [
-                    self::e($control['control'] ?? ''),
-                    self::e(($control['equipment'] ?? '') !== '' ? $control['equipment'] : __('tous', 'rapport')),
-                    self::resultBadge((string) ($control['result'] ?? '')),
-                    self::e($control['comment'] ?? ''),
+                    self::e(self::scalar($control['control'] ?? '')),
+                    self::e(self::scalar($control['equipment'] ?? '') !== '' ? self::scalar($control['equipment']) : __('tous', 'rapport')),
+                    self::resultBadge(self::scalar($control['result'] ?? '')),
+                    self::e(self::scalar($control['comment'] ?? '')),
                 ];
             }
-            $html .= self::table([__('Contrôle', 'rapport'), __('Équipement', 'rapport'), __('Résultat', 'rapport'), __('Commentaire', 'rapport')], $rows);
+            $html .= self::table(
+                [__('Contrôle', 'rapport'), __('Équipement', 'rapport'), __('Résultat', 'rapport'), __('Commentaire', 'rapport')],
+                $rows,
+                '',
+                null,
+                ['widths' => ['36%', '20%', '18%', '26%']]
+            );
         }
         return $html;
     }
@@ -543,6 +625,10 @@ class Renderer
     // ------------------------------------------------------------------
 
     /**
+     * Sections du trimestriel, présentées comme la maquette curative : cartes
+     * d'indicateurs, grilles « libellé / valeur », tableaux « Engagement / Objectif /
+     * Réalisé / Statut », pastilles d'état.
+     *
      * @param array<string, mixed> $c
      * @return list<array{0: string, 1: string}>
      */
@@ -560,19 +646,27 @@ class Renderer
         $ontime  = (float) $targets['ontime'];
         $avail_t = (float) $targets['availability'];
         $months  = (array) ($q['period']['months'] ?? []);
+        $visits  = (int) $prev['planned'] > 0
+            ? ((int) $prev['done'] >= (int) $prev['planned']
+                ? self::badge('ok', __('Programme tenu', 'rapport'))
+                : self::badge('watch', __('Programme incomplet', 'rapport')))
+            : '';
 
-        // 1. Synthèse.
-        $synthesis = '<div class="rp-assessment">' . nl2br(self::e((string) ($q['assessment'] ?? '')), false) . '</div>'
+        // 01. Synthèse.
+        $synthesis = self::block(__('Appréciation générale', 'rapport'), self::text($q['assessment'] ?? ''))
             . '<div class="rp-kpis">'
             . self::kpi(__('Incidents traités', 'rapport'), (string) $tickets['total'], sprintf(__('%d résolu(s)', 'rapport'), $tickets['resolved']))
-            . self::kpi(__('Prise en charge dans les délais', 'rapport'), self::pct($rates['tto']), sprintf(__('objectif %s', 'rapport'), self::pct($ontime, 0)), self::state($rates['tto'], $ontime, 5))
-            . self::kpi(__('Résolution dans les délais', 'rapport'), self::pct($rates['ttr']), sprintf(__('objectif %s', 'rapport'), self::pct($ontime, 0)), self::state($rates['ttr'], $ontime, 5))
-            . self::kpi(__('Disponibilité', 'rapport'), self::pct($avail['global'], 2), sprintf(__('objectif %s', 'rapport'), self::pct($avail_t, 2)), self::state($avail['global'], $avail_t, 0.5))
-            . self::kpi(__('Visites préventives', 'rapport'), sprintf('%d / %d', $prev['done'], $prev['planned']), sprintf(__('%1$d contrôle(s), %2$d anomalie(s)', 'rapport'), $prev['controls'], $prev['anomalies']))
-            . '</div><div class="rp-two"><div><h3>' . self::e(__('Faits marquants', 'rapport')) . '</h3>' . self::listing((array) ($q['highlights'] ?? []))
-            . '</div><div><h3>' . self::e(__('Points d\'attention', 'rapport')) . '</h3>' . self::listing((array) ($q['attention'] ?? [])) . '</div></div>';
+            . self::kpi(__('Prise en charge dans les délais', 'rapport'), self::pct($rates['tto']), sprintf(__('objectif %s', 'rapport'), self::pct($ontime, 0)), self::objective($rates['tto'], $ontime, 5))
+            . self::kpi(__('Résolution dans les délais', 'rapport'), self::pct($rates['ttr']), sprintf(__('objectif %s', 'rapport'), self::pct($ontime, 0)), self::objective($rates['ttr'], $ontime, 5))
+            . self::kpi(__('Disponibilité', 'rapport'), self::pct($avail['global'], 2), sprintf(__('objectif %s', 'rapport'), self::pct($avail_t, 2)), self::objective($avail['global'], $avail_t, 0.5))
+            . self::kpi(__('Visites préventives', 'rapport'), sprintf('%d / %d', $prev['done'], $prev['planned']), __('réalisées / prévues', 'rapport'), $visits)
+            . self::kpi(__('Anomalies relevées', 'rapport'), (string) $prev['anomalies'], sprintf(__('sur %d contrôle(s)', 'rapport'), $prev['controls']))
+            . '</div><div class="rp-two">'
+            . self::block(__('Faits marquants', 'rapport'), self::listing((array) ($q['highlights'] ?? [])))
+            . self::block(__('Points d\'attention', 'rapport'), self::listing((array) ($q['attention'] ?? [])))
+            . '</div>';
 
-        // 2. Activité.
+        // 02. Activité.
         $max_month = 1;
         foreach ((array) $tickets['by_month'] as $month) {
             $max_month = max($max_month, (int) $month['opened'], (int) $month['resolved']);
@@ -582,17 +676,17 @@ class Renderer
             $month           = $tickets['by_month'][$ym] ?? ['opened' => 0, 'resolved' => 0];
             $activity_rows[] = [self::e($label . ' ' . substr((string) $ym, 0, 4)), self::barCell((int) $month['opened'], $max_month), self::barCell((int) $month['resolved'], $max_month)];
         }
-        $activity = self::grid([
-            __('Tickets du trimestre', 'rapport')           => (string) $tickets['total'],
-            __('Résolus ou clos', 'rapport')                => (string) $tickets['resolved'],
-            __('Nouveaux', 'rapport')                       => (string) $tickets['new'],
-            __('En cours', 'rapport')                       => (string) $tickets['in_progress'],
-            __('En attente du client', 'rapport')           => (string) $tickets['waiting_client'],
-            __('En attente de prérequis', 'rapport')        => (string) $tickets['waiting_prereq'],
-        ]) . self::table([__('Mois', 'rapport'), __('Ouverts', 'rapport'), __('Résolus', 'rapport')], $activity_rows)
+        $activity = self::cells([
+            __('Tickets du trimestre', 'rapport')    => self::e((string) $tickets['total']),
+            __('Résolus ou clos', 'rapport')         => self::e((string) $tickets['resolved']),
+            __('Nouveaux', 'rapport')                => self::e((string) $tickets['new']),
+            __('En cours', 'rapport')                => self::e((string) $tickets['in_progress']),
+            __('En attente du client', 'rapport')    => self::e((string) $tickets['waiting_client']),
+            __('En attente de prérequis', 'rapport') => self::e((string) $tickets['waiting_prereq']),
+        ]) . self::table([__('Mois', 'rapport'), __('Ouverts', 'rapport'), __('Résolus', 'rapport')], $activity_rows, '', null, ['widths' => ['30%', '35%', '35%']])
             . '<p class="rp-note">' . self::e(__('Seuls les tickets dont le rapport curatif est validé sont comptés.', 'rapport')) . '</p>';
 
-        // 3. Respect des engagements.
+        // 03. Respect des engagements : comme le tableau SLA du curatif, puis le détail par priorité.
         $priority_rows = [];
         foreach ((array) $q['by_priority'] as $row) {
             $priority_rows[] = [
@@ -606,17 +700,18 @@ class Renderer
                 self::e(sprintf('%d / %d', $row['ttr_ok'], $row['ttr_total'])),
             ];
         }
-        $commitments = '<div class="rp-gauges">'
-            . self::gauge($rates['tto'], $ontime, __('Prise en charge dans les délais', 'rapport'), 5)
-            . self::gauge($rates['ttr'], $ontime, __('Résolution dans les délais', 'rapport'), 5)
-            . '</div>' . self::table([
+        $commitments = self::targetTable([
+            [__('Prise en charge dans les délais', 'rapport'), self::pct($ontime, 0), self::pct($rates['tto']), self::objective($rates['tto'], $ontime, 5)],
+            [__('Résolution dans les délais', 'rapport'), self::pct($ontime, 0), self::pct($rates['ttr']), self::objective($rates['ttr'], $ontime, 5)],
+        ]) . '<h3>' . self::e(__('Détail par priorité', 'rapport')) . '</h3>'
+            . self::table([
                 __('Priorité', 'rapport'), __('Tickets', 'rapport'),
                 __('Prise en charge : délai moyen alloué', 'rapport'), __('réel moyen', 'rapport'), __('dans les délais', 'rapport'),
                 __('Résolution : délai moyen alloué', 'rapport'), __('réel moyen', 'rapport'), __('dans les délais', 'rapport'),
-            ], $priority_rows, '', __('Aucun ticket avec engagement de délai.', 'rapport'))
+            ], $priority_rows, 'rp-small', __('Aucun ticket avec engagement de délai.', 'rapport'), ['widths' => ['12%', '9%', '15%', '11%', '11%', '15%', '13%', '14%']])
             . '<p class="rp-note">' . self::e(__('Délais comptés selon le calendrier du SLA de chaque ticket (heures ouvrées), périodes d\'attente déduites.', 'rapport')) . '</p>';
 
-        // 4. Disponibilité.
+        // 04. Disponibilité.
         $availability_rows = [];
         foreach ($months as $ym => $label) {
             $availability_rows[] = [
@@ -625,28 +720,35 @@ class Renderer
                 self::e(self::pct(isset($avail['by_month'][$ym]) ? (float) $avail['by_month'][$ym] : null, 2)),
             ];
         }
-        $availability = '<div class="rp-gauges">' . self::gauge((float) $avail['global'], $avail_t, __('Disponibilité du trimestre', 'rapport'), 0.5) . '</div>'
-            . self::grid([
-                __('Interruptions cumulées', 'rapport') => Builder::formatMinutes((int) $q['downtime']['minutes']),
-                __('Mode de calcul', 'rapport')         => !empty($avail['manual'])
-                    ? sprintf(__('valeur saisie (calcul : %s)', 'rapport'), self::pct((float) $avail['computed'], 2))
-                    : __('durées d\'interruption des curatifs, sur 24 h/24 et 7 j/7', 'rapport'),
-            ]) . self::table([__('Mois', 'rapport'), __('Interruptions', 'rapport'), __('Disponibilité', 'rapport')], $availability_rows);
+        $availability = self::targetTable([
+            [__('Disponibilité du trimestre', 'rapport'), self::pct($avail_t, 2), self::pct($avail['global'], 2), self::objective((float) $avail['global'], $avail_t, 0.5)],
+        ]) . self::cells([
+            __('Interruptions cumulées', 'rapport') => self::e(Builder::formatMinutes((int) $q['downtime']['minutes'])),
+            __('Mode de calcul', 'rapport')         => self::e(!empty($avail['manual'])
+                ? sprintf(__('valeur saisie (calcul : %s)', 'rapport'), self::pct((float) $avail['computed'], 2))
+                : __('durées d\'interruption des curatifs, sur 24 h/24 et 7 j/7', 'rapport')),
+        ]) . self::table([__('Mois', 'rapport'), __('Interruptions', 'rapport'), __('Disponibilité', 'rapport')], $availability_rows, '', null, ['widths' => ['40%', '30%', '30%']]);
 
-        // 5. Maintenance préventive.
+        // 05. Maintenance préventive.
         $visit_rows = [];
         foreach ((array) $q['visits'] as $visit) {
             $visit_rows[] = [self::e($visit['reference']), self::e(self::date($visit['date'] ?? '')), (string) (int) $visit['controls'], (string) (int) $visit['anomalies']];
         }
-        $preventive = '<div class="rp-kpis">'
-            . self::kpi(__('Visites réalisées', 'rapport'), sprintf('%d / %d', $prev['done'], $prev['planned']), __('réalisées / prévues', 'rapport'), $prev['done'] >= $prev['planned'] ? 'ok' : 'watch')
-            . self::kpi(__('Contrôles', 'rapport'), (string) $prev['controls'])
-            . self::kpi(__('Conformes', 'rapport'), (string) $prev['compliant'], '', 'ok')
-            . self::kpi(__('Anomalies', 'rapport'), (string) $prev['anomalies'], '', $prev['anomalies'] > 0 ? 'watch' : '')
-            . '</div>' . self::table([__('Visite', 'rapport'), __('Date', 'rapport'), __('Contrôles', 'rapport'), __('Anomalies', 'rapport')], $visit_rows, '', __('Aucune visite préventive validée sur la période.', 'rapport'))
-            . '<h3>' . self::e(__('État du parc par site', 'rapport')) . '</h3>' . self::healthMatrix((array) $prev['health']);
+        $preventive = self::cells([
+            __('Visites réalisées / prévues', 'rapport') => self::e(sprintf('%d / %d', $prev['done'], $prev['planned'])),
+            __('Contrôles', 'rapport')                   => self::e((string) $prev['controls']),
+            __('Conformes', 'rapport')                   => self::e((string) $prev['compliant']),
+            __('Anomalies', 'rapport')                   => self::e((string) $prev['anomalies']),
+            __('Programme', 'rapport')                   => $visits,
+        ]) . self::table(
+            [__('Visite', 'rapport'), __('Date', 'rapport'), __('Contrôles', 'rapport'), __('Anomalies', 'rapport')],
+            $visit_rows,
+            '',
+            __('Aucune visite préventive validée sur la période.', 'rapport'),
+            ['widths' => ['34%', '22%', '22%', '22%']]
+        ) . '<h3>' . self::e(__('État du parc par site', 'rapport')) . '</h3>' . self::healthMatrix((array) $prev['health']);
 
-        // 6. Analyse des incidents.
+        // 06. Analyse des incidents.
         $recurrent_rows = [];
         foreach ((array) $q['recurrent'] as $recurrent) {
             $recurrent_rows[] = [self::e($recurrent['cause']), (string) (int) $recurrent['count'], self::e(implode(', ', (array) $recurrent['tickets']))];
@@ -664,39 +766,48 @@ class Renderer
         $analysis = '<div class="rp-two"><div><h3>' . self::e(__('Causes', 'rapport')) . '</h3>' . self::bars((array) $q['causes'])
             . '</div><div><h3>' . self::e(__('Équipements les plus touchés', 'rapport')) . '</h3>' . self::bars((array) $q['equipments']) . '</div></div>'
             . '<h3>' . self::e(__('Incidents récurrents', 'rapport')) . '</h3>'
-            . self::table([__('Cause', 'rapport'), __('Occurrences', 'rapport'), __('Rapports', 'rapport')], $recurrent_rows, '', __('Aucun incident récurrent.', 'rapport'))
+            . self::table([__('Cause', 'rapport'), __('Occurrences', 'rapport'), __('Rapports', 'rapport')], $recurrent_rows, '', __('Aucun incident récurrent.', 'rapport'), ['widths' => ['40%', '18%', '42%']])
             . '<h3>' . self::e(__('Dépassements de délai', 'rapport')) . '</h3>'
-            . self::table([__('Rapport', 'rapport'), __('Ticket', 'rapport'), __('Priorité', 'rapport'), __('Prise en charge', 'rapport'), __('Résolution', 'rapport')], $overrun_rows, '', __('Aucun dépassement.', 'rapport'));
+            . self::table(
+                [__('Rapport', 'rapport'), __('Ticket', 'rapport'), __('Priorité', 'rapport'), __('Prise en charge', 'rapport'), __('Résolution', 'rapport')],
+                $overrun_rows,
+                '',
+                __('Aucun dépassement.', 'rapport'),
+                ['widths' => ['30%', '28%', '12%', '15%', '15%']]
+            );
 
-        // 7. Actions réalisées.
+        // 07. Actions réalisées.
         $done_rows = [];
         foreach (array_slice((array) $q['done_actions'], 0, 40) as $action) {
             $done_rows[] = [self::e(self::date($action['date'] ?? '')), self::e($action['action']), self::e($action['source'])];
         }
-        $done = '<p>' . self::e(sprintf(
-            __('%1$d opération(s) de maintenance et %2$d correction(s) définitive(s) sur la période.', 'rapport'),
-            $q['done_counters']['operations'],
-            $q['done_counters']['fixes']
-        )) . '</p>' . self::table([__('Date', 'rapport'), __('Action', 'rapport'), __('Rapport', 'rapport')], $done_rows);
+        $done = self::cells([
+            __('Opérations de maintenance', 'rapport') => self::e((string) $q['done_counters']['operations']),
+            __('Corrections définitives', 'rapport')   => self::e((string) $q['done_counters']['fixes']),
+        ]) . self::table([__('Date', 'rapport'), __('Action', 'rapport'), __('Rapport', 'rapport')], $done_rows, '', null, ['widths' => ['15%', '51%', '34%']]);
 
-        // 8. Recommandations.
-        $priorities = Schema::options('priorities');
-        $efforts    = Schema::options('efforts');
-        $reco_rows  = [];
+        // 08. Recommandations.
+        $reco_rows = [];
         foreach ((array) $q['recommendations'] as $reco) {
             $reco_rows[] = [
                 self::e($reco['recommendation']),
-                self::e($priorities[$reco['priority']] ?? ''),
-                self::e($efforts[$reco['effort']] ?? ''),
+                self::priorityBadge((string) $reco['priority']),
+                self::e(Schema::label('efforts', (string) $reco['effort'])),
                 self::e($reco['owner']),
                 self::e(self::date($reco['due'] ?? '')),
                 self::e($reco['source']),
             ];
         }
         $recommendations = ($reco_rows !== [] ? '<h3>' . self::e(__('Matrice impact / effort', 'rapport')) . '</h3>' . self::matrix((array) $q['matrix']) : '')
-            . self::table([__('Recommandation', 'rapport'), __('Priorité', 'rapport'), __('Effort', 'rapport'), __('Responsable', 'rapport'), __('Échéance', 'rapport'), __('Rapport', 'rapport')], $reco_rows, '', __('Aucune recommandation.', 'rapport'));
+            . self::table(
+                [__('Recommandation', 'rapport'), __('Priorité', 'rapport'), __('Effort', 'rapport'), __('Responsable', 'rapport'), __('Échéance', 'rapport'), __('Rapport', 'rapport')],
+                $reco_rows,
+                '',
+                __('Aucune recommandation.', 'rapport'),
+                ['widths' => ['28%', '12%', '9%', '14%', '14%', '23%']]
+            );
 
-        // 9. Plan d'action.
+        // 09. Plan d'action.
         $plan_rows = [];
         foreach ((array) $q['action_plan'] as $action) {
             $plan_rows[] = [
@@ -704,18 +815,24 @@ class Renderer
                 self::e($action['owner']),
                 self::e(self::date($action['due'] ?? '')),
                 self::e($action['status']),
-                self::e($priorities[$action['priority']] ?? ''),
+                self::priorityBadge((string) $action['priority']),
                 self::e($action['source']),
             ];
         }
-        $plan = self::table([__('Action', 'rapport'), __('Responsable', 'rapport'), __('Échéance', 'rapport'), __('Statut', 'rapport'), __('Priorité', 'rapport'), __('Origine', 'rapport')], $plan_rows, '', __('Aucune action en cours.', 'rapport'));
+        $plan = self::table(
+            [__('Action', 'rapport'), __('Responsable', 'rapport'), __('Échéance', 'rapport'), __('Statut', 'rapport'), __('Priorité', 'rapport'), __('Origine', 'rapport')],
+            $plan_rows,
+            '',
+            __('Aucune action en cours.', 'rapport'),
+            ['widths' => ['26%', '14%', '13%', '12%', '12%', '23%']]
+        );
 
         // 10. Décisions attendues du COMEX.
         $decisions = (array) ($q['comex_decisions'] ?? []);
         $comex     = ($decisions !== []
-            ? '<ol class="rp-list">' . implode('', array_map(static fn($d) => '<li>' . self::e($d) . '</li>', $decisions)) . '</ol>'
+            ? '<ol class="rp-annex-list rp-decisions">' . implode('', array_map(static fn($d) => '<li>' . self::e($d) . '</li>', $decisions)) . '</ol>'
             : self::none(__('Aucune décision attendue.', 'rapport')))
-            . (($q['next_meeting'] ?? '') !== '' ? self::grid([__('Prochain point', 'rapport') => (string) $q['next_meeting']]) : '');
+            . (($q['next_meeting'] ?? '') !== '' ? self::cells([__('Prochain point', 'rapport') => self::e((string) $q['next_meeting'])]) : '');
 
         return [
             [__('Synthèse du trimestre', 'rapport'), $synthesis],
@@ -743,14 +860,14 @@ class Renderer
             $row = [self::e((string) $site)];
             foreach (array_keys($categories) as $category) {
                 $row[] = match ($states[$category] ?? 'na') {
-                    'ok'    => self::badge('ok', __('OK', 'rapport')),
-                    'warn'  => self::badge('watch', __('Attention', 'rapport')),
+                    'ok'    => self::badge('ok', __('Conforme', 'rapport')),
+                    'warn'  => self::badge('watch', __('À surveiller', 'rapport')),
                     default => '<span class="rp-muted">—</span>',
                 };
             }
             $rows[] = $row;
         }
-        return self::table(array_merge([__('Site', 'rapport')], array_values($categories)), $rows, 'rp-health');
+        return self::table(array_merge([__('Site', 'rapport')], array_values($categories)), $rows, 'rp-small rp-health', null, ['row_header' => true]);
     }
 
     /** @param array<string, array<string, list<string>>> $matrix impact => effort => recommandations */
@@ -788,7 +905,7 @@ class Renderer
     /**
      * Page de garde : bandeau (logo, « Document confidentiel », type de rapport,
      * intitulé, client et site, référence), filet de couleur, puis contrat, ticket ou
-     * visite, date et intervenant. Pleine page à l'impression, réduite dans GLPI.
+     * visite, date et intervenant. Pleine page A4, à l'impression comme dans GLPI.
      *
      * @param array<string, mixed>                          $c
      * @param array{name: string, color: string, logo: string} $brand
@@ -1029,7 +1146,7 @@ class Renderer
             $html .= '<h3>' . self::e(__('Rapports curatifs pris en compte', 'rapport')) . '</h3>' . self::table([
                 __('Rapport', 'rapport'), __('Ticket', 'rapport'), __('Intitulé', 'rapport'), __('Ouverture', 'rapport'), __('Priorité', 'rapport'),
                 __('Statut', 'rapport'), __('Cause', 'rapport'), __('Interruption', 'rapport'), __('Prise en charge', 'rapport'), __('Résolution', 'rapport'),
-            ], $rows, 'rp-small');
+            ], $rows, 'rp-small', null, ['widths' => ['19%', '6%', '14%', '11%', '8%', '6%', '8%', '8%', '10%', '10%']]);
         }
 
         if ($html === '') {
@@ -1100,97 +1217,6 @@ class Renderer
             __('ESN', 'rapport')          => !empty($s['direct_sale']) ? __('Vente directe', 'rapport') : EntityConfig::shortName((string) ($s['esn'] ?? '')),
             __('Contrat', 'rapport')      => trim((string) ($contract['name'] ?? '') . ($num !== '' ? ' (' . $num . ')' : '')),
         ];
-    }
-
-    /**
-     * Champs du schéma : valeurs courtes en grille, textes longs en blocs.
-     *
-     * @param array<string, mixed> $data
-     * @param list<string>         $keys
-     */
-    private static function fields(string $type, array $data, array $keys, bool $show_empty = true): string
-    {
-        $grid   = [];
-        $blocks = '';
-        foreach ($keys as $key) {
-            $field = self::field($type, $key);
-            if ($field === null) {
-                continue;
-            }
-            $html = self::value($field, $data[$key] ?? '');
-            if ($html === '') {
-                continue;
-            }
-            if ($field['type'] === 'textarea') {
-                $blocks .= self::block((string) $field['label'], $html);
-            } else {
-                $grid[(string) $field['label']] = $html;
-            }
-        }
-        if ($grid === [] && $blocks === '') {
-            return $show_empty ? self::none(__('Non renseigné.', 'rapport')) : '';
-        }
-        return self::grid($grid, true) . $blocks;
-    }
-
-    /**
-     * Tableau saisi (colonnes du schéma).
-     *
-     * @param array<string, mixed> $data
-     */
-    private static function dataTable(string $type, string $key, array $data): string
-    {
-        $field = self::field($type, $key);
-        $rows  = is_array($data[$key] ?? null) ? $data[$key] : [];
-        if ($field === null || $rows === []) {
-            return self::none();
-        }
-        $cells = [];
-        foreach ($rows as $row) {
-            if (!is_array($row)) {
-                continue;
-            }
-            $line = [];
-            foreach ($field['columns'] as $column) {
-                $line[] = self::value($column, $row[$column['key']] ?? '');
-            }
-            $cells[] = $line;
-        }
-        return self::table(array_map(static fn($column) => (string) $column['label'], $field['columns']), $cells);
-    }
-
-    /** @return array<string, mixed>|null */
-    private static function field(string $type, string $key): ?array
-    {
-        if (!isset(self::$fields[$type])) {
-            self::$fields[$type] = [];
-            foreach (Schema::forType($type) as $section) {
-                foreach ($section['fields'] as $field) {
-                    self::$fields[$type][$field['key']] = $field;
-                }
-            }
-        }
-        return self::$fields[$type][$key] ?? null;
-    }
-
-    /**
-     * Valeur saisie mise en forme (HTML échappé ; chaîne vide si non renseignée).
-     *
-     * @param array<string, mixed> $field
-     */
-    private static function value(array $field, mixed $value): string
-    {
-        if ($value === null || $value === '' || is_array($value) || is_object($value)) {
-            return '';
-        }
-        return match ($field['type']) {
-            'select'   => !empty($field['buttons']) ? self::resultBadge((string) $value) : self::e(Schema::label((string) $field['options'], $value)),
-            'date'     => self::e(self::date((string) $value)),
-            'datetime' => self::e(self::dateTime((string) $value)),
-            'textarea' => nl2br(self::e((string) $value), false),
-            'decimal'  => self::e(str_replace('.', ',', (string) $value)),
-            default    => self::e((string) $value),
-        };
     }
 
     /**
@@ -1350,21 +1376,6 @@ class Renderer
         return '<div class="rp-barcell"><div class="rp-bar"><span style="width:' . (int) round(100 * $value / max(1, $max)) . '%"></span></div><b>' . $value . '</b></div>';
     }
 
-    private static function gauge(?float $value, ?float $target, string $label, float $tolerance): string
-    {
-        $color = match (self::state($value, $target, $tolerance)) {
-            'ok'    => '#4d704c',
-            'watch' => '#a85a25',
-            'ko'    => '#b3261e',
-            default => '#5f5f66',
-        };
-        $percent = $value === null ? 0 : max(0, min(100, $value));
-        return '<div class="rp-gauge-box"><div class="rp-gauge" style="--v:' . round($percent, 2) . ';--c:' . $color . '"><div><strong>'
-            . self::e(self::pct($value, $tolerance < 1 ? 2 : 1)) . '</strong>'
-            . ($target !== null ? '<small>' . self::e(sprintf(__('objectif %s', 'rapport'), self::pct($target, $tolerance < 1 ? 2 : 0))) . '</small>' : '')
-            . '</div></div><div class="rp-gauge-label">' . self::e($label) . '</div></div>';
-    }
-
     /** ok si l'objectif est atteint, watch s'il est manqué de moins de $tolerance points, ko sinon. */
     private static function state(?float $value, ?float $target, float $tolerance): string
     {
@@ -1378,10 +1389,56 @@ class Renderer
         };
     }
 
-    private static function kpi(string $label, string $value, string $sub = '', string $state = ''): string
+    /** Carte d'indicateur : libellé, valeur, précision et pastille d'état ($badge, en HTML). */
+    private static function kpi(string $label, string $value, string $sub = '', string $badge = ''): string
     {
-        return '<div class="rp-kpi' . ($state !== '' ? ' rp-s-' . $state : '') . '"><div class="rp-kpi-l">' . self::e($label) . '</div>'
-            . '<div class="rp-kpi-v">' . self::e($value) . '</div>' . ($sub !== '' ? '<div class="rp-kpi-s">' . self::e($sub) . '</div>' : '') . '</div>';
+        return '<div class="rp-kpi"><div class="rp-kpi-l">' . self::e($label) . '</div><div class="rp-kpi-v">' . self::e($value) . '</div>'
+            . ($sub !== '' ? '<div class="rp-kpi-s">' . self::e($sub) . '</div>' : '')
+            . ($badge !== '' ? '<div class="rp-kpi-b">' . $badge . '</div>' : '') . '</div>';
+    }
+
+    /** Pastille « Atteint / Proche de l'objectif / Non atteint » (vide sans valeur ou sans objectif). */
+    private static function objective(?float $value, ?float $target, float $tolerance): string
+    {
+        return match (self::state($value, $target, $tolerance)) {
+            'ok'    => self::badge('ok', __('Atteint', 'rapport')),
+            'watch' => self::badge('watch', __('Proche de l\'objectif', 'rapport')),
+            'ko'    => self::badge('ko', __('Non atteint', 'rapport')),
+            default => '',
+        };
+    }
+
+    /**
+     * Tableau « Engagement / Objectif / Réalisé / Statut », comme le tableau SLA du curatif.
+     *
+     * @param list<array{0: string, 1: string, 2: string, 3: string}> $rows libellé, objectif, réalisé, statut (HTML)
+     */
+    private static function targetTable(array $rows): string
+    {
+        $cells = [];
+        foreach ($rows as [$label, $target, $actual, $status]) {
+            $cells[] = [self::e($label), self::e($target), self::e($actual), $status !== '' ? $status : '—'];
+        }
+        return self::table(
+            [__('Engagement', 'rapport'), __('Objectif', 'rapport'), __('Réalisé', 'rapport'), __('Statut', 'rapport')],
+            $cells,
+            '',
+            null,
+            ['widths' => ['34%', '22%', '22%', '22%'], 'row_header' => true]
+        );
+    }
+
+    /** Pastille de priorité : haute (rouge), moyenne (orange), basse (gris). */
+    private static function priorityBadge(string $priority): string
+    {
+        if ($priority === '') {
+            return '';
+        }
+        return self::badge(match ($priority) {
+            'high'   => 'ko',
+            'medium' => 'watch',
+            default  => 'na',
+        }, Schema::label('priorities', $priority));
     }
 
     private static function badge(string $state, string $label): string
@@ -1573,7 +1630,9 @@ class Renderer
 .rapport-doc .rp-num-sign{background:var(--brand);color:#1B2333}
 .rapport-doc .rp-num-annex{background:#F3F5F8;color:#1B2333}
 .rapport-doc .rp-sec-head h2{font-family:"Space Grotesk",Inter,sans-serif;font-size:20px;font-weight:600;margin:0;padding:0;border:0}
-.rapport-doc h3{font-size:14px;font-weight:600;margin:16px 0 8px;break-after:avoid;page-break-after:avoid}
+.rapport-doc h3{font-size:12px;font-weight:600;color:#5B6474;text-transform:uppercase;letter-spacing:.08em;margin:18px 0 8px;break-after:avoid;page-break-after:avoid}
+.rapport-doc h3 .rp-muted{text-transform:none;letter-spacing:0}
+.rapport-doc .rp-sec-head+h3,.rapport-doc .rp-two>div>h3:first-child{margin-top:0}
 .rapport-doc .rp-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 24px;margin:0 0 14px}
 .rapport-doc .rp-label{font-size:12px;color:#5B6474}
 .rapport-doc .rp-value{font-size:14px;font-weight:600;margin-top:3px;word-break:break-word}
@@ -1581,7 +1640,7 @@ class Renderer
 .rapport-doc .rp-block-label{font-size:12px;font-weight:600;color:#5B6474;text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}
 .rapport-doc .rp-text{font-size:14px;line-height:1.6;word-break:break-word}
 .rapport-doc table.rp-table{width:100%;border-collapse:separate;border-spacing:0;border:1px solid #E3E6EB;border-radius:8px;font-size:13px;margin:0 0 14px}
-.rapport-doc .rp-table th,.rapport-doc .rp-table td{padding:9px 12px;border:0;border-bottom:1px solid #E3E6EB;color:#1B2333;text-align:left;vertical-align:top;word-break:break-word}
+.rapport-doc .rp-table th,.rapport-doc .rp-table td{padding:9px 12px;border:0;border-bottom:1px solid #E3E6EB;color:#1B2333;text-align:left;vertical-align:top;overflow-wrap:break-word}
 .rapport-doc .rp-table thead th{background:#F3F5F8;font-weight:600}
 .rapport-doc .rp-table tbody th{background:#fff;font-weight:500}
 .rapport-doc .rp-table>tbody>tr:last-child>*{border-bottom:0}
@@ -1595,6 +1654,7 @@ class Renderer
 .rapport-doc .rp-table thead{display:table-header-group}
 .rapport-doc table.rp-small{font-size:11px}
 .rapport-doc table.rp-small th,.rapport-doc table.rp-small td{padding:6px 8px}
+.rapport-doc table.rp-small .rp-badge{font-size:11px;padding:2px 8px}
 .rapport-doc .rp-muted{color:#5B6474;font-weight:400}
 .rapport-doc .rp-none{color:#5B6474;font-size:13px;margin:0 0 14px}
 .rapport-doc .rp-note{color:#5B6474;font-size:12px;margin:0 0 14px}
@@ -1607,13 +1667,16 @@ class Renderer
 .rapport-doc .rp-card-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .rapport-doc .rp-card-title{font-size:14px;font-weight:600}
 .rapport-doc .rp-card-text{font-size:13px;line-height:1.6;color:#3A4354;word-break:break-word}
-.rapport-doc .rp-kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:0 0 14px}
-.rapport-doc .rp-kpi{border:1px solid #E3E6EB;border-top:3px solid var(--brand);border-radius:8px;padding:10px 12px;break-inside:avoid}
+.rapport-doc .rp-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 16px;margin:0 0 14px}
+.rapport-doc .rp-kpi{border:1px solid #E3E6EB;border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:4px;break-inside:avoid}
 .rapport-doc .rp-kpi-l,.rapport-doc .rp-kpi-s{font-size:12px;color:#5B6474}
 .rapport-doc .rp-kpi-v{font-family:"Space Grotesk",Inter,sans-serif;font-size:22px;font-weight:700;color:#1B2333;line-height:1.25}
-.rapport-doc .rp-s-ok .rp-kpi-v{color:#146C3A}.rapport-doc .rp-s-watch .rp-kpi-v{color:#8A4A12}.rapport-doc .rp-s-ko .rp-kpi-v{color:#A02A20}
-.rapport-doc .rp-assessment{font-size:14px;line-height:1.6;border-left:4px solid var(--brand);background:var(--brand-soft);border-radius:0 8px 8px 0;padding:10px 14px;margin:0 0 14px}
-.rapport-doc .rp-two{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.rapport-doc .rp-kpi-b{margin-top:4px}
+.rapport-doc .rp-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px;margin:0 0 14px}
+.rapport-doc .rp-two>.rp-block{margin:0}
+.rapport-doc .rp-block .rp-list,.rapport-doc .rp-block .rp-none{margin:0}
+.rapport-doc .rp-block .rp-list{font-size:14px;line-height:1.6}
+.rapport-doc .rp-annex-list.rp-decisions{margin:0 0 14px}
 .rapport-doc .rp-list{margin:0 0 14px;padding-left:20px}
 .rapport-doc .rp-annex-list{margin:0;padding-left:20px;font-size:14px;line-height:1.8}
 .rapport-doc .rp-bar{flex:1;min-width:50px;height:10px;border-radius:5px;overflow:hidden;background:#F3F5F8}
@@ -1624,13 +1687,6 @@ class Renderer
 .rapport-doc .rp-bars td{padding:3px 4px}
 .rapport-doc .rp-bars .rp-bars-l{width:45%}
 .rapport-doc .rp-bars .rp-bars-v{width:36px;text-align:right;font-weight:600}
-.rapport-doc .rp-gauges{display:flex;flex-wrap:wrap;gap:24px;margin:0 0 14px}
-.rapport-doc .rp-gauge-box{width:150px;text-align:center;break-inside:avoid}
-.rapport-doc .rp-gauge{width:120px;height:120px;margin:0 auto;border-radius:50%;background:conic-gradient(var(--c) calc(var(--v) * 1%),#F3F5F8 0);display:flex;align-items:center;justify-content:center}
-.rapport-doc .rp-gauge>div{width:90px;height:90px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.rapport-doc .rp-gauge strong{font-size:15px}
-.rapport-doc .rp-gauge small{font-size:10px;color:#5B6474}
-.rapport-doc .rp-gauge-label{font-size:12px;margin-top:6px}
 .rapport-doc table.rp-matrix td{height:56px;width:30%}
 .rapport-doc .rp-matrix .rp-quick{background:#E7F5EC}
 .rapport-doc .rp-matrix .rp-heavy{background:#FDF1E7}
@@ -1710,8 +1766,8 @@ table.rp-page{display:flex;flex-direction:column;flex:1}
 table.rp-page>thead,table.rp-page>tbody,table.rp-page>tfoot,table.rp-page>*>tr,table.rp-page>*>tr>td{display:block}
 table.rp-page>tbody{flex:1;padding-bottom:16px}
 }
-@container (max-width:600px){.rapport-doc .rp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.rapport-doc .rp-sign-grid{grid-template-columns:1fr}}
-@container (max-width:440px){.rapport-doc .rp-grid,.rapport-doc .rp-cards,.rapport-doc .rp-two,.rp-cover-cards{grid-template-columns:1fr}.rp-cover-card:nth-child(odd){border-right:0}.rp-cover-card:not(:last-child){border-bottom:1px solid #E3E6EB}.rp-cover-panel{display:none}}
+@container (max-width:600px){.rapport-doc .rp-grid,.rapport-doc .rp-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.rapport-doc .rp-sign-grid{grid-template-columns:1fr}}
+@container (max-width:440px){.rapport-doc .rp-grid,.rapport-doc .rp-kpis,.rapport-doc .rp-cards,.rapport-doc .rp-two,.rp-cover-cards{grid-template-columns:1fr}.rp-cover-card:nth-child(odd){border-right:0}.rp-cover-card:not(:last-child){border-bottom:1px solid #E3E6EB}.rp-cover-panel{display:none}}
 @media print{
 .rp-screen-only{display:none!important}
 .rp-viewer{background:none;padding:0;overflow:visible}

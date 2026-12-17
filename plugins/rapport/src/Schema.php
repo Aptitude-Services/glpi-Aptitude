@@ -261,12 +261,13 @@ class Schema
         ];
     }
 
-    /** @return list<array{title: string, fields: list<array<string, mixed>>}> */
+    /** @return list<array{title: string, number: int|null, fields: list<array<string, mixed>>}> */
     private static function preventif(): array
     {
         return [
             [
                 'title'  => __('Contexte de la visite', 'rapport'),
+                'number' => 1,
                 'fields' => [
                     ['key' => 'visit_number', 'label' => __('Visite n°', 'rapport'), 'type' => 'int'],
                     ['key' => 'visits_planned', 'label' => __('Nombre de visites prévues (contrat)', 'rapport'), 'type' => 'int'],
@@ -274,9 +275,15 @@ class Schema
                     ['key' => 'planned_on', 'label' => __('Planifiée le', 'rapport'), 'type' => 'date'],
                     ['key' => 'start', 'label' => __('Début', 'rapport'), 'type' => 'datetime', 'required' => true],
                     ['key' => 'end', 'label' => __('Fin', 'rapport'), 'type' => 'datetime'],
-                    ['key' => 'mode', 'label' => __('Mode', 'rapport'), 'type' => 'select', 'options' => 'modes'],
-                    ['key' => 'level', 'label' => __('Niveau', 'rapport'), 'type' => 'select', 'options' => 'levels'],
-                    ['key' => 'technicians', 'label' => __('Technicien(s)', 'rapport'), 'type' => 'text'],
+                    ['key' => 'mode', 'label' => __('Mode d\'intervention', 'rapport'), 'type' => 'select', 'options' => 'modes'],
+                    ['key' => 'level', 'label' => __('Niveau d\'intervention', 'rapport'), 'type' => 'select', 'options' => 'levels'],
+                    ['key' => 'technicians', 'label' => __('Intervenant(s)', 'rapport'), 'type' => 'text'],
+                ],
+            ],
+            [
+                'title'  => __('Équipements', 'rapport'),
+                'number' => 2,
+                'fields' => [
                     ['key' => 'equipments', 'label' => __('Équipements', 'rapport'), 'type' => 'table', 'columns' => [
                         ['key' => 'name', 'label' => __('Équipement', 'rapport'), 'type' => 'text'],
                         ['key' => 'serial', 'label' => __('N° de série', 'rapport'), 'type' => 'text', 'width' => '12rem'],
@@ -286,12 +293,14 @@ class Schema
             ],
             [
                 'title'  => __('Synthèse', 'rapport'),
+                'number' => 3,
                 'fields' => [
                     ['key' => 'summary', 'label' => __('Synthèse de la visite', 'rapport'), 'type' => 'textarea', 'rows' => 5],
                 ],
             ],
             [
-                'title'  => __('Contrôles', 'rapport'),
+                'title'  => __('Contrôles réalisés', 'rapport'),
+                'number' => 4,
                 'fields' => [
                     ['key' => 'controls', 'label' => __('Contrôles', 'rapport'), 'type' => 'table', 'columns' => [
                         ['key' => 'category', 'label' => __('Catégorie', 'rapport'), 'type' => 'select', 'options' => 'categories', 'width' => '13rem'],
@@ -304,6 +313,7 @@ class Schema
             ],
             [
                 'title'  => __('Opérations réalisées', 'rapport'),
+                'number' => 5,
                 'fields' => [
                     ['key' => 'operations', 'label' => __('Opérations', 'rapport'), 'type' => 'table', 'columns' => [
                         ['key' => 'time', 'label' => __('Heure', 'rapport'), 'type' => 'text', 'width' => '6rem', 'placeholder' => '10:15'],
@@ -314,6 +324,7 @@ class Schema
             ],
             [
                 'title'  => __('Anomalies et recommandations', 'rapport'),
+                'number' => 6,
                 'fields' => [
                     ['key' => 'recommendations', 'label' => __('Recommandations', 'rapport'), 'type' => 'table', 'columns' => [
                         ['key' => 'recommendation', 'label' => __('Recommandation', 'rapport'), 'type' => 'text'],
@@ -327,6 +338,7 @@ class Schema
             ],
             [
                 'title'  => __('Indicateurs', 'rapport'),
+                'number' => 7,
                 'fields' => [
                     ['key' => 'indicators', 'label' => __('Indicateurs', 'rapport'), 'type' => 'table', 'columns' => [
                         ['key' => 'indicator', 'label' => __('Indicateur', 'rapport'), 'type' => 'text'],
@@ -336,11 +348,18 @@ class Schema
                 ],
             ],
             [
-                'title'  => __('Suite', 'rapport'),
+                'title'  => __('Suite à donner', 'rapport'),
+                'number' => 8,
                 'fields' => [
                     ['key' => 'next_date', 'label' => __('Date de la prochaine intervention', 'rapport'), 'type' => 'date'],
                     ['key' => 'next_subject', 'label' => __('Objet de la prochaine intervention', 'rapport'), 'type' => 'text'],
-                    ['key' => 'client_rep_name', 'label' => __('Représentant du client', 'rapport'), 'type' => 'text'],
+                ],
+            ],
+            [
+                'title'  => __('Signatures et annexes', 'rapport'),
+                'number' => null,
+                'fields' => [
+                    ['key' => 'client_rep_name', 'label' => __('Nom du représentant du client', 'rapport'), 'type' => 'text'],
                     ['key' => 'client_rep_role', 'label' => __('Fonction du représentant', 'rapport'), 'type' => 'text'],
                     ['key' => 'annexes', 'label' => __('Annexes', 'rapport'), 'type' => 'textarea', 'rows' => 2,
                         'help' => __('Une annexe par ligne.', 'rapport')],
