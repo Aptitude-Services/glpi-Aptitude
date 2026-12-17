@@ -58,12 +58,13 @@ class Schema
                 'planned' => __('Planifiée', 'rapport'),
                 'pending' => __('En attente', 'rapport'),
             ],
-            'test_results'        => ['ok' => __('Validé', 'rapport'), 'ko' => __('Échec', 'rapport')],
-            'billing'             => ['contract' => __('Contrat', 'rapport'), 'extra' => __('Hors contrat', 'rapport')],
-            'client_confirmation' => [
-                'confirmed' => __('Confirmée', 'rapport'),
-                'pending'   => __('En attente', 'rapport'),
-                'refused'   => __('Non confirmée', 'rapport'),
+            'test_results'        => ['ok' => __('Conforme', 'rapport'), 'ko' => __('Non conforme', 'rapport')],
+            'recurrences'         => ['first' => __('Première occurrence', 'rapport'), 'recurrent' => __('Récurrent', 'rapport')],
+            'satisfactions'       => [
+                'very_satisfied' => __('Très satisfait', 'rapport'),
+                'satisfied'      => __('Satisfait', 'rapport'),
+                'unsatisfied'    => __('Insatisfait', 'rapport'),
+                'not_given'      => __('Non exprimée', 'rapport'),
             ],
             'periodicity'         => [
                 'monthly'   => __('Mensuelle', 'rapport'),
@@ -142,31 +143,40 @@ class Schema
         };
     }
 
-    /** @return list<array{title: string, fields: list<array<string, mixed>>}> */
+    /**
+     * Saisie du curatif, dans l'ordre et sous les intitulés du document (maquette
+     * « Rapport curatif ») ; « number » = numéro de la section du document.
+     *
+     * @return list<array{title: string, number?: ?int, fields: list<array<string, mixed>>}>
+     */
     private static function curatif(): array
     {
         return [
             [
-                'title'  => __('Intervention', 'rapport'),
+                'title'  => __('Informations générales', 'rapport'),
+                'number' => 1,
                 'fields' => [
                     ['key' => 'level', 'label' => __('Niveau d\'intervention', 'rapport'), 'type' => 'select', 'options' => 'levels'],
-                    ['key' => 'equipment', 'label' => __('Équipement(s) concerné(s)', 'rapport'), 'type' => 'text',
+                    ['key' => 'mode', 'label' => __('Mode d\'intervention', 'rapport'), 'type' => 'select', 'options' => 'modes'],
+                    ['key' => 'equipment', 'label' => __('Équipement(s)', 'rapport'), 'type' => 'text',
                         'help' => __('Séparés par des virgules ; repris dans le top des équipements du trimestriel.', 'rapport')],
                 ],
             ],
             [
                 'title'  => __('Description et impact', 'rapport'),
+                'number' => 2,
                 'fields' => [
-                    ['key' => 'symptoms', 'label' => __('Symptômes', 'rapport'), 'type' => 'textarea'],
                     ['key' => 'incident_start', 'label' => __('Début de l\'incident', 'rapport'), 'type' => 'datetime'],
+                    ['key' => 'degraded_services', 'label' => __('Service impacté', 'rapport'), 'type' => 'text', 'placeholder' => __('Service / application', 'rapport')],
+                    ['key' => 'users_affected', 'label' => __('Utilisateurs touchés', 'rapport'), 'type' => 'text', 'placeholder' => __('Nombre / périmètre', 'rapport')],
+                    ['key' => 'symptoms', 'label' => __('Symptômes signalés', 'rapport'), 'type' => 'textarea'],
                     ['key' => 'interruption', 'label' => __('Durée d\'interruption de service', 'rapport'), 'type' => 'text',
-                        'placeholder' => '2 h 50', 'help' => __('Exemples : « 2 h 50 », « 45 min », « 1 j 3 h ». Sert au calcul de la disponibilité.', 'rapport')],
-                    ['key' => 'users_affected', 'label' => __('Utilisateurs touchés', 'rapport'), 'type' => 'text'],
-                    ['key' => 'degraded_services', 'label' => __('Services dégradés', 'rapport'), 'type' => 'textarea', 'rows' => 2],
+                        'placeholder' => '2 h 50', 'help' => __('Exemples : « 2 h 50 », « 45 min », « 1 j 3 h ». Non imprimée : sert au calcul de la disponibilité du trimestriel.', 'rapport')],
                 ],
             ],
             [
                 'title'  => __('Chronologie', 'rapport'),
+                'number' => 3,
                 'fields' => [
                     ['key' => 'timeline', 'label' => __('Chronologie', 'rapport'), 'type' => 'table', 'columns' => [
                         ['key' => 'date', 'label' => __('Date', 'rapport'), 'type' => 'date', 'width' => '10rem'],
@@ -176,11 +186,19 @@ class Schema
                 ],
             ],
             [
-                'title'  => __('Diagnostic et solution', 'rapport'),
+                'title'  => __('Diagnostic', 'rapport'),
+                'number' => 4,
                 'fields' => [
                     ['key' => 'cause_category', 'label' => __('Catégorie de cause', 'rapport'), 'type' => 'select', 'options' => 'cause_categories', 'required' => true],
                     ['key' => 'diag_state', 'label' => __('État du diagnostic', 'rapport'), 'type' => 'select', 'options' => 'diag_states', 'required' => true],
-                    ['key' => 'diagnosis', 'label' => __('Diagnostic', 'rapport'), 'type' => 'textarea'],
+                    ['key' => 'diagnosis', 'label' => __('Analyse', 'rapport'), 'type' => 'textarea',
+                        'placeholder' => __('Vérifications effectuées, cause racine identifiée et éléments qui la confirment.', 'rapport')],
+                ],
+            ],
+            [
+                'title'  => __('Solution', 'rapport'),
+                'number' => 5,
+                'fields' => [
                     ['key' => 'workaround_state', 'label' => __('Solution temporaire', 'rapport'), 'type' => 'select', 'options' => 'workaround_states'],
                     ['key' => 'workaround', 'label' => __('Détail de la solution temporaire', 'rapport'), 'type' => 'textarea', 'rows' => 2],
                     ['key' => 'fix_state', 'label' => __('Correction définitive', 'rapport'), 'type' => 'select', 'options' => 'fix_states', 'required' => true],
@@ -188,33 +206,52 @@ class Schema
                 ],
             ],
             [
-                'title'  => __('Tests et suivi', 'rapport'),
+                'title'  => __('Tests de validation', 'rapport'),
+                'number' => 7,
                 'fields' => [
-                    ['key' => 'tests', 'label' => __('Tests', 'rapport'), 'type' => 'table', 'columns' => [
-                        ['key' => 'test', 'label' => __('Test', 'rapport'), 'type' => 'text'],
+                    ['key' => 'tests', 'label' => __('Tests de validation', 'rapport'), 'type' => 'table', 'columns' => [
+                        ['key' => 'test', 'label' => __('Test effectué', 'rapport'), 'type' => 'text'],
+                        ['key' => 'expected', 'label' => __('Résultat attendu', 'rapport'), 'type' => 'text'],
                         ['key' => 'result', 'label' => __('Résultat', 'rapport'), 'type' => 'select', 'options' => 'test_results', 'width' => '10rem'],
                     ]],
+                ],
+            ],
+            [
+                'title'  => __('Temps passé', 'rapport'),
+                'number' => 8,
+                'fields' => [
                     ['key' => 'time_spent', 'label' => __('Temps passé', 'rapport'), 'type' => 'table', 'columns' => [
-                        ['key' => 'phase', 'label' => __('Phase', 'rapport'), 'type' => 'text'],
+                        ['key' => 'date', 'label' => __('Date', 'rapport'), 'type' => 'date', 'width' => '10rem'],
+                        ['key' => 'technician', 'label' => __('Intervenant', 'rapport'), 'type' => 'text', 'width' => '13rem'],
+                        ['key' => 'phase', 'label' => __('Tâche', 'rapport'), 'type' => 'text'],
                         ['key' => 'duration', 'label' => __('Durée', 'rapport'), 'type' => 'text', 'width' => '8rem', 'placeholder' => '1 h 30'],
-                        ['key' => 'billing', 'label' => __('Contrat / hors contrat', 'rapport'), 'type' => 'select', 'options' => 'billing', 'width' => '11rem'],
                     ]],
-                    ['key' => 'time_comment', 'label' => __('Commentaire sur le temps passé', 'rapport'), 'type' => 'textarea', 'rows' => 2],
+                ],
+            ],
+            [
+                'title'  => __('Actions de suivi', 'rapport'),
+                'number' => 9,
+                'fields' => [
                     ['key' => 'followups', 'label' => __('Actions de suivi', 'rapport'), 'type' => 'table', 'columns' => [
                         ['key' => 'action', 'label' => __('Action', 'rapport'), 'type' => 'text'],
-                        ['key' => 'owner', 'label' => __('Responsable', 'rapport'), 'type' => 'text', 'width' => '12rem'],
+                        ['key' => 'owner', 'label' => __('Responsable', 'rapport'), 'type' => 'text', 'width' => '12rem', 'placeholder' => __('Aptitude / Client', 'rapport')],
                         ['key' => 'due', 'label' => __('Échéance', 'rapport'), 'type' => 'date', 'width' => '10rem'],
-                        ['key' => 'ticket', 'label' => __('Ticket', 'rapport'), 'type' => 'text', 'width' => '7rem'],
                     ]],
                 ],
             ],
             [
                 'title'  => __('Clôture', 'rapport'),
+                'number' => 10,
                 'fields' => [
+                    ['key' => 'recurrence', 'label' => __('Récurrence', 'rapport'), 'type' => 'select', 'options' => 'recurrences'],
+                    ['key' => 'satisfaction', 'label' => __('Satisfaction client', 'rapport'), 'type' => 'select', 'options' => 'satisfactions'],
                     ['key' => 'closure_reason', 'label' => __('Motif de clôture', 'rapport'), 'type' => 'textarea', 'rows' => 2],
-                    ['key' => 'recurrence', 'label' => __('Récurrence', 'rapport'), 'type' => 'text',
-                        'help' => __('Incident déjà rencontré ? Références des tickets précédents.', 'rapport')],
-                    ['key' => 'client_confirmation', 'label' => __('Confirmation du client', 'rapport'), 'type' => 'select', 'options' => 'client_confirmation'],
+                ],
+            ],
+            [
+                'title'  => __('Signatures et annexes', 'rapport'),
+                'number' => null,
+                'fields' => [
                     ['key' => 'client_rep_name', 'label' => __('Nom du représentant du client', 'rapport'), 'type' => 'text'],
                     ['key' => 'client_rep_role', 'label' => __('Fonction du représentant', 'rapport'), 'type' => 'text'],
                     ['key' => 'annexes', 'label' => __('Annexes', 'rapport'), 'type' => 'textarea', 'rows' => 2,
@@ -464,7 +501,8 @@ class Schema
     // ------------------------------------------------------------------
 
     /**
-     * Formulaire de saisie complet (sections numérotées à partir de $first_number).
+     * Formulaire de saisie complet. Sections numérotées à partir de $first_number,
+     * sauf celles qui donnent leur numéro (« number », null = sans numéro).
      *
      * @param array<string, mixed> $data
      */
@@ -473,8 +511,10 @@ class Schema
         $html = '';
         $num  = $first_number;
         foreach (self::forType($type) as $section) {
+            $number = array_key_exists('number', $section) ? $section['number'] : $num++;
+            $title  = $number === null ? $section['title'] : sprintf('%02d. %s', $number, $section['title']);
             $html .= '<div class="card mb-3"><div class="card-header"><h4 class="card-title">'
-                . htmlescape($num++ . '. ' . $section['title']) . '</h4></div><div class="card-body"><div class="row">';
+                . htmlescape($title) . '</h4></div><div class="card-body"><div class="row">';
             foreach ($section['fields'] as $field) {
                 $html .= self::renderField($field, $data[$field['key']] ?? null);
             }

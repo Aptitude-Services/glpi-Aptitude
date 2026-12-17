@@ -54,8 +54,68 @@ class Builder
                 'symptoms'       => self::toText($ticket->fields['content'] ?? ''),
                 'incident_start' => (string) $ticket->fields['date'],
                 'timeline'       => self::timeline($ticket),
+                'time_spent'     => self::timeSpent($ticket),
             ],
         ];
+    }
+
+    /**
+     * Temps passé, repris des tâches du ticket qui ont une durée : date, intervenant,
+     * tâche (catégorie de la tâche, sinon début du texte d'une tâche publique), durée.
+     *
+     * @return list<array{date: string, technician: string, phase: string, duration: string}>
+     */
+    public static function timeSpent(Ticket $ticket): array
+    {
+        /** @var \DBmysql $DB */
+        global $DB;
+
+        $rows = [];
+        foreach (
+            $DB->request([
+                'SELECT' => ['date', 'begin', 'content', 'is_private', 'actiontime', 'users_id', 'users_id_tech', 'taskcategories_id'],
+                'FROM'   => 'glpi_tickettasks',
+                'WHERE'  => ['tickets_id' => $ticket->getID(), 'actiontime' => ['>', 0]],
+                'ORDER'  => ['date ASC', 'id ASC'],
+            ]) as $task
+        ) {
+            $user  = (int) ($task['users_id_tech'] ?: $task['users_id']);
+            $phase = (int) $task['taskcategories_id'] > 0
+                ? (string) \Dropdown::getDropdownName('glpi_taskcategories', (int) $task['taskcategories_id'], false, true, false)
+                : '';
+            if ($phase === '' && (int) $task['is_private'] === 0) {
+                $phase = preg_replace('/\s+/u', ' ', self::toText($task['content'] ?? '')) ?? '';
+                if (mb_strlen($phase) > 80) {
+                    $phase = mb_substr($phase, 0, 79) . '…';
+                }
+            }
+            $rows[] = [
+                'date'       => substr((string) ($task['begin'] ?: $task['date']), 0, 10),
+                'technician' => $user > 0 ? User::getFriendlyNameById($user) : '',
+                'phase'      => $phase !== '' ? $phase : __('Intervention', 'rapport'),
+                'duration'   => self::formatMinutes((int) round((int) $task['actiontime'] / 60)),
+            ];
+        }
+        return $rows;
+    }
+
+    /** Site du ticket : son lieu, sinon celui du premier équipement lié qui en a un. */
+    public static function ticketLocation(Ticket $ticket): string
+    {
+        /** @var \DBmysql $DB */
+        global $DB;
+
+        $locations_id = (int) ($ticket->fields['locations_id'] ?? 0);
+        if ($locations_id <= 0) {
+            foreach ($DB->request(['FROM' => 'glpi_items_tickets', 'WHERE' => ['tickets_id' => $ticket->getID()], 'ORDER' => ['id ASC']]) as $row) {
+                $item = getItemForItemtype((string) $row['itemtype']);
+                if ($item instanceof CommonDBTM && $item->getFromDB((int) $row['items_id']) && (int) ($item->fields['locations_id'] ?? 0) > 0) {
+                    $locations_id = (int) $item->fields['locations_id'];
+                    break;
+                }
+            }
+        }
+        return $locations_id > 0 ? (string) \Dropdown::getDropdownName(Location::getTable(), $locations_id, false, false, false) : '';
     }
 
     /**
@@ -132,8 +192,8 @@ class Builder
             $events[] = [$date, $label . ($text !== '' ? ' : ' . $text : '')];
         };
 
-        $add($f['date'] ?? null, __('Ouverture du ticket', 'rapport'), (string) ($f['name'] ?? ''));
-        $add($f['takeintoaccountdate'] ?? null, __('Prise en compte', 'rapport'));
+        $add($f['date'] ?? null, __('Ouverture du ticket', 'rapport'));
+        $add($f['takeintoaccountdate'] ?? null, __('Prise en charge par l\'intervenant', 'rapport'));
 
         // Changements de statut (historique du ticket, option de recherche 12 = statut).
         $statuses = Ticket::getAllStatusArray();
@@ -175,7 +235,7 @@ class Builder
             $add($solution['date'], __('Solution', 'rapport'), $solution['content']);
         }
         $add($f['solvedate'] ?? null, __('Résolution', 'rapport'));
-        $add($f['closedate'] ?? null, __('Clôture', 'rapport'));
+        $add($f['closedate'] ?? null, __('Clôture du ticket', 'rapport'));
 
         usort($events, static fn($a, $b) => strcmp((string) $a[0], (string) $b[0]));
 
@@ -292,6 +352,7 @@ class Builder
                 'priority'            => (int) $f['priority'],
                 'priority_label'      => Ticket::getPriorityName((int) $f['priority']),
                 'type_label'          => Ticket::getTicketTypeName((int) $f['type']),
+                'location'            => self::ticketLocation($ticket),
             ],
             'sla'       => self::slaInfo($ticket),
             'items'     => self::ticketItems($tickets_id),
