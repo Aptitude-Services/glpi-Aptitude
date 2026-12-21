@@ -193,13 +193,26 @@ class ContractOffer extends CommonDBTM
     // ---------------------------------------------------------------------
 
     /**
-     * Le contenu de l'offre (critères, forfait) est fixé par l'ESN : un compte client
-     * (utilisateur ou admin d'une entité) le voit en lecture seule, même s'il a le droit
-     * de modifier le contrat.
+     * Le contenu de l'offre (critères hors formule, exclusions, critères sur mesure, forfait)
+     * personnalise le contrat d'un client : seul un super-administrateur de l'ESN le modifie.
+     * Les autres comptes le voient en lecture seule, même s'ils ont le droit de modifier le
+     * contrat : un compte client (utilisateur ou admin d'une entité) comme un admin Aptitude.
      */
     public static function canEditOffer(Contract $contract): bool
     {
-        return !self::isClientAccount() && $contract->can($contract->getID(), UPDATE);
+        return self::isSuperAdmin()
+            && !self::isClientAccount()
+            && $contract->can($contract->getID(), UPDATE);
+    }
+
+    /**
+     * Super-administrateur, au sens de GLPI (Profile::getSuperAdminProfilesId()) : profil actif
+     * de l'interface standard qui peut modifier les profils, c'est-à-dire le profil Super-Admin,
+     * même renommé.
+     */
+    private static function isSuperAdmin(): bool
+    {
+        return Session::getCurrentInterface() === 'central' && Session::haveRight('profile', UPDATE);
     }
 
     /**
@@ -264,11 +277,14 @@ class ContractOffer extends CommonDBTM
         // Un interrupteur par critère : coché = dans le contrat. Décocher un critère de la
         // formule l'exclut, cocher un autre critère l'ajoute en supplément.
         echo Html::hidden('_board', ['value' => 1]);
-        echo '<div class="alert alert-info mb-3"><i class="ti ti-info-circle me-1"></i>'
-            . htmlescape($canedit
-                ? __('Contenu du contrat = critères de la formule + suppléments − exclusions. Décochez un critère de la formule pour l\'exclure de ce contrat ; cochez un autre critère pour l\'ajouter en supplément.', 'formule')
-                : __('Contenu du contrat = critères de la formule + suppléments − exclusions. Il est fixé par votre contrat et ne se modifie pas ici.', 'formule'))
-            . '</div>';
+        if ($canedit) {
+            $help = __('Contenu du contrat = critères de la formule + suppléments − exclusions. Décochez un critère de la formule pour l\'exclure de ce contrat ; cochez un autre critère pour l\'ajouter en supplément.', 'formule');
+        } elseif (self::isClientAccount()) {
+            $help = __('Contenu du contrat = critères de la formule + suppléments − exclusions. Il est fixé par votre contrat et ne se modifie pas ici.', 'formule');
+        } else {
+            $help = __('Contenu du contrat = critères de la formule + suppléments − exclusions. Seul un super-administrateur peut le personnaliser.', 'formule');
+        }
+        echo '<div class="alert alert-info mb-3"><i class="ti ti-info-circle me-1"></i>' . htmlescape($help) . '</div>';
         echo CriteriaBoard::render(Criterion::getBoardCatalog(), $content['final'], [
             'canedit'    => $canedit,
             'can_add'    => Criterion::canCreate(),
