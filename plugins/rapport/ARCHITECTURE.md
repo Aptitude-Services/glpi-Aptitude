@@ -146,9 +146,9 @@ racine voit le COMEX, tant que l'entité active est la racine.
 
 | Table | Contenu |
 |---|---|
-| `glpi_plugin_rapport_signatures` | Une ligne par signature : rôle (`author`, `validator`, `client`), signataire, décision et réserves, image PNG, méthode (`session`, `link`), empreinte du contenu, IP, navigateur, date UTC, sceau, annulation |
+| `glpi_plugin_rapport_signatures` | Une ligne par signature : rôle (`author`, `validator`, `client`), signataire, décision et réserves, image PNG et son origine (`image_source` : `drawn`, `imported`, depuis la 2.3), méthode (`session`, `link`), empreinte du contenu, IP, navigateur, date UTC, sceau, annulation |
 | `glpi_plugin_rapport_recipients` | Destinataires d'un envoi et leur jeton personnel (64 caractères hexadécimaux) |
-| `glpi_plugin_rapport_usersignatures` | Signature mémorisée de chaque intervenant |
+| `glpi_plugin_rapport_usersignatures` | Signature mémorisée de chaque intervenant, et son origine (`image_source`) |
 
 - **Empreinte** : `Report::computeContentHash()` couvre la référence, le type, l'intitulé, le ticket, le contrat,
   les entités, la période, le rédacteur et les données (contenu figé compris), **hors** nom du valideur et date
@@ -159,6 +159,14 @@ racine voit le COMEX, tant que l'entité active est la racine.
   `outdated` si le rapport a changé depuis ; `altered` si l'enregistrement a été modifié (sceau HMAC-SHA256 avec la clé GLPI).
 - **Image** : `Signature::sanitizeImage()` ré-encode le PNG avec GD (taille, dimensions, nombre minimal de points tracés) ;
   aucun contenu fourni par le client n'est affiché sans ce ré-encodage.
+- **Image importée (2.3)** : traitée dans le navigateur (`Signature::padScript()`) : PNG ou JPG de 2 Mo au plus, réduit à
+  1 600 px, luminance du papier prise au 75e centile, pixels plus clairs que (papier − 30) transparents, opacité
+  progressive jusqu'à (papier − 120), recadrage sur l'encre, puis dessin dans le cadre. Le serveur reçoit le cadre en PNG,
+  contrôlé par `sanitizeImage()` comme un tracé ; le fichier d'origine n'est jamais envoyé (champ fichier sans `name`).
+  Le champ caché `signature_source` donne l'origine (`Signature::source()` : `imported`, sinon `drawn`).
+- **Origine et sceau** : `image_source` n'entre dans le sceau que pour une image importée ; les signatures tracées, dont
+  celles d'avant la 2.3, gardent exactement le même sceau. Changer l'origine en base rend la signature « altérée ».
+  L'origine est notée dans l'historique (« (image importée) ») mais n'est pas imprimée.
 - **Lien personnel** : `NotificationTargetReport::addAdditionnalUserInfo()` crée un jeton par destinataire à l'envoi
   (GLPI construit alors un message par destinataire). `Report::findByToken()` accepte aussi l'ancien jeton commun (`ack_token`).
 - **Page publique** `front/ack.php` (sans session, pare-feu `STRATEGY_NO_CHECK`) : accusé de réception, puis signature.

@@ -811,9 +811,9 @@ class Report extends CommonDBTM
     /**
      * Saisie d'une signature (formulaire GLPI ou page publique).
      *
-     * @param array<string, mixed> $input signature_image, signature_consent ; client : signer_name,
-     *                                    signer_function, decision, reservations
-     * @return array{image: string, name: string, function: string, decision: string, comment: string}|string
+     * @param array<string, mixed> $input signature_image, signature_source, signature_consent ;
+     *                                    client : signer_name, signer_function, decision, reservations
+     * @return array{image: string, source: string, name: string, function: string, decision: string, comment: string}|string
      *         la signature, ou le message d'erreur
      */
     public static function signatureInput(array $input, bool $client = false, bool $need_name = false): array|string
@@ -838,6 +838,7 @@ class Report extends CommonDBTM
         }
         return [
             'image'    => $image,
+            'source'   => Signature::source((string) ($input['signature_source'] ?? '')),
             'name'     => mb_substr($name, 0, 150),
             'function' => mb_substr(trim((string) ($input['signer_function'] ?? '')), 0, 150),
             'decision' => $decision,
@@ -860,6 +861,14 @@ class Report extends CommonDBTM
     private function logEvent(string $message): void
     {
         Log::history($this->getID(), self::class, [0, '', $message], '', Log::HISTORY_LOG_SIMPLE_MESSAGE);
+    }
+
+    /** Ligne de l'historique d'une signature : « (image importée) » ajouté si c'est le cas. */
+    private function logSignature(string $message, string $source): void
+    {
+        $this->logEvent($source === Signature::SOURCE_IMPORTED
+            ? sprintf(__('%s (image importée)', 'rapport'), $message)
+            : $message);
     }
 
     /**
@@ -909,7 +918,8 @@ class Report extends CommonDBTM
                 'date_submit' => $_SESSION['glpi_currenttime'],
                 'data'        => self::encode($data),
             ]) && Signature::record($this, Signature::ROLE_AUTHOR, $signature['image'], $this->computeContentHash(), $signer + [
-                'method' => Signature::METHOD_SESSION,
+                'method'       => Signature::METHOD_SESSION,
+                'image_source' => $signature['source'],
             ]);
             if (!$done) {
                 $DB->rollBack();
@@ -922,9 +932,9 @@ class Report extends CommonDBTM
         }
 
         if (!empty($input['save_signature'])) {
-            Signature::saveImage($signer['users_id'], $signature['image']);
+            Signature::saveImage($signer['users_id'], $signature['image'], $signature['source']);
         }
-        $this->logEvent(sprintf(__('Signé par l\'intervenant : %s', 'rapport'), $signer['name']));
+        $this->logSignature(sprintf(__('Signé par l\'intervenant : %s', 'rapport'), $signer['name']), $signature['source']);
         $this->raise('submit');
         return true;
     }
@@ -1001,7 +1011,8 @@ class Report extends CommonDBTM
                 'data'               => $this->fields['data'],
                 'fingerprint'        => $this->fields['fingerprint'],
             ]) && Signature::record($this, Signature::ROLE_VALIDATOR, $signature['image'], $this->computeContentHash(), $signer + [
-                'method' => Signature::METHOD_SESSION,
+                'method'       => Signature::METHOD_SESSION,
+                'image_source' => $signature['source'],
             ]);
             if (!$done) {
                 $DB->rollBack();
@@ -1014,9 +1025,9 @@ class Report extends CommonDBTM
         }
 
         if (!empty($input['save_signature'])) {
-            Signature::saveImage($signer['users_id'], $signature['image']);
+            Signature::saveImage($signer['users_id'], $signature['image'], $signature['source']);
         }
-        $this->logEvent(sprintf(__('Signé par le valideur : %s', 'rapport'), $signer['name']));
+        $this->logSignature(sprintf(__('Signé par le valideur : %s', 'rapport'), $signer['name']), $signature['source']);
         $this->raise('validate');
         return true;
     }
@@ -1211,23 +1222,24 @@ class Report extends CommonDBTM
     }
 
     /**
-     * @param array{image: string, decision: string, comment: string} $signature
-     * @param array<string, mixed>                                      $signer
+     * @param array{image: string, source: string, decision: string, comment: string} $signature
+     * @param array<string, mixed>                                                      $signer
      */
     private function recordClientSignature(array $signature, array $signer, string $received_by): bool
     {
-        $signer['decision'] = $signature['decision'];
-        $signer['comment']  = $signature['comment'];
+        $signer['decision']     = $signature['decision'];
+        $signer['comment']      = $signature['comment'];
+        $signer['image_source'] = $signature['source'];
         if (!Signature::record($this, Signature::ROLE_CLIENT, $signature['image'], $this->computeContentHash(), $signer)) {
             return false;
         }
         $this->markReceived($received_by, (int) ($signer['users_id'] ?? 0));
-        $this->logEvent(sprintf(
+        $this->logSignature(sprintf(
             $signature['decision'] === Signature::DECISION_RESERVATIONS
                 ? __('Signé par le client, avec réserves : %s', 'rapport')
                 : __('Signé par le client : %s', 'rapport'),
             (string) $signer['name']
-        ));
+        ), $signature['source']);
         $this->raise('sign');
         return true;
     }
@@ -1376,16 +1388,18 @@ class Report extends CommonDBTM
     }
 
     /**
-     * Formulaire de signature : champs propres ($fields), zone de signature, case de
-     * certification et bouton. Intervenants et valideurs retrouvent leur tracé mémorisé.
+     * Formulaire de signature : champs propres ($fields), zone de signature (tracé ou image
+     * importée), case de certification et bouton. Intervenants et valideurs retrouvent leur
+     * signature mémorisée.
      */
     private function signForm(string $action, string $button, string $button_class, string $consent, bool $staff, string $fields = ''): string
     {
-        $saved = $staff ? Signature::savedImage((int) Session::getLoginUserID()) : '';
+        $memo  = $staff ? Signature::savedSignature((int) Session::getLoginUserID()) : ['image' => '', 'source' => Signature::SOURCE_DRAWN];
+        $saved = $memo['image'];
         return '<form method="post" action="' . htmlescape(self::getFormURL()) . '" class="rapport-signform mb-3">'
             . '<input type="hidden" name="id" value="' . (int) $this->getID() . '">'
             . $fields
-            . '<div class="mb-2">' . Signature::padHtml($saved) . '</div>'
+            . '<div class="mb-2">' . Signature::padHtml($saved, $memo['source']) . '</div>'
             . ($staff
                 ? '<label class="form-check mb-1"><input class="form-check-input" type="checkbox" name="save_signature" value="1"' . ($saved !== '' ? ' checked' : '') . '>'
                     . '<span class="form-check-label">' . htmlescape(__('Mémoriser ma signature pour les prochains rapports', 'rapport')) . '</span></label>'

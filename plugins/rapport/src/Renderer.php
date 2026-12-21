@@ -37,7 +37,6 @@ class Renderer
 
     private const ICON_SIGN  = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
     private const ICON_ANNEX = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg>';
-    private const ICON_CHECK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 
     private static bool $css_done = false;
 
@@ -1027,7 +1026,6 @@ class Renderer
                 (string) ($s['validator'] ?? ''),
                 $validated ? sprintf(__('Validation électronique le %s', 'rapport'), self::dateAt($c['date_validation'])) : '',
                 '',
-                $validated ? '<div class="rp-sign-ok">' . self::ICON_CHECK . self::e(__('Validé', 'rapport')) . '</div>' : '',
                 'rp-sign-valid'
             )
             . self::signBlock(
@@ -1048,13 +1046,13 @@ class Renderer
      *
      * @param array<string, mixed>|null $sig ligne de Signature avec son état (`state`)
      */
-    private static function signBlock(string $title, ?array $sig, string $name, string $detail, string $box, string $badge = '', string $class = ''): string
+    private static function signBlock(string $title, ?array $sig, string $name, string $detail, string $box, string $class = ''): string
     {
         $html = '<div class="rp-sign' . ($class !== '' ? ' ' . $class : '') . '"><div class="rp-sign-t">' . self::e($title) . '</div>';
         if ($sig === null) {
             return $html . '<div class="rp-sign-n">' . self::e($name) . '</div><div class="rp-sign-d">' . self::e($detail) . '</div>'
                 . ($box !== '' ? '<div class="rp-sign-box"></div><div class="rp-sign-c">' . self::e($box) . '</div>' : '')
-                . $badge . '</div>';
+                . '</div>';
         }
         $who = (string) $sig['name'] . ((string) $sig['function'] !== '' ? ', ' . $sig['function'] : '');
         $html .= '<div class="rp-sign-n">' . self::e($who) . '</div>'
@@ -1646,7 +1644,6 @@ class Renderer
 .rapport-doc .rp-sign-d{font-size:12px;color:#5B6474;min-height:18px}
 .rapport-doc .rp-sign-box{height:84px;border-bottom:1px dashed #9AA2AF;margin-top:8px}
 .rapport-doc .rp-sign-c{font-size:12px;color:#5B6474}
-.rapport-doc .rp-sign-ok{margin-top:auto;display:inline-flex;align-self:flex-start;align-items:center;gap:6px;background:#E7F5EC;color:#146C3A;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px}
 .rapport-doc .rp-sign-ko{margin-top:auto;display:inline-flex;align-self:flex-start;background:#FDECEA;color:#b3261e;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px}
 .rapport-doc .rp-sign-img{display:block;width:100%;height:84px;object-fit:contain;object-position:left center;margin-top:8px;border-bottom:1px solid #E3E6EB}
 .rapport-doc .rp-sign-res{font-size:12px;color:#a85a25;margin-top:4px;word-break:break-word}

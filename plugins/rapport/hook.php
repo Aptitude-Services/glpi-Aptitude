@@ -138,6 +138,7 @@ function plugin_rapport_tables(): array
             `decision` varchar(20) NOT NULL DEFAULT 'approved',
             `comment` text,
             `image` mediumtext,
+            `image_source` varchar(20) NOT NULL DEFAULT 'drawn',
             `method` varchar(20) NOT NULL DEFAULT 'session',
             `document_hash` varchar(64) NOT NULL DEFAULT '',
             `ip_address` varchar(100) NOT NULL DEFAULT '',
@@ -173,6 +174,7 @@ function plugin_rapport_tables(): array
             `id` int {SIGN} NOT NULL AUTO_INCREMENT,
             `users_id` int {SIGN} NOT NULL DEFAULT '0',
             `image` mediumtext,
+            `image_source` varchar(20) NOT NULL DEFAULT 'drawn',
             `date_mod` timestamp NULL DEFAULT NULL,
             PRIMARY KEY (`id`),
             UNIQUE KEY `users_id` (`users_id`)",
@@ -208,6 +210,13 @@ function plugin_rapport_install(): bool
 
     if (!$DB->fieldExists('glpi_plugin_rapport_controltemplates', 'category')) {
         $DB->doQuery("ALTER TABLE `glpi_plugin_rapport_controltemplates` ADD `category` varchar(30) NOT NULL DEFAULT '' AFTER `name`");
+    }
+
+    // 2.3 : origine de l'image de signature (tracée ou importée).
+    foreach (['glpi_plugin_rapport_signatures', 'glpi_plugin_rapport_usersignatures'] as $table) {
+        if (!$DB->fieldExists($table, 'image_source')) {
+            $DB->doQuery("ALTER TABLE `$table` ADD `image_source` varchar(20) NOT NULL DEFAULT 'drawn' AFTER `image`");
+        }
     }
 
     if ($is_v1) {

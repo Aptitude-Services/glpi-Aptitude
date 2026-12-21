@@ -28,7 +28,7 @@ use GlpiPlugin\Rapport\Menu;
 use GlpiPlugin\Rapport\ProfileTab;
 use GlpiPlugin\Rapport\Report;
 
-define('PLUGIN_RAPPORT_VERSION', '2.2.0');
+define('PLUGIN_RAPPORT_VERSION', '2.3.0');
 define('PLUGIN_RAPPORT_MIN_GLPI', '11.0.0');
 define('PLUGIN_RAPPORT_MAX_GLPI', '12.0.99');
 

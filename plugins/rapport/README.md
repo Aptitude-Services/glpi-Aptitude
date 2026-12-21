@@ -35,6 +35,15 @@ Trois signatures sur chaque rapport, curatif, préventif et trimestriel : **inte
 
 - Signature manuscrite tracée à la souris, au doigt ou au stylet. Chaque signataire coche aussi une case de consentement.
   Les intervenants peuvent mémoriser leur signature pour les rapports suivants.
+- **Image de signature (2.3)** : au lieu de tracer, chaque signataire (intervenant, valideur, client dans GLPI ou par
+  son lien) peut cliquer sur *Importer une image* sous le cadre et choisir le scan ou la photo de sa signature
+  (PNG ou JPG, 2 Mo au plus). Le navigateur rend le fond transparent (papier blanc ou gris clair), recadre l'image
+  sur l'encre et la place dans le cadre, avec l'étiquette *Image importée · fond blanc retiré*. On peut la compléter
+  au stylet, la remplacer ou l'effacer. Une image sans signature lisible (page blanche, fond trop sombre) est refusée.
+  Préférer un scan ou une photo bien éclairée, encre foncée.
+- L'origine de la signature (tracée ou importée) est enregistrée avec la preuve et notée dans l'historique
+  du rapport (*Signé par l'intervenant : … (image importée)*). Elle n'est pas imprimée : une image importée
+  s'affiche sur le rapport comme un tracé. Une signature mémorisée garde son origine.
 - Le client indique son nom et sa fonction, et choisit *Lu et approuvé* ou *Lu et approuvé, avec réserves* (réserves obligatoires dans ce cas).
   Sa signature vaut accusé de réception.
 - Chaque signature enregistre la date (heure locale et UTC), la méthode (compte GLPI ou lien personnel), l'adresse IP,
@@ -75,6 +84,10 @@ Trois signatures sur chaque rapport, curatif, préventif et trimestriel : **inte
 Menu : rubrique **Rapports** > *Curatif*, *Préventif*, *Trimestriel*, *COMEX*.
 4. *Configuration > Intitulés > Rapport* : adapter les **catégories de cause** et les **23 contrôles types**. La liste fournie est un exemple à remplacer par la liste officielle.
 5. Vérifier l'adresse d'expéditeur et l'URL de l'application (*Configuration > Générale*) : le lien de confirmation envoyé au client est construit à partir de cette URL.
+
+**Mise à jour** (2.2 → 2.3 : nouvelle colonne `image_source` dans les tables des signatures) : remplacer le dossier,
+puis `php bin/console plugin:install rapport -u <admin>`, `php bin/console plugin:activate rapport` et
+`php bin/console cache:clear`. Les signatures déjà enregistrées restent valides (origine : tracée).
 
 ## Présentation COMEX
 

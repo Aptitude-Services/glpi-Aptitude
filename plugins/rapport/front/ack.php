@@ -137,6 +137,7 @@ $head = '<style>' . Signature::padCss() . <<<'CSS'
 .rp-signpanel .rp-btn-main,.rp-signpanel .rp-btn-alt{font:inherit;font-weight:600;border-radius:6px;padding:10px 18px;cursor:pointer}
 .rp-signpanel .rp-btn-main{background:#EE7D22;color:#1B2333;border:0}
 .rp-signpanel .rp-btn-alt{background:#fff;color:#1B2333;border:1px solid #1B2333}
+.rp-signpanel .rapport-pad-import{border-color:#1B2333;color:#1B2333}
 .rp-signpanel .rp-ok{color:#146C3A;font-weight:600}
 .rp-signpanel .rp-err{background:#FDECEA;color:#b3261e;padding:10px 12px;border-radius:6px}
 .rp-signpanel .rp-msg{background:#E7F5EC;color:#146C3A;padding:10px 12px;border-radius:6px}
