@@ -21,7 +21,7 @@
  */
 function plugin_custombranding_load_classes()
 {
-    foreach (['toolbox', 'image', 'config', 'hometabs', 'userfields', 'usertabs', 'userlabels'] as $name) {
+    foreach (['toolbox', 'image', 'config', 'hometabs', 'formfields', 'formtabs', 'userfields', 'usertabs', 'contractfields', 'contracttabs', 'userlabels'] as $name) {
         $class = 'PluginCustombranding' . ucfirst($name);
         if (!class_exists($class)) {
             require_once __DIR__ . '/inc/' . $name . '.class.php';
@@ -198,8 +198,8 @@ function plugin_custombranding_item_purge_entity($item)
 }
 
 /**
- * Hook « pre_show_tab » : avant le contenu d'un onglet. Fiche utilisateur : le contenu d'un
- * onglet retiré est mis de côté (voir PluginCustombrandingUsertabs). Espace client : profils
+ * Hook « pre_show_tab » : avant le contenu d'un onglet. Fiches utilisateur et contrat : le
+ * contenu d'un onglet retiré est mis de côté (voir PluginCustombrandingFormtabs). Espace client : profils
  * proposés dans l'onglet Habilitations (voir PluginCustombrandingProfilechoice).
  *
  * @param mixed $params ['item' => objet affiché, 'options' => options de l'onglet]
@@ -213,11 +213,12 @@ function plugin_custombranding_pre_show_tab($params)
         PluginCustombrandingProfilechoice::preShowTab($params);
     }
     PluginCustombrandingUsertabs::preShowTab($params);
+    PluginCustombrandingContracttabs::preShowTab($params);
 }
 
 /**
- * Hook « post_show_tab » : après le contenu d'un onglet. Fiche utilisateur : le contenu d'un
- * onglet retiré est jeté.
+ * Hook « post_show_tab » : après le contenu d'un onglet. Fiches utilisateur et contrat : le
+ * contenu d'un onglet retiré est jeté.
  *
  * @param mixed $params voir plugin_custombranding_pre_show_tab()
  *
@@ -226,6 +227,7 @@ function plugin_custombranding_pre_show_tab($params)
 function plugin_custombranding_post_show_tab($params)
 {
     PluginCustombrandingUsertabs::postShowTab($params);
+    PluginCustombrandingContracttabs::postShowTab($params);
 }
 
 /**

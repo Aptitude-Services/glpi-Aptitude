@@ -153,7 +153,7 @@ la remplace sur petit écran et de la vue *Tous*.
 - Toujours affichés : l'onglet principal et *Habilitations*.
 - Le contenu d'un onglet retiré n'est plus envoyé, même par son adresse directe
   (`…/user.form.php?id=…&forcetab=Reservation$1`) : hooks `pre_show_tab` / `post_show_tab`.
-  Les titres sont cachés par la feuille de style ; le script `resources/usertabs.js` (servi
+  Les titres sont cachés par la feuille de style ; le script `resources/formtabs.js` (servi
   par `front/usertabs.js.php` sur la seule fiche utilisateur) cache la liste des petits
   écrans et ouvre le premier onglet restant si l'onglet gardé par GLPI est retiré.
 - Les données ne changent pas : une réservation, un lien ou un certificat reste lié à
@@ -161,6 +161,27 @@ la remplace sur petit écran et de la vue *Tous*.
 - Stockage : clé `user_tabs_hidden`, liste JSON de clés d'onglets de GLPI
   (ex. `["Reservation$1","ManualLink$1"]`), `[]` = aucun onglet retiré, vide = réglage
   d'origine.
+
+### Fiche contrat : champs masqués et onglets retirés
+
+Cartes *Champs de la fiche contrat* et *Onglets de la fiche contrat* : même fonctionnement
+que pour la fiche utilisateur (mêmes classes de base `formfields.class.php` et
+`formtabs.class.php`), pour tous les profils.
+
+- Champs proposés, rangés en *Général* (statut, lieu, numéro, commentaires), *Dates et
+  reconduction* (date de début, durée initiale, préavis, périodicité du contrat,
+  reconduction, alertes par mail) et *Facturation* (numéro comptable, périodicité de
+  facturation, nombre max d'éléments). Jamais proposés : le nom et le type (la formule du
+  client, lue par les plugins formule et rapport). Les heures d'intervention restent.
+- Onglets proposés : ceux du premier contrat enregistré, plugins compris (*Rapports*,
+  *Contenu de l'offre*…). Toujours affiché : l'onglet principal.
+- Réglage d'origine (choix du 2026-12-21) : champs *Statut*, *Lieu* et *Numéro comptable* ;
+  onglets *Coûts*, *Fournisseurs*, *Liens*, *Notes* et *Base de connaissances*.
+- Les données ne changent pas : coûts, fournisseurs, liens, notes restent liés au contrat
+  (un fournisseur reste visible depuis sa fiche).
+- Stockage : clés `contract_fields_hidden` (ex. `["states_id","locations_id"]`) et
+  `contract_tabs_hidden` (ex. `["ContractCost$1","Notepad$1"]`) ; script
+  `front/contracttabs.js.php` sur la seule fiche contrat.
 
 ### Intitulés masqués
 
@@ -480,13 +501,18 @@ custombranding/
 │   ├── stylesheet.class.php   Génération de la feuille de style dynamique
 │   ├── ticketprogress.class.php Espace client : frise d'étapes du ticket
 │   ├── toolbox.class.php      Compatibilité GLPI 10/11, URL, échappement, couleurs, cache HTTP
-│   ├── userfields.class.php   Champs masqués de la fiche utilisateur (configuration, style)
+│   ├── formfields.class.php   Champs masqués d'une fiche : base commune (configuration, style)
+│   ├── formtabs.class.php     Onglets retirés d'une fiche : base commune (configuration, style, script, hooks)
+│   ├── contractfields.class.php Champs masqués de la fiche contrat
+│   ├── contracttabs.class.php Onglets retirés de la fiche contrat
+│   ├── userfields.class.php   Champs masqués de la fiche utilisateur
 │   ├── userlabels.class.php   Traduction locale « Titre » → « Fonction »
 │   ├── userscope.class.php    Espace client : l'admin gère les utilisateurs de ses entités
-│   ├── usertabs.class.php     Onglets retirés de la fiche utilisateur (configuration, style, script, hooks)
+│   ├── usertabs.class.php     Onglets retirés de la fiche utilisateur
 │   └── uservisibility.class.php Espace client : utilisateurs de ses entités visibles
 ├── front/
 │   ├── config.form.php        Page d'administration (clé à molette)
+│   ├── contracttabs.js.php    Script des onglets retirés de la fiche contrat (session requise)
 │   ├── entitylogo.form.php    Enregistrement de l'onglet « Logo » d'une entité (session requise)
 │   ├── asset.php              Diffusion sécurisée des images (public ; logos d'entité : session requise)
 │   ├── branding.css.php       Feuille de style dynamique (public)
@@ -504,7 +530,7 @@ custombranding/
 │   ├── login-split.js         Titre, œil du mot de passe, alerte majuscules, lien déplacé
 │   ├── portal.css             Style du portail self-service moderne
 │   ├── portal.js              Barre du haut, menu actif, filtres / tri / pagination de l'accueil
-│   └── usertabs.js            Liste des petits écrans et onglet ouvert, fiche utilisateur
+│   └── formtabs.js            Liste des petits écrans et onglet ouvert, fiches utilisateur et contrat
 ├── public/images/login-illustration.jpg   Illustration par défaut
 ├── public/css/progress.css    Espace client : style de la frise d'étapes
 ├── public/css/formula.css     Espace client : style du badge de la formule
@@ -690,6 +716,10 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
     liste des petits écrans (fenêtre étroite), ni dans *Tous* ; l'adresse
     `front/user.form.php?id=<id>&forcetab=ManualLink$1` ouvre l'onglet principal. Décocher
     *Liens*, cocher *Consommables*, enregistrer : *Liens* revient, *Consommables* disparaît.
+20 bis. **Fiche contrat** (GLPI 11/12) : sans réglage enregistré, un contrat ne montre ni
+    *Statut*, ni *Lieu*, ni *Numéro comptable*, ni les onglets *Coûts*, *Fournisseurs*,
+    *Liens*, *Notes* et *Base de connaissances* ; l'adresse directe d'un de ces onglets
+    renvoie un contenu vide. Décocher *Notes*, enregistrer : l'onglet revient.
 21. **Espace client** (GLPI 12) : avec un contrat GOLD en cours sur l'entité d'un client,
     en simulant un utilisateur de cette entité : « Assistance 24x7 » à gauche de la cloche ;
     en simulant son admin (interface standard) : à gauche du menu utilisateur ; compte
@@ -724,7 +754,7 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
   conserver l'icône native de GLPI.
 - Intitulés masqués : filtre d'affichage par script sur la page *Intitulés* ; sans
   JavaScript, toute la liste reste affichée.
-- Fiche utilisateur (champs et onglets) : GLPI 11/12 uniquement (cartes grisées en GLPI 10).
+- Fiches utilisateur et contrat (champs et onglets) : GLPI 11/12 uniquement (cartes grisées en GLPI 10).
   Les champs masqués et les titres d'onglets reposent sur `:has()` ; un navigateur plus
   ancien les affiche, mais le contenu d'un onglet retiré n'est jamais envoyé.
 - Champs masqués : ils restent dans la page et sont renvoyés tels quels (enregistrer une

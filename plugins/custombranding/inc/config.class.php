@@ -44,7 +44,9 @@ if (!defined('GLPI_ROOT')) {
  *  - user_fields_hidden : champs masqués de la fiche utilisateur, liste JSON de noms de champs
  *    (voir PluginCustombrandingUserfields), chaîne vide = réglage d'origine ;
  *  - user_tabs_hidden : onglets retirés de la fiche utilisateur, liste JSON de clés d'onglets
- *    (voir PluginCustombrandingUsertabs), chaîne vide = réglage d'origine.
+ *    (voir PluginCustombrandingUsertabs), chaîne vide = réglage d'origine ;
+ *  - contract_fields_hidden, contract_tabs_hidden : même chose pour la fiche contrat
+ *    (voir PluginCustombrandingContractfields et PluginCustombrandingContracttabs).
  */
 class PluginCustombrandingConfig
 {
@@ -85,7 +87,7 @@ class PluginCustombrandingConfig
         $keys = array_merge(
             PluginCustombrandingImage::getSlotKeys(),
             array_keys(self::COLORS),
-            ['font_family', 'login_hide_help', 'login_footer_text', 'login_hide_copyright', 'login_layout', 'menu_hidden', 'portal_layout', 'app_name', 'languages', 'dropdowns_hidden', PluginCustombrandingHometabs::CONFIG_KEY, PluginCustombrandingUserfields::CONFIG_KEY, PluginCustombrandingUsertabs::CONFIG_KEY]
+            ['font_family', 'login_hide_help', 'login_footer_text', 'login_hide_copyright', 'login_layout', 'menu_hidden', 'portal_layout', 'app_name', 'languages', 'dropdowns_hidden', PluginCustombrandingHometabs::CONFIG_KEY, PluginCustombrandingUserfields::CONFIG_KEY, PluginCustombrandingUsertabs::CONFIG_KEY, PluginCustombrandingContractfields::CONFIG_KEY, PluginCustombrandingContracttabs::CONFIG_KEY]
         );
         return array_fill_keys($keys, '');
     }
@@ -443,14 +445,17 @@ class PluginCustombrandingConfig
             $values[PluginCustombrandingHometabs::CONFIG_KEY] = $home_tabs;
         }
 
-        // 4 quater. Fiche utilisateur : champs masqués et onglets retirés, même principe
-        //           (repères « user_fields_form » et « user_tabs_form »).
+        // 4 quater. Fiches utilisateur et contrat : champs masqués et onglets retirés, même
+        //           principe (repères « user_fields_form », « contract_tabs_form »…).
         foreach (
             [
-                'user_fields' => PluginCustombrandingUserfields::class,
-                'user_tabs'   => PluginCustombrandingUsertabs::class,
-            ] as $section => $class
+                PluginCustombrandingUserfields::class,
+                PluginCustombrandingUsertabs::class,
+                PluginCustombrandingContractfields::class,
+                PluginCustombrandingContracttabs::class,
+            ] as $class
         ) {
+            $section = $class::SECTION;
             if (empty($post[$section . '_form'])) {
                 continue;
             }
@@ -694,6 +699,10 @@ class PluginCustombrandingConfig
         // --- Fiche utilisateur : champs masqués, onglets retirés ------------------------
         PluginCustombrandingUserfields::showFormCard();
         PluginCustombrandingUsertabs::showFormCard();
+
+        // --- Fiche contrat : champs masqués, onglets retirés ----------------------------
+        PluginCustombrandingContractfields::showFormCard();
+        PluginCustombrandingContracttabs::showFormCard();
 
         // --- Intitulés --------------------------------------------------------------
         PluginCustombrandingDropdowns::showFormCard();

@@ -153,6 +153,10 @@ msgstr "Temps moyen de prise en charge"
 msgid "Awaiting action"
 msgstr "En attente d'action"
 
+#: inc/contractfields.class.php
+msgid "Billing"
+msgstr "Facturation"
+
 #: inc/image.class.php:151
 msgid "Browser tab, 32 × 32 px."
 msgstr "Onglet du navigateur, 32 × 32 px."
@@ -194,6 +198,14 @@ msgstr "Configuration enregistrée."
 msgid "Contact information"
 msgstr "Coordonnées"
 
+#: inc/contractfields.class.php
+msgid "Contract form fields"
+msgstr "Champs de la fiche contrat"
+
+#: inc/contracttabs.class.php
+msgid "Contract form tabs"
+msgstr "Onglets de la fiche contrat"
+
 #: inc/config.class.php:459
 msgid "Copyright text"
 msgstr "Texte de copyright"
@@ -201,6 +213,10 @@ msgstr "Texte de copyright"
 #: front/config.form.php:64
 msgid "Custom Branding"
 msgstr "Custom Branding"
+
+#: inc/contractfields.class.php
+msgid "Dates and renewal"
+msgstr "Dates et reconduction"
 
 #: inc/config.class.php:305
 msgid "Default GLPI branding restored."
@@ -250,6 +266,10 @@ msgstr "Plein écran."
 #: inc/config.class.php:359 inc/config.class.php:451
 msgid "GLPI default"
 msgstr "Valeur par défaut de GLPI"
+
+#: inc/contractfields.class.php
+msgid "General"
+msgstr "Général"
 
 #: inc/entitylogo.class.php:328
 msgid "General logo"
