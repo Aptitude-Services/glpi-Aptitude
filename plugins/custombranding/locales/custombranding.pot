@@ -773,6 +773,10 @@ msgstr ""
 msgid "You can only attach a user to your own entities."
 msgstr ""
 
+#: inc/contractscope.class.php
+msgid "Contracts are managed by your service provider."
+msgstr ""
+
 #: inc/portal.class.php:568
 msgid "Your feedback may be expected"
 msgstr ""

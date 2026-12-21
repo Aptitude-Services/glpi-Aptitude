@@ -477,16 +477,38 @@ De même, les contrats d'une entité parente marqués « sous-entités » sont r
 liste et des recherches, et leur fiche est refusée (`inc/contractscope.class.php`). Un
 compte habilité sur une entité avec ses sous-entités voit les contrats de celles-ci.
 
+### Contrats en lecture seule pour un compte client
+
+Le contrat est fixé par l'ESN. Un compte client, même l'admin d'une entité dont le profil a
+tous les droits sur les contrats, les consulte sans pouvoir les créer, les modifier ni les
+supprimer (`inc/contractscope.class.php`) :
+
+- ses droits de session sur les contrats sont ramenés à la lecture (et à la lecture des
+  notes), à chaque page et au changement de profil (hook `change_profile`) : fiche sans
+  bouton, liste sans bouton de création ni action groupée de modification ;
+- les champs de la fiche sont grisés (`public/js/contractreadonly.js`, chargé sur la page
+  d'un contrat pour un compte client) ;
+- côté serveur, modifier, supprimer ou créer un contrat est refusé même si GLPI a rechargé
+  les droits du profil entre-temps (hooks `item_can` et `pre_item_add`).
+
+Il ne rattache ni ne détache non plus un matériel ou un document d'un contrat : les
+matériels d'un contrat décident du contrat d'un ticket (plugin formule), donc de ses SLA
+(`inc/contractlinks.class.php`). Les onglets « Contrats » d'un matériel et « Documents »
+d'un contrat sont affichés sans formulaire d'ajout ni actions groupées, et l'ajout ou le
+retrait du lien est refusé côté serveur. L'onglet « Contenu de l'offre » (plugin formule)
+est grisé de la même façon.
+
 ## Architecture
 
 ```
 custombranding/
 ├── setup.php                  Métadonnées, compatibilité, hooks, droits
-├── hook.php                   Installation / mise à jour / désinstallation, hooks change_entity, redefine_menus et display_central
+├── hook.php                   Installation / mise à jour / désinstallation, hooks change_entity, change_profile, redefine_menus et display_central
 ├── inc/
 │   ├── clientaccount.class.php  Espace client : compte client (sans habilitation sur la racine)
 │   ├── config.class.php       Configuration (API Config de GLPI) + formulaire
-│   ├── contractscope.class.php  Espace client : contrats de ses entités seulement
+│   ├── contractlinks.class.php  Espace client : ni matériel ni document rattaché à un contrat
+│   ├── contractscope.class.php  Espace client : contrats de ses entités seulement, en lecture seule
 │   ├── dropdowns.class.php    Intitulés masqués de la page « Intitulés » (configuration, script)
 │   ├── entitylogo.class.php   Logos par entité : onglet « Logo » des entités, choix du logo affiché
 │   ├── entitypath.class.php   Nom de l'entité active sans les entités parentes non habilitées
@@ -535,6 +557,7 @@ custombranding/
 ├── public/css/progress.css    Espace client : style de la frise d'étapes
 ├── public/css/formula.css     Espace client : style du badge de la formule
 ├── public/js/formula.js       Espace client : place le badge de la formule dans l'en-tête
+├── public/js/contractreadonly.js  Espace client : grise les champs de la fiche contrat
 ├── public/js/branding.js      Remplacement du favicon
 ├── public/js/entitypath.js    Sélecteur d'entités : nom de l'entité sans son chemin
 ├── public/js/autocapitalize.js  Formulaires : majuscule à la première lettre d'une réponse texte
@@ -726,8 +749,10 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
     Aptitude : pas de badge. Ouvrir un ticket du client : la frise d'étapes est en haut.
     Toujours en admin client : *Administration > Utilisateurs* ne liste que les utilisateurs
     de son entité ; la liste *Profil* (création, onglet *Habilitations*) ne propose que User
-    et Admin ; *Gestion > Contrats* ne montre que les contrats de son entité. En français,
-    la fiche utilisateur affiche « Fonction ».
+    et Admin ; *Gestion > Contrats* ne montre que les contrats de son entité, sans bouton
+    d'ajout ; la fiche d'un contrat est grisée, sans bouton, et son onglet *Contenu de
+    l'offre* aussi ; l'onglet *Contrats* d'un de ses ordinateurs n'a pas de formulaire
+    d'ajout. En français, la fiche utilisateur affiche « Fonction ».
 
 ## Limites connues
 
@@ -737,6 +762,9 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
   communs à toutes les entités.
 - Nom de l'application : GLPI 11/12 uniquement. Il ne change pas le logo ni les mentions
   « GLPI » des textes de GLPI eux-mêmes (pages d'aide, à propos…).
+- Espace client, contrats : « Ajouter / Retirer un document » reste dans les actions groupées
+  de la liste des contrats, et un contrat reste proposé dans l'onglet *Éléments* d'un
+  document ; GLPI n'offre pas de point d'accroche pour les retirer, l'enregistrement est refusé.
 - GLPI 13 et au-delà : refusé par la borne `12.0.99` tant que la compatibilité n'a pas été vérifiée.
 - GLPI 10 : les couleurs compilées par Bootstrap 5.1 sont surchargées pour les composants
   principaux ; quelques éléments secondaires peuvent garder la couleur de la palette.

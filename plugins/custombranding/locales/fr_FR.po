@@ -773,6 +773,10 @@ msgstr "Vous ne pouvez attribuer que les profils %1$s et %2$s."
 msgid "You can only attach a user to your own entities."
 msgstr "Vous ne pouvez rattacher un utilisateur qu'à vos propres entités."
 
+#: inc/contractscope.class.php
+msgid "Contracts are managed by your service provider."
+msgstr "Les contrats sont gérés par votre prestataire."
+
 #: inc/portal.class.php:568
 msgid "Your feedback may be expected"
 msgstr "Votre retour est peut-être attendu"

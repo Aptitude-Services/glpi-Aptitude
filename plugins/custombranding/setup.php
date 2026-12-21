@@ -273,15 +273,27 @@ function plugin_custombranding_init_client_space(array &$hooks, callable $js)
     $hooks['pre_item_form']['custombranding'] = ['PluginCustombrandingProfilechoice', 'preItemForm'];
 
     // Admin client : les utilisateurs de ses entités, et seulement eux, avec les profils
-    // User et Admin ; les contrats de ses entités.
+    // User et Admin ; les contrats de ses entités, en lecture seule, sans y rattacher ni en
+    // détacher un matériel ou un document (PluginCustombrandingContractlinks).
     $hooks['item_can']['custombranding'] = [
-        'User'     => ['PluginCustombrandingUserscope', 'itemCan'],
-        'Contract' => ['PluginCustombrandingContractscope', 'itemCan'],
+        'User'          => ['PluginCustombrandingUserscope', 'itemCan'],
+        'Contract'      => ['PluginCustombrandingContractscope', 'itemCan'],
+        'Contract_Item' => ['PluginCustombrandingContractlinks', 'itemCan'],
+        'Document_Item' => ['PluginCustombrandingContractlinks', 'itemCan'],
     ];
     $hooks['pre_item_add']['custombranding'] = [
-        'User'         => ['PluginCustombrandingUserscope', 'preAddUser'],
-        'Profile_User' => ['PluginCustombrandingUserscope', 'preAddAuthorization'],
+        'User'          => ['PluginCustombrandingUserscope', 'preAddUser'],
+        'Profile_User'  => ['PluginCustombrandingUserscope', 'preAddAuthorization'],
+        'Contract'      => ['PluginCustombrandingContractscope', 'preAddContract'],
+        'Contract_Item' => ['PluginCustombrandingContractlinks', 'preAddLink'],
+        'Document_Item' => ['PluginCustombrandingContractlinks', 'preAddLink'],
     ];
+
+    // Compte client : contrats en lecture seule (fixés par l'ESN), quels que soient les droits
+    // de son profil. Droits de la session ramenés à la lecture à chaque page et au changement
+    // de profil ; création, modification et suppression refusées aussi par les hooks ci-dessus.
+    PluginCustombrandingContractscope::restrictSessionRights();
+    $hooks['change_profile']['custombranding'] = 'plugin_custombranding_change_profile';
     $hooks['pre_item_update']['custombranding'] = [
         'Profile_User' => ['PluginCustombrandingUserscope', 'preUpdateAuthorization'],
     ];
@@ -301,6 +313,11 @@ function plugin_custombranding_init_client_space(array &$hooks, callable $js)
     $path = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
     if (preg_match('#/front/ticket\.form\.php$#', $path) === 1) {
         $hooks['add_css']['custombranding'][] = $css('progress.css');
+    }
+
+    // Compte client : champs de la fiche contrat grisés (contrat en lecture seule, voir plus haut).
+    if (preg_match('#/front/contract\.form\.php$#', $path) === 1 && PluginCustombrandingClientaccount::isClient()) {
+        $hooks['add_javascript']['custombranding'][] = $js('contractreadonly.js');
     }
 
     // Compte client : sa formule dans l'en-tête, à gauche de la cloche (ou du menu utilisateur).

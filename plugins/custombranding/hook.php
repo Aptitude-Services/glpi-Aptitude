@@ -162,6 +162,17 @@ function plugin_custombranding_display_central()
  *
  * @return void
  */
+/**
+ * Hook « change_profile » (espace client, GLPI 12) : GLPI vient de recharger les droits du
+ * profil ; un compte client garde ses contrats en lecture seule.
+ *
+ * @return void
+ */
+function plugin_custombranding_change_profile()
+{
+    PluginCustombrandingContractscope::restrictSessionRights();
+}
+
 function plugin_custombranding_change_entity($params = null)
 {
     try {
@@ -214,6 +225,12 @@ function plugin_custombranding_pre_show_tab($params)
     }
     PluginCustombrandingUsertabs::preShowTab($params);
     PluginCustombrandingContracttabs::preShowTab($params);
+    // Espace client : onglets « Contrats » d'un matériel et « Documents » d'un contrat en lecture
+    // seule. Capture ouverte en dernier, refermée en premier (post_show_tab) : un onglet retiré
+    // ci-dessus reste retiré.
+    if (PluginCustombrandingToolbox::isGlpi12OrLater()) {
+        PluginCustombrandingContractlinks::preShowTab($params);
+    }
 }
 
 /**
@@ -226,6 +243,9 @@ function plugin_custombranding_pre_show_tab($params)
  */
 function plugin_custombranding_post_show_tab($params)
 {
+    if (PluginCustombrandingToolbox::isGlpi12OrLater()) {
+        PluginCustombrandingContractlinks::postShowTab($params);
+    }
     PluginCustombrandingUsertabs::postShowTab($params);
     PluginCustombrandingContracttabs::postShowTab($params);
 }
