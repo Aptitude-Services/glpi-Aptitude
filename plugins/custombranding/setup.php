@@ -181,6 +181,20 @@ function plugin_init_custombranding()
         $PLUGIN_HOOKS['add_javascript']['custombranding'][] = 'front/hometabs.js.php';
     }
 
+    // Fiche utilisateur, onglets retirés : contenu jeté côté serveur (toujours déclaré : le hook
+    // vérifie l'option), et script servi par PHP qui les cache dans la liste des petits écrans.
+    // Leurs titres et les champs masqués passent par branding.css.php.
+    $PLUGIN_HOOKS['pre_show_tab']['custombranding']  = 'plugin_custombranding_pre_show_tab';
+    $PLUGIN_HOOKS['post_show_tab']['custombranding'] = 'plugin_custombranding_post_show_tab';
+    try {
+        $user_tabs = PluginCustombrandingUsertabs::isUserFormPage() && PluginCustombrandingUsertabs::isEnabled();
+    } catch (\Throwable $e) {
+        $user_tabs = false;
+    }
+    if ($user_tabs) {
+        $PLUGIN_HOOKS['add_javascript']['custombranding'][] = 'front/usertabs.js.php';
+    }
+
     if (count($anonymous_js) > 0) {
         $PLUGIN_HOOKS['add_javascript_anonymous_page']['custombranding'] = $anonymous_js;
     }

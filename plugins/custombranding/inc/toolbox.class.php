@@ -218,4 +218,33 @@ class PluginCustombrandingToolbox
         }
         return false;
     }
+
+    /**
+     * Bouton « Revenir aux réglages d'origine » d'une carte de cases à cocher : coche les cases
+     * d'origine et décoche les autres. Rien n'est enregistré avant « Sauvegarder ».
+     *
+     * @param string   $name     Nom des cases (ex. « user_fields_hidden[] »)
+     * @param string[] $defaults Valeurs cochées à l'origine
+     * @param bool     $enabled  Bouton actif
+     *
+     * @return void
+     */
+    public static function showDefaultsButton(string $name, array $defaults, bool $enabled = true): void
+    {
+        $json = json_encode(array_values($defaults), JSON_UNESCAPED_SLASHES);
+        echo '<button type="button" class="btn btn-ghost-secondary btn-sm mt-3"'
+            . ' data-custombranding-defaults="' . self::e(is_string($json) ? $json : '[]') . '"'
+            . ' data-custombranding-name="' . self::e($name) . '"'
+            . ($enabled ? '' : ' disabled')
+            . ' onclick="(function (button) {'
+            . 'var values = JSON.parse(button.getAttribute(\'data-custombranding-defaults\'));'
+            . 'var name = button.getAttribute(\'data-custombranding-name\');'
+            . 'button.closest(\'.card\').querySelectorAll(\'input[type=checkbox]\').forEach(function (box) {'
+            . 'if (box.name === name) { box.checked = values.indexOf(box.value) !== -1; }'
+            . '});'
+            . '})(this)">'
+            . '<i class="ti ti-restore me-1" aria-hidden="true"></i>'
+            . self::e(__('Restore the original selection', 'custombranding'))
+            . '</button>';
+    }
 }

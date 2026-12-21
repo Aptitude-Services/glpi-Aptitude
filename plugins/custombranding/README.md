@@ -122,6 +122,46 @@ onglets restants. Décocher une case réaffiche l'onglet.
 - Stockage : clé `home_tabs_hidden`, liste JSON de noms (`dashboard`, `personal`, `group`,
   `global`, `rss`, `all`), ex. `["personal","rss","all"]`.
 
+### Fiche utilisateur : champs masqués
+
+Carte *Champs de la fiche utilisateur* : une case par champ facultatif de la fiche
+utilisateur, rangés comme dans le formulaire (*Identité*, *Compte*, *Préférences*,
+*Coordonnées*). Les champs cochés disparaissent, pour tous les profils, du formulaire de
+création, de la fiche d'un utilisateur et de *Mon compte*. Décocher une case réaffiche le
+champ ; *Revenir aux réglages d'origine* recoche la sélection d'origine (à enregistrer).
+
+- Réglage d'origine (tant que la carte n'a jamais été enregistrée) : deuxième prénom, dates
+  de validité, commentaires, téléphone 2, mobile, catégorie, groupe par défaut, fuseau
+  horaire.
+- Jamais proposés : identifiant, nom, prénom, courriel, mot de passe, profil et entité de
+  création, actif, image, authentification.
+- *Langue* et *Utiliser GLPI en mode* ne figurent que dans *Mon compte* ; *Surnom* seulement
+  s'il est activé dans la configuration de GLPI.
+- Ce n'est qu'un affichage (feuille de style, GLPI 11/12) : la valeur d'un champ masqué
+  reste en base, modifiable par l'API, les imports et les règles.
+- Stockage : clé `user_fields_hidden`, liste JSON de noms de champs, `[]` = aucun champ
+  masqué, vide = réglage d'origine.
+
+### Fiche utilisateur : onglets retirés
+
+Carte *Onglets de la fiche utilisateur* : une case par onglet de la fiche utilisateur, avec
+les intitulés et icônes de GLPI (ceux de la fiche de l'administrateur qui règle). Les
+onglets cochés disparaissent, pour tous les profils, de la barre d'onglets, de la liste qui
+la remplace sur petit écran et de la vue *Tous*.
+
+- Réglage d'origine : *Réservations*, *Liens* et *Certificats*.
+- Toujours affichés : l'onglet principal et *Habilitations*.
+- Le contenu d'un onglet retiré n'est plus envoyé, même par son adresse directe
+  (`…/user.form.php?id=…&forcetab=Reservation$1`) : hooks `pre_show_tab` / `post_show_tab`.
+  Les titres sont cachés par la feuille de style ; le script `resources/usertabs.js` (servi
+  par `front/usertabs.js.php` sur la seule fiche utilisateur) cache la liste des petits
+  écrans et ouvre le premier onglet restant si l'onglet gardé par GLPI est retiré.
+- Les données ne changent pas : une réservation, un lien ou un certificat reste lié à
+  l'utilisateur et visible depuis l'autre objet.
+- Stockage : clé `user_tabs_hidden`, liste JSON de clés d'onglets de GLPI
+  (ex. `["Reservation$1","ManualLink$1"]`), `[]` = aucun onglet retiré, vide = réglage
+  d'origine.
+
 ### Intitulés masqués
 
 Carte *Intitulés* du formulaire : les groupes de la page *Configuration > Intitulés*
@@ -300,7 +340,9 @@ custombranding/
 │   ├── menu.class.php         Entrées et sections du menu principal masquées
 │   ├── portal.class.php       Portail self-service moderne (tableau de bord, menu, script)
 │   ├── stylesheet.class.php   Génération de la feuille de style dynamique
-│   └── toolbox.class.php      Compatibilité GLPI 10/11, URL, échappement, couleurs, cache HTTP
+│   ├── toolbox.class.php      Compatibilité GLPI 10/11, URL, échappement, couleurs, cache HTTP
+│   ├── userfields.class.php   Champs masqués de la fiche utilisateur (configuration, style)
+│   └── usertabs.class.php     Onglets retirés de la fiche utilisateur (configuration, style, script, hooks)
 ├── front/
 │   ├── config.form.php        Page d'administration (clé à molette)
 │   ├── entitylogo.form.php    Enregistrement de l'onglet « Logo » d'une entité (session requise)
@@ -310,7 +352,8 @@ custombranding/
 │   ├── hometabs.js.php        Script des onglets de l'accueil masqués (session requise)
 │   ├── languages.js.php       Script des langues proposées (session requise)
 │   ├── login.js.php           Script de la page de connexion en deux colonnes (public)
-│   └── portal.js.php          Script du portail self-service moderne (session requise)
+│   ├── portal.js.php          Script du portail self-service moderne (session requise)
+│   └── usertabs.js.php        Script des onglets retirés de la fiche utilisateur (session requise)
 ├── resources/
 │   ├── dropdowns.js           Retrait des intitulés masqués de la page « Intitulés »
 │   ├── hometabs.js            Retrait des onglets masqués de la page d'accueil
@@ -318,7 +361,8 @@ custombranding/
 │   ├── login-split.css        Style de la page de connexion en deux colonnes
 │   ├── login-split.js         Titre, œil du mot de passe, alerte majuscules, lien déplacé
 │   ├── portal.css             Style du portail self-service moderne
-│   └── portal.js              Barre du haut, menu actif, filtres / tri / pagination de l'accueil
+│   ├── portal.js              Barre du haut, menu actif, filtres / tri / pagination de l'accueil
+│   └── usertabs.js            Liste des petits écrans et onglet ouvert, fiche utilisateur
 ├── public/images/login-illustration.jpg   Illustration par défaut
 ├── public/js/branding.js      Remplacement du favicon
 ├── public/js/entitypath.js    Sélecteur d'entités : nom de l'entité sans son chemin
@@ -489,6 +533,16 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
     connecté sur A1, la même adresse avec l'identifiant d'une autre branche répond 404.
     Un profil sans droit de modifier les entités voit l'onglet sans champ d'envoi.
     Cocher « Supprimer l'image actuelle » sur A2 : A2 reprend le logo de A.
+19. **Champs de la fiche utilisateur** (GLPI 11/12) : sans réglage enregistré, la carte coche
+    les 9 champs d'origine et la fiche d'un utilisateur ne montre ni *Mobile* ni *Fuseau
+    horaire*. Décocher *Mobile*, cocher *Titre*, enregistrer : *Mobile* revient, *Titre*
+    disparaît (création, fiche, *Mon compte*). *Revenir aux réglages d'origine* puis
+    enregistrer : retour à la sélection d'origine.
+20. **Onglets de la fiche utilisateur** (GLPI 11/12) : sans réglage enregistré,
+    *Réservations*, *Liens* et *Certificats* n'apparaissent ni dans la barre, ni dans la
+    liste des petits écrans (fenêtre étroite), ni dans *Tous* ; l'adresse
+    `front/user.form.php?id=<id>&forcetab=ManualLink$1` ouvre l'onglet principal. Décocher
+    *Liens*, cocher *Consommables*, enregistrer : *Liens* revient, *Consommables* disparaît.
 
 ## Limites connues
 
@@ -515,6 +569,17 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
   conserver l'icône native de GLPI.
 - Intitulés masqués : filtre d'affichage par script sur la page *Intitulés* ; sans
   JavaScript, toute la liste reste affichée.
+- Fiche utilisateur (champs et onglets) : GLPI 11/12 uniquement (cartes grisées en GLPI 10).
+  Les champs masqués et les titres d'onglets reposent sur `:has()` ; un navigateur plus
+  ancien les affiche, mais le contenu d'un onglet retiré n'est jamais envoyé.
+- Champs masqués : ils restent dans la page et sont renvoyés tels quels (enregistrer une
+  fiche ne vide pas un mobile déjà saisi). Quelqu'un qui modifie la page dans son
+  navigateur peut encore les envoyer ; ces champs n'ouvrent aucun droit.
+- Fuseau horaire masqué : quand les fuseaux ne sont pas activés en base, GLPI affiche à sa
+  place, aux administrateurs de la configuration, un message sans nom de champ, qui reste
+  affiché.
+- Si une mise à jour de GLPI renomme un champ ou un onglet, ou change le bloc d'un champ
+  (`.form-field`), il réapparaît : à revérifier après chaque mise à jour.
 - Langues proposées : filtre d'affichage par script. Sans JavaScript, ou par l'API, les
   autres langues restent possibles ; une langue déjà choisie n'est pas changée.
 

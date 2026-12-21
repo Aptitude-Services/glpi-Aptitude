@@ -63,9 +63,19 @@ msgid_plural "%d requests"
 msgstr[0] ""
 msgstr[1] ""
 
+#: inc/userfields.class.php
+#, php-format
+msgid "%s (My account)"
+msgstr ""
+
 #: inc/config.class.php:749
 #, php-format
 msgid "%s (hexadecimal code)"
+msgstr ""
+
+#: inc/userfields.class.php
+#, php-format
+msgid "%s (if enabled)"
 msgstr ""
 
 #: inc/portal.class.php:578
@@ -75,6 +85,10 @@ msgstr ""
 
 #: inc/image.class.php:143
 msgid "Above the login form, 70 px high."
+msgstr ""
+
+#: inc/userfields.class.php
+msgid "Account"
 msgstr ""
 
 #: inc/portal.class.php:643
@@ -139,6 +153,10 @@ msgstr ""
 
 #: inc/config.class.php:287
 msgid "Configuration saved."
+msgstr ""
+
+#: inc/userfields.class.php
+msgid "Contact information"
 msgstr ""
 
 #: inc/config.class.php:459
@@ -232,6 +250,10 @@ msgstr ""
 
 #: inc/config.class.php:386
 msgid "I confirm the deletion of all custom images and colours"
+msgstr ""
+
+#: inc/userfields.class.php
+msgid "Identity"
 msgstr ""
 
 #: inc/image.class.php:508
@@ -432,6 +454,10 @@ msgstr ""
 msgid "Pending tickets"
 msgstr ""
 
+#: inc/userfields.class.php
+msgid "Preferences"
+msgstr ""
+
 #: inc/portal.class.php:923
 msgid "Previous page"
 msgstr ""
@@ -458,6 +484,10 @@ msgstr ""
 
 #: inc/config.class.php:390
 msgid "Restore GLPI defaults"
+msgstr ""
+
+#: inc/toolbox.class.php
+msgid "Restore the original selection"
 msgstr ""
 
 #: inc/portal.class.php:915
@@ -582,6 +612,14 @@ msgstr ""
 
 #: inc/config.class.php:481
 msgid "Use this layout"
+msgstr ""
+
+#: inc/userfields.class.php
+msgid "User form fields"
+msgstr ""
+
+#: inc/usertabs.class.php
+msgid "User form tabs"
 msgstr ""
 
 #: inc/config.class.php:102

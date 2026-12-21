@@ -63,10 +63,20 @@ msgid_plural "%d requests"
 msgstr[0] "%d demande"
 msgstr[1] "%d demandes"
 
+#: inc/userfields.class.php
+#, php-format
+msgid "%s (My account)"
+msgstr "%s (Mon compte)"
+
 #: inc/config.class.php:749
 #, php-format
 msgid "%s (hexadecimal code)"
 msgstr "%s (code hexadécimal)"
+
+#: inc/userfields.class.php
+#, php-format
+msgid "%s (if enabled)"
+msgstr "%s (si activé)"
 
 #: inc/portal.class.php:578
 #, php-format
@@ -76,6 +86,10 @@ msgstr "%s vs mois dernier"
 #: inc/image.class.php:143
 msgid "Above the login form, 70 px high."
 msgstr "Au-dessus du formulaire, 70 px de haut."
+
+#: inc/userfields.class.php
+msgid "Account"
+msgstr "Compte"
 
 #: inc/portal.class.php:643
 msgid "Advanced search"
@@ -140,6 +154,10 @@ msgstr "Configuration partiellement enregistrée."
 #: inc/config.class.php:287
 msgid "Configuration saved."
 msgstr "Configuration enregistrée."
+
+#: inc/userfields.class.php
+msgid "Contact information"
+msgstr "Coordonnées"
 
 #: inc/config.class.php:459
 msgid "Copyright text"
@@ -233,6 +251,10 @@ msgstr "Masquer ce lien"
 #: inc/config.class.php:386
 msgid "I confirm the deletion of all custom images and colours"
 msgstr "Je confirme la suppression de toutes les images et couleurs personnalisées"
+
+#: inc/userfields.class.php
+msgid "Identity"
+msgstr "Identité"
 
 #: inc/image.class.php:508
 #, php-format
@@ -432,6 +454,10 @@ msgstr "En attente"
 msgid "Pending tickets"
 msgstr "Tickets en attente"
 
+#: inc/userfields.class.php
+msgid "Preferences"
+msgstr "Préférences"
+
 #: inc/portal.class.php:923
 msgid "Previous page"
 msgstr "Page précédente"
@@ -459,6 +485,10 @@ msgstr "Réinitialiser"
 #: inc/config.class.php:390
 msgid "Restore GLPI defaults"
 msgstr "Restaurer l’apparence par défaut de GLPI"
+
+#: inc/toolbox.class.php
+msgid "Restore the original selection"
+msgstr "Revenir aux réglages d'origine"
 
 #: inc/portal.class.php:915
 msgid "Search a ticket"
@@ -583,6 +613,14 @@ msgstr "Utiliser cette couleur"
 #: inc/config.class.php:481
 msgid "Use this layout"
 msgstr "Utiliser cette mise en page"
+
+#: inc/userfields.class.php
+msgid "User form fields"
+msgstr "Champs de la fiche utilisateur"
+
+#: inc/usertabs.class.php
+msgid "User form tabs"
+msgstr "Onglets de la fiche utilisateur"
 
 #: inc/config.class.php:102
 msgid "When there is no background image."

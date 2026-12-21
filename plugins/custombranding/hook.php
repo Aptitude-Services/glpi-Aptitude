@@ -21,7 +21,7 @@
  */
 function plugin_custombranding_load_classes()
 {
-    foreach (['toolbox', 'image', 'config'] as $name) {
+    foreach (['toolbox', 'image', 'config', 'hometabs', 'userfields', 'usertabs'] as $name) {
         $class = 'PluginCustombranding' . ucfirst($name);
         if (!class_exists($class)) {
             require_once __DIR__ . '/inc/' . $name . '.class.php';
@@ -188,4 +188,30 @@ function plugin_custombranding_item_purge_entity($item)
             E_USER_WARNING
         );
     }
+}
+
+/**
+ * Hook « pre_show_tab » : avant le contenu d'un onglet. Fiche utilisateur : le contenu d'un
+ * onglet retiré est mis de côté (voir PluginCustombrandingUsertabs).
+ *
+ * @param mixed $params ['item' => objet affiché, 'options' => options de l'onglet]
+ *
+ * @return void
+ */
+function plugin_custombranding_pre_show_tab($params)
+{
+    PluginCustombrandingUsertabs::preShowTab($params);
+}
+
+/**
+ * Hook « post_show_tab » : après le contenu d'un onglet. Fiche utilisateur : le contenu d'un
+ * onglet retiré est jeté.
+ *
+ * @param mixed $params voir plugin_custombranding_pre_show_tab()
+ *
+ * @return void
+ */
+function plugin_custombranding_post_show_tab($params)
+{
+    PluginCustombrandingUsertabs::postShowTab($params);
 }

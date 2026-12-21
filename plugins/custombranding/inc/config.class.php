@@ -40,7 +40,11 @@ if (!defined('GLPI_ROOT')) {
  *  - dropdowns_hidden : intitulés masqués de la page « Configuration > Intitulés », liste JSON
  *    de classes (voir PluginCustombrandingDropdowns), chaîne vide = tous les intitulés ;
  *  - home_tabs_hidden : onglets masqués de la page d'accueil, liste JSON de noms
- *    (voir PluginCustombrandingHometabs), chaîne vide = tous les onglets.
+ *    (voir PluginCustombrandingHometabs), chaîne vide = tous les onglets ;
+ *  - user_fields_hidden : champs masqués de la fiche utilisateur, liste JSON de noms de champs
+ *    (voir PluginCustombrandingUserfields), chaîne vide = réglage d'origine ;
+ *  - user_tabs_hidden : onglets retirés de la fiche utilisateur, liste JSON de clés d'onglets
+ *    (voir PluginCustombrandingUsertabs), chaîne vide = réglage d'origine.
  */
 class PluginCustombrandingConfig
 {
@@ -81,7 +85,7 @@ class PluginCustombrandingConfig
         $keys = array_merge(
             PluginCustombrandingImage::getSlotKeys(),
             array_keys(self::COLORS),
-            ['font_family', 'login_hide_help', 'login_footer_text', 'login_hide_copyright', 'login_layout', 'menu_hidden', 'portal_layout', 'app_name', 'languages', 'dropdowns_hidden', PluginCustombrandingHometabs::CONFIG_KEY]
+            ['font_family', 'login_hide_help', 'login_footer_text', 'login_hide_copyright', 'login_layout', 'menu_hidden', 'portal_layout', 'app_name', 'languages', 'dropdowns_hidden', PluginCustombrandingHometabs::CONFIG_KEY, PluginCustombrandingUserfields::CONFIG_KEY, PluginCustombrandingUsertabs::CONFIG_KEY]
         );
         return array_fill_keys($keys, '');
     }
@@ -439,6 +443,27 @@ class PluginCustombrandingConfig
             $values[PluginCustombrandingHometabs::CONFIG_KEY] = $home_tabs;
         }
 
+        // 4 quater. Fiche utilisateur : champs masqués et onglets retirés, même principe
+        //           (repères « user_fields_form » et « user_tabs_form »).
+        foreach (
+            [
+                'user_fields' => PluginCustombrandingUserfields::class,
+                'user_tabs'   => PluginCustombrandingUsertabs::class,
+            ] as $section => $class
+        ) {
+            if (empty($post[$section . '_form'])) {
+                continue;
+            }
+            $is_glpi10 = !PluginCustombrandingToolbox::isGlpi11OrLater();
+            $value     = $class::buildFromPost($post[$section . '_hidden'] ?? null, $is_glpi10);
+            if ($is_glpi10) {
+                /** @var \DBmysql $DB */
+                global $DB;
+                $value = $DB->escape($value);
+            }
+            $values[$class::CONFIG_KEY] = $value;
+        }
+
         // 5. Langues proposées : seulement si la section a été envoyée (aucune langue choisie
         //    = aucune valeur reçue = toutes les langues). Codes de langues installées seulement.
         if (!empty($post['languages_form'])) {
@@ -665,6 +690,10 @@ class PluginCustombrandingConfig
 
         // --- Onglets de l'accueil -----------------------------------------------------
         PluginCustombrandingHometabs::showFormCard();
+
+        // --- Fiche utilisateur : champs masqués, onglets retirés ------------------------
+        PluginCustombrandingUserfields::showFormCard();
+        PluginCustombrandingUsertabs::showFormCard();
 
         // --- Intitulés --------------------------------------------------------------
         PluginCustombrandingDropdowns::showFormCard();

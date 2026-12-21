@@ -82,6 +82,8 @@ class PluginCustombrandingStylesheet
                 self::buildFontRules(),
                 self::buildPortalRules(),
                 PluginCustombrandingHometabs::getCssRules(),
+                PluginCustombrandingUserfields::getCssRules(),
+                PluginCustombrandingUsertabs::getCssRules(),
             ],
             static function ($block) {
                 return $block !== '';
