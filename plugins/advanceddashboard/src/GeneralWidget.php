@@ -184,7 +184,7 @@ final class GeneralWidget
             $html .= self::chipsScript($id);
         }
 
-        return $html;
+        return $html . Widget::fitScript($id);
     }
 
     /**
@@ -236,7 +236,7 @@ final class GeneralWidget
         if ($total <= 0) {
             $html .= '<p class="advdash-g-empty advdash-g-body"><i class="ti ti-mood-smile" aria-hidden="true"></i> '
                 . htmlescape($p['empty'] !== '' ? (string) $p['empty'] : __('Aucune donnée.', 'advanceddashboard')) . '</p></div>';
-            return $html;
+            return $html . Widget::fitScript($id);
         }
 
         // Anneau : circonférence 100 ; 0,8 d'espace entre deux segments.
@@ -277,7 +277,7 @@ final class GeneralWidget
         $html .= '</div></div>';
         $html .= self::donutScript($id);
 
-        return $html;
+        return $html . Widget::fitScript($id);
     }
 
     /**
@@ -385,7 +385,7 @@ final class GeneralWidget
         $html .= self::link((string) $p['url'], $inner, 'advdash-g-body advdash-ring-body');
         $html .= '</div>';
 
-        return $html;
+        return $html . Widget::fitScript($id);
     }
 
     // ------------------------------------------------------------------
@@ -501,6 +501,8 @@ final class GeneralWidget
                             footer.setAttribute('href', chip.dataset.footerUrl);
                             footer.firstChild.textContent = chip.dataset.footerLabel + ' ';
                         }
+                        // Tableaux par profil : la carte reprend la hauteur de ses lignes.
+                        window.advdashFit?.(root);
                     });
                 })();
             </script>
@@ -664,6 +666,38 @@ HTML;
                 @container (max-width: 260px) {
                     .dashboard .advdash-ring-body { flex-direction: column; align-items: center; text-align: center; gap: 6px; }
                     .dashboard .advdash-ring-chart { height: 52cqh; }
+                }
+
+                /* Tableaux par profil : la carte est aussi haute que son contenu (Widget::fitScript()).
+                   Rien ne dépend plus de la hauteur de la case : tailles fixes, blocs qui ne s'étirent pas. */
+                .dashboard.advdash-fit .advdash-g { container-type: inline-size; padding: 14px 18px 12px; }
+                .dashboard.advdash-fit .advdash-g-body { flex: none; overflow: visible; gap: 8px; padding-top: 8px; }
+                .dashboard.advdash-fit .advdash-g-stats-fill { flex: none; gap: 10px; grid-auto-rows: auto;
+                    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+                .dashboard.advdash-fit .advdash-g-stat { height: auto; background: transparent; padding: 4px 8px; }
+                .dashboard.advdash-fit a.advdash-g-stat:hover, .dashboard.advdash-fit a.advdash-g-stat:focus-visible { background: var(--advdash-soft); outline: 0; }
+                .dashboard.advdash-fit .advdash-g-stats-fill .advdash-g-stat { justify-content: flex-start; padding: 4px 8px; }
+                .dashboard.advdash-fit .advdash-g-stats-fill .advdash-g-stat-label { font-size: .85em; font-weight: 600; }
+                .dashboard.advdash-fit .advdash-g-stats-fill .advdash-g-stat-value { font-size: 1.9em; }
+                .dashboard.advdash-fit .advdash-g-stats-fill .advdash-g-stat-detail { font-size: .8em; white-space: normal; display: flex; align-items: flex-start; }
+                .dashboard.advdash-fit .advdash-g-stat-detail .advdash-g-icon { margin-top: .15em; }
+                .dashboard.advdash-fit .advdash-g-tile { height: auto; }
+                .dashboard.advdash-fit .advdash-donut-body, .dashboard.advdash-fit .advdash-ring-body { flex-direction: row; align-items: center; gap: 18px; padding-bottom: 6px; overflow: visible; }
+                .dashboard.advdash-fit .advdash-donut-chart, .dashboard.advdash-fit .advdash-ring-chart { height: 124px; min-height: 0; max-height: none; align-self: center; }
+                .dashboard.advdash-fit .advdash-donut-total, .dashboard.advdash-fit .advdash-ring-value { font-size: 20px; }
+                .dashboard.advdash-fit .advdash-donut-unit { font-size: 11px; }
+                /* Légende en colonnes partagées : les nombres suivent le plus long libellé, alignés entre eux. */
+                .dashboard.advdash-fit .advdash-donut-legend { flex: 0 1 auto; max-height: none; overflow: visible; display: grid;
+                    grid-template-columns: 10px minmax(0, max-content) auto auto; column-gap: 8px; }
+                .dashboard.advdash-fit .advdash-donut-legend > li, .dashboard.advdash-fit .advdash-donut-item {
+                    grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; }
+                .dashboard.advdash-fit .advdash-donut-name { padding-inline-end: 8px; }
+                .dashboard.advdash-fit .advdash-donut-pct { min-width: 0; }
+                @container (max-width: 300px) {
+                    .dashboard.advdash-fit .advdash-donut-body { flex-direction: column; align-items: stretch; }
+                }
+                @container (max-width: 260px) {
+                    .dashboard.advdash-fit .advdash-ring-body { flex-direction: column; align-items: center; text-align: center; }
                 }
             </style>
 CSS;

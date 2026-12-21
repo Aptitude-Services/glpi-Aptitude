@@ -317,7 +317,7 @@ final class Widget
 
         if ($rows === []) {
             $html .= '<span class="empty-card no-data"><div>' . __s('No data found') . '</div></span></div>';
-            return $html;
+            return $html . self::fitScript($id);
         }
 
         $html .= '<div class="advdash-table-scroll"><table><thead><tr>';
@@ -352,7 +352,7 @@ final class Widget
         }
         $html .= '</tbody></table></div></div>';
 
-        return $html;
+        return $html . self::fitScript($id);
     }
 
     // ------------------------------------------------------------------
@@ -606,6 +606,9 @@ final class Widget
                 .dashboard .advdash-table td { padding: 3px 6px; border-bottom: 1px solid rgba(127, 127, 127, .18); }
                 .dashboard .advdash-table td a { color: inherit; text-decoration: underline dotted; }
                 .dashboard .advdash-table .advdash-num { text-align: end; white-space: nowrap; }
+                .dashboard.advdash-fit .advdash-table { padding: 12px 14px 10px; }
+                .dashboard.advdash-fit .advdash-table-scroll { flex: none; overflow-x: auto; overflow-y: hidden; }
+                .dashboard.advdash-fit .advdash-table th, .dashboard.advdash-fit .advdash-table td { padding: 6px 8px; }
                 .dashboard .advdash-pill { display: inline-block; min-width: 3.5em; text-align: center; border-radius: 999px;
                     padding: 0 .5em; color: #fff; font-weight: 600; }
                 .dashboard .advdash-pill-good { background: {$good}; }
@@ -647,6 +650,195 @@ CSS;
                         chart.on('click', () => { window.location.href = url; });
                         target.css('cursor', 'pointer');
                     }
+                })();
+            </script>
+HTML;
+    }
+
+    /**
+     * Tableaux par profil (Vue générale, Ma journée, Mes demandes et mon parc) :
+     * chaque carte prend la hauteur de son contenu, comme sur la maquette, au lieu
+     * de la hauteur fixe de la grille de GLPI (des cases carrées, donc des cartes
+     * hautes et vides quand il y a peu de données ou que la page est dézoomée).
+     *
+     * Pendant l'affichage, la grille passe à un pas de 8 px : une rangée (cartes de
+     * même ligne dans la disposition) prend la hauteur de sa carte la plus haute,
+     * puis les rangées s'empilent sans trou. Seul l'affichage change : en mode
+     * « Modifier », et dès que le tableau est rechargé ou remplacé, la grille et la
+     * disposition enregistrée reviennent telles quelles (GLPI n'enregistre que dans
+     * ce mode).
+     *
+     * @internal partagé avec GeneralWidget
+     */
+    public static function fitScript(string $id): string
+    {
+        $js_id   = self::json($id);
+        $js_keys = self::json(array_values(ProfileDashboards::getKeys()));
+
+        return <<<HTML
+            <script>
+                (() => {
+                    if (!window.advdashFit) {
+                        const keys = {$js_keys};
+                        const UNIT = 8; // px : pas de la grille pendant l'affichage ajusté
+                        const cards = '.advdash-g, .advdash-table';
+                        const timers = new WeakMap();
+                        const states = new WeakMap(); // .dashboard => disposition d'origine
+                        const grids = new WeakSet();
+                        const px = (value) => parseFloat(value) || 0;
+                        const boardOf = (dash) => Object.values(window.GLPI?.Dashboard?.dashboards || {}).find((d) => d.elem_dom === dash);
+                        // Hauteur du contenu d'une carte (ses blocs ne s'étirent pas en mode ajusté).
+                        const natural = (card) => {
+                            const cs = getComputedStyle(card);
+                            const blocks = [...card.children].filter((el) => {
+                                const s = getComputedStyle(el);
+                                return s.display !== 'none' && s.position !== 'absolute' && s.position !== 'fixed';
+                            });
+                            return blocks.reduce((sum, el) => {
+                                const s = getComputedStyle(el);
+                                return sum + el.offsetHeight + px(s.marginTop) + px(s.marginBottom);
+                            }, px(cs.paddingTop) + px(cs.paddingBottom) + px(cs.borderTopWidth) + px(cs.borderBottomWidth)
+                                + Math.max(0, blocks.length - 1) * px(cs.rowGap));
+                        };
+                        // Remet la grille de GLPI et la disposition enregistrée.
+                        const restore = (dash) => {
+                            const state = states.get(dash);
+                            states.delete(dash);
+                            if (dash.classList.contains('advdash-fit')) {
+                                dash.classList.remove('advdash-fit');
+                            }
+                            const grid = state?.grid;
+                            if (!grid?.engine) {
+                                return;
+                            }
+                            grid.batchUpdate();
+                            grid.getGridItems()
+                                .filter((item) => state.layout.has(item) && item.gridstackNode)
+                                .sort((a, b) => state.layout.get(a).y - state.layout.get(b).y)
+                                .forEach((item) => grid.update(item, state.layout.get(item)));
+                            grid.cellHeight(grid.getColumn() === 1 ? 60 : state.cell);
+                            grid.opts.minRow = state.minRow;
+                            grid.opts.maxRow = state.maxRow;
+                            grid.engine.maxRow = state.engineMaxRow;
+                            grid.batchUpdate(false);
+                        };
+                        const fit = (dash) => {
+                            const board = boardOf(dash);
+                            const grid = board?.grid;
+                            if (!grid?.engine || !keys.includes(board.current_name) || dash.classList.contains('edit-mode')) {
+                                restore(dash);
+                                return;
+                            }
+                            if (grid.el.offsetWidth === 0) {
+                                return; // tableau caché : réajusté quand il s'affiche
+                            }
+                            if (!grids.has(grid)) {
+                                grids.add(grid);
+                                // Tableau vidé (changement de tableau, rechargement) : grille d'origine.
+                                grid.el.addEventListener('removed', () => {
+                                    if (grid.engine && grid.engine.nodes.length === 0) {
+                                        restore(dash);
+                                    }
+                                });
+                            }
+                            let state = states.get(dash);
+                            if (state?.grid !== grid) {
+                                state = {
+                                    grid,
+                                    layout: new Map(),
+                                    cell: grid._isAutoCellHeight === false ? grid.opts.cellHeight + grid.opts.cellHeightUnit : 'auto',
+                                    minRow: grid.opts.minRow,
+                                    maxRow: grid.opts.maxRow,
+                                    engineMaxRow: grid.engine.maxRow,
+                                };
+                                states.set(dash, state);
+                            }
+                            if (!dash.classList.contains('advdash-fit')) {
+                                dash.classList.add('advdash-fit');
+                            }
+                            // Mesures, avant tout changement de la grille.
+                            const margin = px(grid.opts.marginTop) + px(grid.opts.marginBottom);
+                            const rows = new Map();
+                            const tail = [];
+                            grid.getGridItems().forEach((item) => {
+                                const node = item.gridstackNode;
+                                if (!node) {
+                                    return;
+                                }
+                                if (!state.layout.has(item)) {
+                                    state.layout.set(item, { y: node.y, h: node.h });
+                                }
+                                if (!item.getAttribute('gs-id')) {
+                                    tail.push(item); // élément caché qui fixe la hauteur de la grille de GLPI
+                                    return;
+                                }
+                                rows.set(node.y, [...(rows.get(node.y) || []), item]);
+                            });
+                            const plan = [...rows.keys()].sort((a, b) => a - b).map((key) => {
+                                const items = rows.get(key);
+                                const height = Math.max(UNIT, ...items.map((item) => {
+                                    const card = item.querySelector(cards);
+                                    // Carte native ou encore en chargement : même hauteur qu'avant.
+                                    return card ? natural(card) + margin : item.offsetHeight;
+                                }));
+                                return [items, Math.ceil(height / UNIT)];
+                            });
+                            const total = plan.reduce((sum, [, h]) => sum + h, 0);
+                            grid.batchUpdate();
+                            grid.cellHeight(UNIT);
+                            grid.opts.minRow = 0;
+                            grid.opts.maxRow = 0;
+                            grid.engine.maxRow = 0;
+                            tail.forEach((item) => grid.update(item, { y: total, h: 1 }));
+                            let y = 0;
+                            plan.forEach(([items, h]) => {
+                                items.forEach((item) => {
+                                    if (item.gridstackNode.y !== y || item.gridstackNode.h !== h) {
+                                        grid.update(item, { y, h });
+                                    }
+                                });
+                                y += h;
+                            });
+                            grid.batchUpdate(false);
+                        };
+                        const schedule = (dash) => {
+                            if (dash) {
+                                clearTimeout(timers.get(dash));
+                                timers.set(dash, setTimeout(() => fit(dash), 60));
+                            }
+                        };
+                        // Contenu ou largeur qui change (onglets d'une carte, polices, fenêtre) : réajuster.
+                        const resized = 'ResizeObserver' in window
+                            ? new ResizeObserver((entries) => entries.forEach((e) => schedule(e.target.closest('.dashboard'))))
+                            : null;
+                        // Entrée en mode « Modifier » : disposition enregistrée tout de suite ; sortie : réajuster.
+                        const edited = new MutationObserver((records) => records.forEach((r) => {
+                            const dash = r.target;
+                            const editing = String(dash.classList.contains('edit-mode'));
+                            if (dash.dataset.advdashEditing !== editing) {
+                                dash.dataset.advdashEditing = editing;
+                                if (editing === 'true') {
+                                    clearTimeout(timers.get(dash));
+                                    restore(dash);
+                                } else {
+                                    schedule(dash);
+                                }
+                            }
+                        }));
+                        window.advdashFit = (card) => {
+                            const dash = card?.closest('.dashboard');
+                            if (!dash) {
+                                return;
+                            }
+                            if (!dash.dataset.advdashEditing) {
+                                dash.dataset.advdashEditing = String(dash.classList.contains('edit-mode'));
+                                edited.observe(dash, { attributes: true, attributeFilter: ['class'] });
+                            }
+                            [...card.children].forEach((el) => resized?.observe(el));
+                            schedule(dash);
+                        };
+                    }
+                    window.advdashFit(document.getElementById({$js_id}));
                 })();
             </script>
 HTML;
