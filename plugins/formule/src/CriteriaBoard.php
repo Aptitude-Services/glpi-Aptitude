@@ -54,7 +54,7 @@ final class CriteriaBoard
             'extra'   => __('Supplément', 'formule'),
         ];
 
-        $html = '<div class="card mb-3 formule-board" data-formule-board'
+        $html = '<div class="card mb-3 formule-board' . ($canedit ? '' : ' formule-board-readonly') . '" data-formule-board'
             . ' data-label-formula="' . htmlescape($badges['formula']) . '"'
             . ' data-label-excluded="' . htmlescape($badges['excluded']) . '"'
             . ' data-label-extra="' . htmlescape($badges['extra']) . '">';
@@ -189,6 +189,10 @@ final class CriteriaBoard
 .formule-item .form-switch .form-check-input { float: none; margin: 0; cursor: pointer; }
 .formule-cat-foot { padding-top: .4rem; padding-bottom: .4rem; }
 .formule-new-row { margin: .25rem 0 .5rem; }
+/* Lecture seule (compte client…) : interrupteurs grisés, aucun pointeur de clic. */
+.formule-board-readonly .formule-item { cursor: default; }
+.formule-board-readonly .formule-item .form-switch .form-check-input { cursor: default; }
+.formule-board-readonly .form-check-input:checked { background-color: var(--tblr-gray-400, #9ba9be); border-color: var(--tblr-gray-400, #9ba9be); }
 </style>
 HTML;
     }

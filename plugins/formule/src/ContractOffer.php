@@ -189,6 +189,42 @@ class ContractOffer extends CommonDBTM
     }
 
     // ---------------------------------------------------------------------
+    // Droits
+    // ---------------------------------------------------------------------
+
+    /**
+     * Le contenu de l'offre (critères, forfait) est fixé par l'ESN : un compte client
+     * (utilisateur ou admin d'une entité) le voit en lecture seule, même s'il a le droit
+     * de modifier le contrat.
+     */
+    public static function canEditOffer(Contract $contract): bool
+    {
+        return !self::isClientAccount() && $contract->can($contract->getID(), UPDATE);
+    }
+
+    /**
+     * Compte client : son profil actif n'a aucune habilitation sur l'entité racine
+     * (même règle que PluginCustombrandingClientaccount::isClient()).
+     */
+    private static function isClientAccount(): bool
+    {
+        $entities = $_SESSION['glpiactiveprofile']['entities'] ?? null;
+        if (!is_array($entities) || $entities === []) {
+            // Pas de session (tâche automatique, ligne de commande).
+            return false;
+        }
+
+        foreach ($entities as $key => $entity) {
+            $id = is_array($entity) && isset($entity['id']) ? $entity['id'] : $key;
+            if ((int) $id === 0) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    // ---------------------------------------------------------------------
     // Affichage
     // ---------------------------------------------------------------------
 
@@ -200,7 +236,7 @@ class ContractOffer extends CommonDBTM
         $contracts_id = $contract->getID();
         $content      = self::getContent($contracts_id);
         $formula      = $content['formula'];
-        $canedit      = $contract->can($contracts_id, UPDATE);
+        $canedit      = self::canEditOffer($contract);
         $disabled     = $canedit ? '' : ' disabled';
 
         if ($formula === null) {
@@ -229,7 +265,9 @@ class ContractOffer extends CommonDBTM
         // formule l'exclut, cocher un autre critère l'ajoute en supplément.
         echo Html::hidden('_board', ['value' => 1]);
         echo '<div class="alert alert-info mb-3"><i class="ti ti-info-circle me-1"></i>'
-            . htmlescape(__('Contenu du contrat = critères de la formule + suppléments − exclusions. Décochez un critère de la formule pour l\'exclure de ce contrat ; cochez un autre critère pour l\'ajouter en supplément.', 'formule'))
+            . htmlescape($canedit
+                ? __('Contenu du contrat = critères de la formule + suppléments − exclusions. Décochez un critère de la formule pour l\'exclure de ce contrat ; cochez un autre critère pour l\'ajouter en supplément.', 'formule')
+                : __('Contenu du contrat = critères de la formule + suppléments − exclusions. Il est fixé par votre contrat et ne se modifie pas ici.', 'formule'))
             . '</div>';
         echo CriteriaBoard::render(Criterion::getBoardCatalog(), $content['final'], [
             'canedit'    => $canedit,
@@ -257,7 +295,7 @@ class ContractOffer extends CommonDBTM
 
         $contracts_id = (int) ($post['contracts_id'] ?? 0);
         $contract = new Contract();
-        if (!$contract->getFromDB($contracts_id) || !$contract->can($contracts_id, UPDATE)) {
+        if (!$contract->getFromDB($contracts_id) || !self::canEditOffer($contract)) {
             Session::addMessageAfterRedirect(__('Contrat introuvable ou non modifiable.', 'formule'), false, ERROR);
             return false;
         }
