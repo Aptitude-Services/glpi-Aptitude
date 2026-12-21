@@ -322,6 +322,140 @@ définie dans `setup.php` : la relever seulement après vérification sur GLPI 1
   (`Firewall::addPluginStrategyForLegacyScripts`), hooks CSS/JS/en-tête, sélecteurs
   `.glpi-logo` et variables CSS de la palette.
 
+## Espace client (GLPI 12)
+
+Règles et écrans propres aux **comptes clients**, repris le 2026-12-21 de l'ancien plugin
+« Espace client ». Un compte client est un compte dont le profil actif n'a **aucune
+habilitation sur l'entité racine** (un utilisateur ou l'admin d'HUDSON, d'une ESN…). C'est
+le profil qui compte, pas l'entité choisie dans le sélecteur : un technicien Aptitude qui se
+place sur un client reste un compte Aptitude (`inc/clientaccount.class.php`). Les comptes
+Aptitude, la ligne de commande et les tâches automatiques ne sont pas concernés.
+
+Rien à régler : ces fonctions sont actives dès GLPI 12 et ne font rien en GLPI 10 ou 11.
+
+### Frise d'étapes du ticket
+
+En haut d'un ticket, le client voit où en est sa demande :
+
+**Reçu → [Validation] → Pris en charge → Résolu → Clos**
+
+Avec le réglage par défaut de GLPI (*Entités > Assistance > Afficher les propriétés du
+ticket en self-service* = Non), un client ne voit sinon qu'une pastille de couleur à côté
+du titre. La frise reprend la maquette validée le 2026-12-21 (canevas « Suivi des tickets
+côté client »).
+
+| Statut GLPI | Étape en cours | Précision affichée |
+|---|---|---|
+| Nouveau | Reçu | « En attente de prise en charge » |
+| Nouveau ou Validation, validation demandée | Validation | « En attente de validation », « Validation refusée » (orange) ou « Validée · en attente de prise en charge » |
+| En cours (attribué) | Pris en charge | « Par le support Aptitude » (nom de l'application, carte *Nom de l'application* ; à défaut « Un technicien s'en occupe ») |
+| En cours (planifié) | Pris en charge | « Intervention le 15/12 à 14:00 » : début de la prochaine tâche planifiée que l'utilisateur peut voir ; sinon « Intervention planifiée » |
+| En attente | Pris en charge, en orange avec une pause | Motif d'attente choisi par le technicien ; sans motif, « En attente » |
+| Résolu | Résolu | « À confirmer », suivi de « clôture auto le 22/12 » si l'entité ferme les tickets résolus au bout de N jours et que ce jour n'est pas passé |
+| Clos | toutes faites | — |
+
+- Une étape faite porte une coche et sa date (ouverture, validation acceptée, prise en
+  compte, résolution, clôture). L'année n'apparaît que si ce n'est pas l'année en cours ;
+  le jour et le mois suivent la préférence *Format des dates* de l'utilisateur.
+- L'étape Validation n'apparaît que si une validation a été demandée. Un ticket attribué
+  alors que la validation attend encore garde cette étape en orange.
+- **Qui la voit** : l'interface simplifiée (self-service), et les comptes clients en
+  interface standard (admin d'entité).
+- Sous 560 px de large, la frise se resserre (petites pastilles, une ligne « Pris en
+  charge · En attente » en dessous). Les lecteurs d'écran lisent une liste « Avancement du
+  ticket » et l'étape en cours (`aria-current="step"`).
+- Hook `pre_show_item` (`inc/ticketprogress.class.php`) ; style `public/css/progress.css`,
+  chargé sur la seule page `front/ticket.form.php`. Rien n'est stocké.
+
+### La formule du client dans l'en-tête
+
+Un compte client voit sa formule dans l'en-tête de chaque page : **« Assistance 24x7 »**
+ou **« Assistance 8x5 »**. Le badge se place juste à gauche de la cloche (portail
+self-service moderne) ; en interface standard, sans cloche, à gauche du menu utilisateur
+(à partir de 992 px de large). Au survol : « Formule GOLD : assistance 24 h/24, 7 j/7 »,
+« Formule SILVER : assistance du lundi au vendredi, de 08:00 à 17:00 ». Sur téléphone
+(portail), seule la couverture reste (« 24x7 »).
+
+- Source : les contrats en cours de l'entité active → leur type de contrat (la formule,
+  plugin **formule**) → le SLA de la formule → la couverture 8x5 ou 24x7 de son onglet
+  *Objectifs SLA*, avec ses jours et heures.
+- Contrat en cours, même règle que le plugin formule : ni supprimé ni modèle, et
+  reconduction tacite, ou sans date de début, ou sans durée, ou pas encore échu.
+- Comptent les contrats de l'entité et ceux de ses entités parentes marqués
+  « sous-entités », sauf l'entité racine (contrats d'Aptitude).
+- Plusieurs contrats de couvertures différentes : « Assistance 24x7 · 8x5 », chaque
+  formule dans l'info-bulle.
+- Aucun contrat à formule, plugin formule désactivé, compte Aptitude : pas de badge.
+- `inc/formulabadge.class.php` passe la couverture à la page dans une balise
+  `<meta name="custombranding-formula">` (hook `add_header_tag`) ; `public/js/formula.js`
+  place le badge, `public/css/formula.css` le met en forme. Rien n'est calculé pour les
+  appels AJAX.
+
+### « Titre » devient « Fonction »
+
+En français, le titre d'un utilisateur s'appelle **Fonction** :
+
+| Où | Avant | Après |
+|---|---|---|
+| Fiche utilisateur, carte d'un acteur du ticket, correspondance LDAP et SSO, balises de notification, statistiques | Titre | Fonction |
+| Liste des valeurs (*Configuration > Intitulés*) | Titres d'utilisateur | Fonctions d'utilisateur |
+
+- Traduction locale `files/_locales/core_custombranding/fr_FR.php`, mécanisme prévu par
+  GLPI : écrite à l'installation et à la mise à jour (GLPI 12), retirée à la
+  désinstallation (`inc/userlabels.class.php`).
+- Seul le « Titre » d'une personne change (contexte `person` de GLPI) ; celui d'un ticket,
+  d'un article ou d'un contact reste « Titre ».
+
+### L'admin client gère les utilisateurs de ses entités
+
+Un admin client (compte client dont le profil a les droits sur les utilisateurs) crée,
+lit, modifie, supprime et purge les utilisateurs de ses entités, et seulement eux.
+
+**Réglage du profil** (*Administration > Profils > [profil de l'admin client] >
+Administration > Utilisateurs*) : cocher Lecture, Créer, Mettre à jour, Supprimer, Purger.
+
+| Action | Règle |
+|---|---|
+| Modifier, supprimer, purger un utilisateur | **toutes** ses habilitations sont dans les entités de l'admin, et il n'a pas plus de droits que lui |
+| Créer un utilisateur | sa première habilitation va dans une entité de l'admin |
+| Ajouter ou déplacer une habilitation | refusé hors des entités de l'admin, quel que soit le chemin (formulaire, API, autre plugin) |
+
+Un utilisateur partagé entre deux clients, ou un technicien Aptitude habilité aussi chez
+le client, n'est modifiable que par Aptitude. L'admin se modifie toujours lui-même. Sur une
+fiche qu'il ne peut pas modifier, il ne voit ni Enregistrer ni Supprimer ; un envoi forcé
+reçoit un refus (403). Message : « Vous ne pouvez rattacher un utilisateur qu'à vos propres
+entités. » Hooks `item_can` (User), `pre_item_add` (User, Profile_User), `pre_item_update`
+(Profile_User) : `inc/userscope.class.php`.
+
+### L'admin client n'attribue que les profils User et Admin
+
+GLPI propose à un admin client tous les profils qui n'ont pas plus de droits que le sien.
+Le plugin n'en laisse que deux, **User** et **Admin**, reconnus à leur nom (majuscules
+indifférentes, constante `PluginCustombrandingProfilechoice::ALLOWED_NAMES`).
+
+| Où | Ce qui change |
+|---|---|
+| Création d'un utilisateur | la liste *Profil* ne propose que User et Admin ; un profil par défaut d'une autre sorte (Self-Service) est remplacé par User |
+| Onglet *Habilitations* d'un utilisateur, onglet *Utilisateurs* d'une entité | la liste *Profil* ne propose que User et Admin |
+| Enregistrement, quel que soit le chemin (formulaire, action de masse, API) | refus : « Vous ne pouvez attribuer que les profils User et Admin. » |
+
+Une habilitation existante d'un autre profil reste modifiable tant que son profil ne
+change pas. Listes : script écrit par `inc/profilechoice.class.php` (hooks `pre_item_form`
+et `pre_show_tab`), qui filtre les réponses de la recherche de profils de GLPI.
+
+### Un compte client ne voit que les utilisateurs et les contrats de ses entités
+
+Tout compte client, admin compris, ne voit que les utilisateurs habilités dans une de ses
+entités, et lui-même ; GLPI montre sinon toute personne habilitée sur une entité parente
+avec les sous-entités (toute l'équipe Aptitude). Liste et recherches, fiche et carte d'un
+utilisateur, intervenants d'un ticket, d'un problème, d'un changement : hooks
+`add_default_where`, `item_can` (lecture) et `filter_actors`
+(`inc/uservisibility.class.php`).
+
+De même, les contrats d'une entité parente marqués « sous-entités » sont retirés de la
+liste et des recherches, et leur fiche est refusée (`inc/contractscope.class.php`). Un
+compte habilité sur une entité avec ses sous-entités voit les contrats de celles-ci.
+
 ## Architecture
 
 ```
@@ -329,20 +463,28 @@ custombranding/
 ├── setup.php                  Métadonnées, compatibilité, hooks, droits
 ├── hook.php                   Installation / mise à jour / désinstallation, hooks change_entity, redefine_menus et display_central
 ├── inc/
+│   ├── clientaccount.class.php  Espace client : compte client (sans habilitation sur la racine)
 │   ├── config.class.php       Configuration (API Config de GLPI) + formulaire
+│   ├── contractscope.class.php  Espace client : contrats de ses entités seulement
 │   ├── dropdowns.class.php    Intitulés masqués de la page « Intitulés » (configuration, script)
 │   ├── entitylogo.class.php   Logos par entité : onglet « Logo » des entités, choix du logo affiché
 │   ├── entitypath.class.php   Nom de l'entité active sans les entités parentes non habilitées
+│   ├── formulabadge.class.php Espace client : formule du client dans l'en-tête (plugin formule)
 │   ├── hometabs.class.php     Onglets de l'accueil masqués (configuration, style, script)
 │   ├── image.class.php        Validation des envois, stockage, diffusion des images
 │   ├── language.class.php     Langues proposées (configuration, script)
 │   ├── login.class.php        Page de connexion en deux colonnes (style, script, illustration)
 │   ├── menu.class.php         Entrées et sections du menu principal masquées
 │   ├── portal.class.php       Portail self-service moderne (tableau de bord, menu, script)
+│   ├── profilechoice.class.php  Espace client : profils User et Admin seulement
 │   ├── stylesheet.class.php   Génération de la feuille de style dynamique
+│   ├── ticketprogress.class.php Espace client : frise d'étapes du ticket
 │   ├── toolbox.class.php      Compatibilité GLPI 10/11, URL, échappement, couleurs, cache HTTP
 │   ├── userfields.class.php   Champs masqués de la fiche utilisateur (configuration, style)
-│   └── usertabs.class.php     Onglets retirés de la fiche utilisateur (configuration, style, script, hooks)
+│   ├── userlabels.class.php   Traduction locale « Titre » → « Fonction »
+│   ├── userscope.class.php    Espace client : l'admin gère les utilisateurs de ses entités
+│   ├── usertabs.class.php     Onglets retirés de la fiche utilisateur (configuration, style, script, hooks)
+│   └── uservisibility.class.php Espace client : utilisateurs de ses entités visibles
 ├── front/
 │   ├── config.form.php        Page d'administration (clé à molette)
 │   ├── entitylogo.form.php    Enregistrement de l'onglet « Logo » d'une entité (session requise)
@@ -364,6 +506,9 @@ custombranding/
 │   ├── portal.js              Barre du haut, menu actif, filtres / tri / pagination de l'accueil
 │   └── usertabs.js            Liste des petits écrans et onglet ouvert, fiche utilisateur
 ├── public/images/login-illustration.jpg   Illustration par défaut
+├── public/css/progress.css    Espace client : style de la frise d'étapes
+├── public/css/formula.css     Espace client : style du badge de la formule
+├── public/js/formula.js       Espace client : place le badge de la formule dans l'en-tête
 ├── public/js/branding.js      Remplacement du favicon
 ├── public/js/entitypath.js    Sélecteur d'entités : nom de l'entité sans son chemin
 ├── public/js/autocapitalize.js  Formulaires : majuscule à la première lettre d'une réponse texte
@@ -444,11 +589,13 @@ custombranding/
 
 Remplacer le dossier du plugin, puis cliquer sur **Mettre à jour** dans *Configuration >
 Plugins*. Les images (`files/_plugins/custombranding`) et les réglages sont conservés.
+La mise à jour (GLPI 12) réécrit aussi la traduction locale « Fonction ».
 
 ### Désinstallation
 
 *Configuration > Plugins* > **Désinstaller** : supprime les clés `plugin:custombranding`
-de `glpi_configs`, les images (logos des entités compris) et leur dossier. Une simple
+de `glpi_configs`, les images (logos des entités compris) et leur dossier, et la
+traduction locale « Fonction » (`files/_locales/core_custombranding`). Une simple
 désactivation ne supprime rien.
 
 ## Procédure de test
@@ -543,6 +690,14 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
     liste des petits écrans (fenêtre étroite), ni dans *Tous* ; l'adresse
     `front/user.form.php?id=<id>&forcetab=ManualLink$1` ouvre l'onglet principal. Décocher
     *Liens*, cocher *Consommables*, enregistrer : *Liens* revient, *Consommables* disparaît.
+21. **Espace client** (GLPI 12) : avec un contrat GOLD en cours sur l'entité d'un client,
+    en simulant un utilisateur de cette entité : « Assistance 24x7 » à gauche de la cloche ;
+    en simulant son admin (interface standard) : à gauche du menu utilisateur ; compte
+    Aptitude : pas de badge. Ouvrir un ticket du client : la frise d'étapes est en haut.
+    Toujours en admin client : *Administration > Utilisateurs* ne liste que les utilisateurs
+    de son entité ; la liste *Profil* (création, onglet *Habilitations*) ne propose que User
+    et Admin ; *Gestion > Contrats* ne montre que les contrats de son entité. En français,
+    la fiche utilisateur affiche « Fonction ».
 
 ## Limites connues
 
@@ -580,6 +735,15 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
   affiché.
 - Si une mise à jour de GLPI renomme un champ ou un onglet, ou change le bloc d'un champ
   (`.form-field`), il réapparaît : à revérifier après chaque mise à jour.
+- Espace client : GLPI 12 uniquement. Les profils User et Admin sont reconnus à leur nom :
+  renommer l'un d'eux le retire des profils attribuables. L'action de masse « Associer à un
+  profil » propose encore tous les profils (liste sans point d'accroche) ; un autre profil
+  est refusé à l'enregistrement. Les autres listes déroulantes d'utilisateurs et de
+  contrats (responsable d'un matériel, contrat d'un matériel…) ne sont pas filtrées. Un
+  utilisateur partagé avec un autre client reste visible par l'admin client, sans être
+  modifiable. Le badge de la formule suit les contrats à la page suivante, pour l'entité
+  active seulement. « Fonction » n'existe qu'en français ; la colonne de recherche « Titre »
+  de la liste des utilisateurs garde son nom.
 - Langues proposées : filtre d'affichage par script. Sans JavaScript, ou par l'API, les
   autres langues restent possibles ; une langue déjà choisie n'est pas changée.
 

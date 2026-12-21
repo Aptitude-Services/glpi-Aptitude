@@ -18,7 +18,7 @@
  */
 
 /** Version du plugin (à incrémenter à chaque publication : sert aussi au cache navigateur). */
-define('PLUGIN_CUSTOMBRANDING_VERSION', '1.0.0');
+define('PLUGIN_CUSTOMBRANDING_VERSION', '1.1.0');
 
 /**
  * Version minimale de GLPI.
@@ -195,6 +195,12 @@ function plugin_init_custombranding()
         $PLUGIN_HOOKS['add_javascript']['custombranding'][] = 'front/usertabs.js.php';
     }
 
+    // Espace client (GLPI 12) : règles et écrans propres aux comptes clients, ceux dont le profil
+    // n'a aucune habilitation sur l'entité racine (voir PluginCustombrandingClientaccount).
+    if (PluginCustombrandingToolbox::isGlpi12OrLater()) {
+        plugin_custombranding_init_client_space($PLUGIN_HOOKS, $js);
+    }
+
     if (count($anonymous_js) > 0) {
         $PLUGIN_HOOKS['add_javascript_anonymous_page']['custombranding'] = $anonymous_js;
     }
@@ -229,6 +235,76 @@ function plugin_init_custombranding()
     // Clé à molette dans « Configuration > Plugins » : uniquement pour les administrateurs.
     if (Session::haveRight('config', UPDATE)) {
         $PLUGIN_HOOKS['config_page']['custombranding'] = 'front/config.form.php';
+    }
+}
+
+/**
+ * Espace client (GLPI 12) : hooks des comptes clients.
+ *
+ *  - frise d'étapes en haut d'un ticket (reçu, pris en charge, résolu, clos) ;
+ *  - l'admin client ne gère que les utilisateurs de ses entités, et n'attribue que les
+ *    profils User et Admin ;
+ *  - un compte client ne voit que les utilisateurs et les contrats de ses entités ;
+ *  - sa formule (« Assistance 24x7 » ou « 8x5 », plugin formule) dans l'en-tête.
+ *
+ * Le « Titre » d'un utilisateur renommé « Fonction » est une traduction locale écrite à
+ * l'installation (PluginCustombrandingUserlabels). Les onglets Habilitations passent par le
+ * hook « pre_show_tab » déjà déclaré (plugin_custombranding_pre_show_tab).
+ *
+ * @param array    $hooks $PLUGIN_HOOKS
+ * @param callable $js    adresse d'un script de public/js
+ *
+ * @return void
+ */
+function plugin_custombranding_init_client_space(array &$hooks, callable $js)
+{
+    // Frise d'étapes, au-dessus du ticket (onglet principal).
+    $hooks['pre_show_item']['custombranding'] = ['PluginCustombrandingTicketprogress', 'preShowItem'];
+
+    // Création d'un utilisateur par un admin client : profils User et Admin seulement.
+    $hooks['pre_item_form']['custombranding'] = ['PluginCustombrandingProfilechoice', 'preItemForm'];
+
+    // Admin client : les utilisateurs de ses entités, et seulement eux, avec les profils
+    // User et Admin ; les contrats de ses entités.
+    $hooks['item_can']['custombranding'] = [
+        'User'     => ['PluginCustombrandingUserscope', 'itemCan'],
+        'Contract' => ['PluginCustombrandingContractscope', 'itemCan'],
+    ];
+    $hooks['pre_item_add']['custombranding'] = [
+        'User'         => ['PluginCustombrandingUserscope', 'preAddUser'],
+        'Profile_User' => ['PluginCustombrandingUserscope', 'preAddAuthorization'],
+    ];
+    $hooks['pre_item_update']['custombranding'] = [
+        'Profile_User' => ['PluginCustombrandingUserscope', 'preUpdateAuthorization'],
+    ];
+
+    // Compte client : il ne voit que les utilisateurs et les contrats de ses entités
+    // (fiches : item_can ci-dessus).
+    $hooks['add_default_where']['custombranding'] = 'plugin_custombranding_add_default_where';
+    $hooks['filter_actors']['custombranding']     = ['PluginCustombrandingUservisibility', 'filterActors'];
+
+    // GLPI garde l'adresse des fichiers d'un plugin un mois : la date du fichier force le rechargement.
+    $css = static function (string $file): string {
+        $mtime = @filemtime(__DIR__ . '/public/css/' . $file);
+        return 'css/' . $file . ($mtime !== false ? '?h=' . $mtime : '');
+    };
+
+    // Style de la frise, sur la seule page d'un ticket.
+    $path = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+    if (preg_match('#/front/ticket\.form\.php$#', $path) === 1) {
+        $hooks['add_css']['custombranding'][] = $css('progress.css');
+    }
+
+    // Compte client : sa formule dans l'en-tête, à gauche de la cloche (ou du menu utilisateur).
+    try {
+        $formula_tags = PluginCustombrandingFormulabadge::headerTags();
+    } catch (\Throwable $e) {
+        $formula_tags = []; // jamais de page cassée pour un badge
+    }
+    if (count($formula_tags) > 0) {
+        $hooks['add_header_tag']['custombranding'] = array_merge($hooks['add_header_tag']['custombranding'] ?? [], $formula_tags);
+        $hooks['add_css']['custombranding'][]        = $css('formula.css');
+        $hooks['add_javascript']['custombranding'][] = $js('formula.js');
     }
 }
 

@@ -22,6 +22,16 @@ msgstr "%1$d h %2$02d"
 msgid "%1$d of %2$d taken into account"
 msgstr "%1$d sur %2$d pris en charge"
 
+#: inc/formulabadge.class.php
+#, php-format
+msgid "%1$s and %2$s"
+msgstr "%1$s et %2$s"
+
+#: inc/formulabadge.class.php
+#, php-format
+msgid "%1$s formula: %2$s"
+msgstr "Formule %1$s : %2$s"
+
 #: inc/config.class.php:460
 #, php-format
 msgid "%1$s – max. %2$s"
@@ -83,6 +93,10 @@ msgstr "%s (si activé)"
 msgid "%s vs last month"
 msgstr "%s vs mois dernier"
 
+#: inc/ticketprogress.class.php
+msgid "A technician is on it"
+msgstr "Un technicien s'en occupe"
+
 #: inc/image.class.php:143
 msgid "Above the login form, 70 px high."
 msgstr "Au-dessus du formulaire, 70 px de haut."
@@ -115,6 +129,18 @@ msgstr "Tous statuts"
 msgid "Application name"
 msgstr "Nom de l'application"
 
+#: inc/ticketprogress.class.php
+msgid "Approval"
+msgstr "Validation"
+
+#: inc/ticketprogress.class.php
+msgid "Approval refused"
+msgstr "Validation refusée"
+
+#: inc/ticketprogress.class.php
+msgid "Approved · waiting to be taken into account"
+msgstr "Validée · en attente de prise en charge"
+
 #: inc/config.class.php:86
 msgid "Automatic when disabled."
 msgstr "Automatique si désactivée."
@@ -135,9 +161,18 @@ msgstr "Onglet du navigateur, 32 × 32 px."
 msgid "Buttons and active elements."
 msgstr "Boutons et éléments actifs."
 
+#: inc/ticketprogress.class.php
+#, php-format
+msgid "By the %s support team"
+msgstr "Par le support %s"
+
 #: inc/login.class.php:94
 msgid "Caps Lock is on"
 msgstr "Majuscules verrouillées"
+
+#: inc/ticketprogress.class.php
+msgid "Closed"
+msgstr "Clos"
 
 #: inc/image.class.php:139
 msgid "Collapsed menu, 40 × 40 px."
@@ -203,6 +238,10 @@ msgstr "Filtrer par titre, numéro…"
 #: inc/config.class.php:347
 msgid "Font"
 msgstr "Police"
+
+#: inc/formulabadge.class.php
+msgid "Friday"
+msgstr "vendredi"
 
 #: inc/image.class.php:147
 msgid "Full screen."
@@ -273,6 +312,15 @@ msgstr "Hérité de %s"
 #: inc/config.class.php:352
 msgid "Interface font"
 msgstr "Police de l’interface"
+
+#: inc/ticketprogress.class.php
+#, php-format
+msgid "Intervention on %1$s at %2$s"
+msgstr "Intervention le %1$s à %2$s"
+
+#: inc/ticketprogress.class.php
+msgid "Intervention scheduled"
+msgstr "Intervention planifiée"
 
 #: inc/language.class.php:103
 msgid "Languages"
@@ -375,6 +423,10 @@ msgstr "Texte du menu"
 msgid "Modern layout"
 msgstr "Présentation moderne"
 
+#: inc/formulabadge.class.php
+msgid "Monday"
+msgstr "lundi"
+
 #: inc/portal.class.php:641
 msgid "My requests and tickets"
 msgstr "Mes demandes et tickets"
@@ -466,6 +518,10 @@ msgstr "Page précédente"
 msgid "Primary colour"
 msgstr "Couleur primaire"
 
+#: inc/ticketprogress.class.php
+msgid "Received"
+msgstr "Reçu"
+
 #: inc/image.class.php:138
 msgid "Reduced logo"
 msgstr "Logo réduit"
@@ -489,6 +545,10 @@ msgstr "Restaurer l’apparence par défaut de GLPI"
 #: inc/toolbox.class.php
 msgid "Restore the original selection"
 msgstr "Revenir aux réglages d'origine"
+
+#: inc/formulabadge.class.php
+msgid "Saturday"
+msgstr "samedi"
 
 #: inc/portal.class.php:915
 msgid "Search a ticket"
@@ -519,6 +579,10 @@ msgstr "Affichage de %1$s à %2$s sur %3$s tickets"
 msgid "Sidebar and top bar."
 msgstr "Barre latérale et barre du haut."
 
+#: inc/ticketprogress.class.php
+msgid "Solved"
+msgstr "Résolu"
+
 #: inc/portal.class.php:637
 msgid "Solved / closed tickets"
 msgstr "Tickets résolus / clos"
@@ -526,6 +590,23 @@ msgstr "Tickets résolus / clos"
 #: inc/portal.class.php:591
 msgid "Solved this month"
 msgstr "Résolus ce mois"
+
+#: inc/formulabadge.class.php
+msgid "Sunday"
+msgstr "dimanche"
+
+#: inc/formulabadge.class.php
+msgid "Support"
+msgstr "Assistance"
+
+#: inc/formulabadge.class.php
+#, php-format
+msgid "Support %s"
+msgstr "Assistance %s"
+
+#: inc/ticketprogress.class.php
+msgid "Taken into account"
+msgstr "Pris en charge"
 
 #: inc/config.class.php:85
 msgid "Text on primary colour"
@@ -584,10 +665,35 @@ msgstr "Le dossier de stockage n’est pas accessible en écriture."
 msgid "The submitted data exceeds the maximum size allowed by the server (post_max_size)."
 msgstr "Les données envoyées dépassent la taille maximale autorisée par le serveur (post_max_size)."
 
+#: inc/formulabadge.class.php
+msgid "Thursday"
+msgstr "jeudi"
+
 #: inc/portal.class.php:757
 #, php-format
 msgid "Ticket #%d"
 msgstr "Ticket n° %d"
+
+#: inc/ticketprogress.class.php
+msgid "Ticket closed"
+msgstr "Ticket clos"
+
+#: inc/ticketprogress.class.php
+#, php-format
+msgid "Ticket closed on %s"
+msgstr "Ticket clos le %s"
+
+#: inc/ticketprogress.class.php
+msgid "Ticket progress"
+msgstr "Avancement du ticket"
+
+#: inc/ticketprogress.class.php
+msgid "To be confirmed"
+msgstr "À confirmer"
+
+#: inc/formulabadge.class.php
+msgid "Tuesday"
+msgstr "mardi"
 
 #: inc/config.class.php:472
 msgid "Two-column layout"
@@ -622,21 +728,86 @@ msgstr "Champs de la fiche utilisateur"
 msgid "User form tabs"
 msgstr "Onglets de la fiche utilisateur"
 
+#: inc/ticketprogress.class.php
+msgid "Waiting for approval"
+msgstr "En attente de validation"
+
+#: inc/ticketprogress.class.php
+msgid "Waiting to be taken into account"
+msgstr "En attente de prise en charge"
+
+#: inc/formulabadge.class.php
+msgid "Wednesday"
+msgstr "mercredi"
+
 #: inc/config.class.php:102
 msgid "When there is no background image."
 msgstr "Sans image de fond."
+
+#: inc/userscope.class.php
+#, php-format
+msgid "You can only assign the %1$s and %2$s profiles."
+msgstr "Vous ne pouvez attribuer que les profils %1$s et %2$s."
+
+#: inc/userscope.class.php
+msgid "You can only attach a user to your own entities."
+msgstr "Vous ne pouvez rattacher un utilisateur qu'à vos propres entités."
 
 #: inc/portal.class.php:568
 msgid "Your feedback may be expected"
 msgstr "Votre retour est peut-être attendu"
 
+#: inc/ticketprogress.class.php
+#, php-format
+msgid "automatic closure on %s"
+msgstr "clôture auto le %s"
+
+#: inc/ticketprogress.class.php
+msgid "current step"
+msgstr "étape en cours"
+
+#: inc/ticketprogress.class.php
+msgid "done"
+msgstr "fait"
+
+#: inc/formulabadge.class.php
+#, php-format
+msgid "from %1$s to %2$s"
+msgstr "du %1$s au %2$s"
+
 #: inc/config.class.php:243
 msgid "invalid colour, the previous value has been kept."
 msgstr "couleur invalide, la valeur précédente est conservée."
 
+#: inc/formulabadge.class.php
+msgid "no day covered"
+msgstr "sans jour couvert"
+
+#: inc/formulabadge.class.php
+#, php-format
+msgid "on %s"
+msgstr "le %s"
+
+#: inc/ticketprogress.class.php
+msgid "on hold"
+msgstr "en attente"
+
 #: inc/portal.class.php:702
 msgid "per page"
 msgstr "par page"
+
+#: inc/formulabadge.class.php
+#, php-format
+msgid "support %1$s, from %2$s to %3$s"
+msgstr "assistance %1$s, de %2$s à %3$s"
+
+#: inc/formulabadge.class.php
+msgid "support 24/7"
+msgstr "assistance 24 h/24, 7 j/7"
+
+#: inc/ticketprogress.class.php
+msgid "upcoming"
+msgstr "à venir"
 
 #: inc/config.class.php:468
 msgid "© {year} Your company"

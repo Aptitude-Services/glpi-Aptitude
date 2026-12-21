@@ -37,6 +37,16 @@ class PluginCustombrandingToolbox
     }
 
     /**
+     * GLPI 12 ou plus récent ? (règles des comptes clients, frise des tickets, formule)
+     *
+     * @return bool
+     */
+    public static function isGlpi12OrLater(): bool
+    {
+        return defined('GLPI_VERSION') && version_compare(GLPI_VERSION, '12.0.0-dev', '>=');
+    }
+
+    /**
      * URL absolue (sans domaine) de la racine web du plugin.
      *
      * @return string ex. « /glpi/plugins/custombranding »

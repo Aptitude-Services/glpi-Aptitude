@@ -1,0 +1,171 @@
+/*
+ * Custom Branding – frise d'étapes d'un ticket vue par le client (voir
+ * inc/ticketprogress.class.php ; maquette « Suivi des tickets côté client »).
+ * Bleu Aptitude #3a5693 pour le fait et l'en cours, orange pour l'attente.
+ */
+
+.ec-progress {
+    container-type: inline-size;
+    margin: 0 0 1rem;
+}
+
+.ec-progress__card {
+    box-sizing: border-box;
+    padding: 20px 24px;
+    border: 1px solid var(--tblr-border-color, #e5e7eb);
+    border-radius: 12px;
+    background: var(--tblr-bg-surface, #ffffff);
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+    color: var(--tblr-body-color, #374151);
+    font-size: 13px;
+}
+
+.ec-steps {
+    display: flex;
+    align-items: flex-start;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ec-step {
+    position: relative;
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    text-align: center;
+}
+
+/* Trait qui relie l'étape à la précédente, bleu une fois l'étape atteinte. */
+.ec-step + .ec-step::before {
+    content: "";
+    position: absolute;
+    top: 19px;
+    right: 50%;
+    width: 100%;
+    height: 2px;
+    background: #e2e8f0;
+}
+
+.ec-step + .ec-step--done::before,
+.ec-step + .ec-step--current::before,
+.ec-step + .ec-step--waiting::before {
+    background: #3a5693;
+}
+
+.ec-step__dot {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 40px;
+    height: 40px;
+    border: 2px solid #cbd5e1;
+    border-radius: 50%;
+    background: var(--tblr-bg-surface, #ffffff);
+    color: #94a3b8;
+    font-size: 20px;
+}
+
+.ec-step--done .ec-step__dot {
+    border-color: #3a5693;
+    background: #3a5693;
+    color: #ffffff;
+}
+
+.ec-step--current .ec-step__dot {
+    border-color: #3a5693;
+    background: #e8eefa;
+    color: #3a5693;
+}
+
+.ec-step--waiting .ec-step__dot {
+    border-color: #b45309;
+    background: #fef3c7;
+    color: #b45309;
+}
+
+.ec-step__label {
+    padding: 0 4px;
+    color: var(--tblr-secondary-color, #6b7280);
+    font-weight: 500;
+    line-height: 1.3;
+}
+
+.ec-step--done .ec-step__label,
+.ec-step--current .ec-step__label,
+.ec-step--waiting .ec-step__label {
+    color: var(--tblr-emphasis-color, #111827);
+}
+
+.ec-step--current .ec-step__label,
+.ec-step--waiting .ec-step__label {
+    font-weight: 700;
+}
+
+.ec-step__sub {
+    padding: 0 6px;
+    color: var(--tblr-secondary-color, #4b5563);
+    font-size: 12px;
+    line-height: 1.35;
+}
+
+.ec-step--current .ec-step__sub {
+    color: #3a5693;
+    font-weight: 600;
+}
+
+.ec-step--waiting .ec-step__sub {
+    color: #92400e;
+    font-weight: 600;
+}
+
+/* Ligne « étape en cours », seulement quand la frise est resserrée. */
+.ec-progress__detail {
+    display: none;
+}
+
+@container (max-width: 560px) {
+    .ec-progress__card {
+        padding: 14px 10px;
+    }
+
+    .ec-step__dot {
+        width: 30px;
+        height: 30px;
+        font-size: 15px;
+    }
+
+    .ec-step + .ec-step::before {
+        top: 14px;
+    }
+
+    .ec-step__label {
+        font-size: 12px;
+    }
+
+    .ec-step__sub {
+        display: none;
+    }
+
+    .ec-progress__detail {
+        display: block;
+        margin: 12px 0 0;
+        padding-top: 10px;
+        border-top: 1px solid #eef1f5;
+        color: #3a5693;
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.4;
+        text-align: center;
+    }
+
+    .ec-progress--waiting .ec-progress__detail {
+        color: #92400e;
+    }
+}

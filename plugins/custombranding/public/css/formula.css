@@ -1,0 +1,62 @@
+/**
+ * -------------------------------------------------------------------------
+ * Custom Branding – plugin GLPI
+ * -------------------------------------------------------------------------
+ *
+ * Badge de la formule dans l'en-tête (voir public/js/formula.js et inc/formulabadge.class.php). Couleurs de la palette
+ * de l'utilisateur (variables Tabler), lisibles en clair comme en sombre.
+ *
+ * @license   GPLv3+ https://www.gnu.org/licenses/gpl-3.0.html
+ * -------------------------------------------------------------------------
+ */
+
+.cb-formula {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--tblr-border-color, #dce1e7);
+    border-radius: 999px;
+    background: var(--tblr-bg-surface-secondary, #f6f8fb);
+    color: var(--tblr-body-color, #1d273b);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: default;
+}
+
+.cb-formula > .ti {
+    color: var(--tblr-link-color, #3a5693);
+    font-size: 1.05rem;
+}
+
+.cb-formula-word {
+    font-weight: 500;
+}
+
+/* En-tête de GLPI : même seuil que le menu utilisateur qu'il précède. */
+.cb-formula--header {
+    display: none;
+    align-self: center;
+    margin-left: 1rem;
+}
+
+@media (min-width: 992px) {
+    .cb-formula--header {
+        display: inline-flex;
+    }
+}
+
+/* Portail self-service, petit écran : la couverture seule. */
+@media (max-width: 575.98px) {
+    .cb-formula--portal {
+        padding: 0 10px;
+    }
+
+    .cb-formula--portal .cb-formula-word {
+        display: none;
+    }
+}

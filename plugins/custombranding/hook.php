@@ -21,7 +21,7 @@
  */
 function plugin_custombranding_load_classes()
 {
-    foreach (['toolbox', 'image', 'config', 'hometabs', 'userfields', 'usertabs'] as $name) {
+    foreach (['toolbox', 'image', 'config', 'hometabs', 'userfields', 'usertabs', 'userlabels'] as $name) {
         $class = 'PluginCustombranding' . ucfirst($name);
         if (!class_exists($class)) {
             require_once __DIR__ . '/inc/' . $name . '.class.php';
@@ -35,7 +35,8 @@ function plugin_custombranding_load_classes()
  * - crée le dossier de stockage des images hors du dossier du plugin
  *   (GLPI_PLUGIN_DOC_DIR/custombranding) : les fichiers survivent aux mises à jour ;
  * - crée uniquement les clés de configuration manquantes : une mise à jour
- *   conserve donc les réglages existants.
+ *   conserve donc les réglages existants ;
+ * - GLPI 12 : écrit la traduction locale « Titre » → « Fonction » (PluginCustombrandingUserlabels).
  *
  * @return boolean
  */
@@ -61,6 +62,10 @@ function plugin_custombranding_install()
         Config::setConfigurationValues(PluginCustombrandingConfig::CONTEXT, $missing);
     }
 
+    if (PluginCustombrandingToolbox::isGlpi12OrLater()) {
+        PluginCustombrandingUserlabels::install();
+    }
+
     return true;
 }
 
@@ -68,7 +73,8 @@ function plugin_custombranding_install()
  * Désinstallation : nettoyage complet.
  *
  * - suppression de toutes les clés du contexte « plugin:custombranding » dans glpi_configs ;
- * - suppression des images déposées et de leur dossier.
+ * - suppression des images déposées et de leur dossier ;
+ * - suppression de la traduction locale « Fonction ».
  *
  * Une simple désactivation (ou une mise à jour) ne supprime rien.
  *
@@ -87,6 +93,7 @@ function plugin_custombranding_uninstall()
     Config::deleteConfigurationValues(PluginCustombrandingConfig::CONTEXT, $keys);
 
     PluginCustombrandingImage::deleteStorageDir();
+    PluginCustombrandingUserlabels::uninstall();
 
     return true;
 }
@@ -192,7 +199,8 @@ function plugin_custombranding_item_purge_entity($item)
 
 /**
  * Hook « pre_show_tab » : avant le contenu d'un onglet. Fiche utilisateur : le contenu d'un
- * onglet retiré est mis de côté (voir PluginCustombrandingUsertabs).
+ * onglet retiré est mis de côté (voir PluginCustombrandingUsertabs). Espace client : profils
+ * proposés dans l'onglet Habilitations (voir PluginCustombrandingProfilechoice).
  *
  * @param mixed $params ['item' => objet affiché, 'options' => options de l'onglet]
  *
@@ -200,6 +208,10 @@ function plugin_custombranding_item_purge_entity($item)
  */
 function plugin_custombranding_pre_show_tab($params)
 {
+    // Espace client (GLPI 12) : onglet Habilitations d'un admin client, profils User et Admin.
+    if (PluginCustombrandingToolbox::isGlpi12OrLater()) {
+        PluginCustombrandingProfilechoice::preShowTab($params);
+    }
     PluginCustombrandingUsertabs::preShowTab($params);
 }
 
@@ -214,4 +226,23 @@ function plugin_custombranding_pre_show_tab($params)
 function plugin_custombranding_post_show_tab($params)
 {
     PluginCustombrandingUsertabs::postShowTab($params);
+}
+
+/**
+ * Hook « add_default_where » (espace client, GLPI 12) : GLPI n'accepte qu'une fonction par
+ * plugin ; elle restreint pour un compte client la recherche des utilisateurs, puis celle des
+ * contrats, aux entités du compte.
+ *
+ * @param mixed $params [itemtype, critères]
+ *
+ * @return mixed [itemtype, critères]
+ */
+function plugin_custombranding_add_default_where($params)
+{
+    if (!is_array($params) || count($params) < 2) {
+        return $params;
+    }
+    return PluginCustombrandingContractscope::addDefaultWhere(
+        PluginCustombrandingUservisibility::addDefaultWhere($params)
+    );
 }
