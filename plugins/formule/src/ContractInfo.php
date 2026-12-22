@@ -15,6 +15,7 @@ use CommonDBChild;
 use Contract;
 use Dropdown;
 use Glpi\Application\View\TemplateRenderer;
+use Html;
 use Log;
 use Manufacturer;
 use Session;
@@ -28,7 +29,9 @@ use Session;
  *  - Support N3 : nous sommes constructeur de la solution, donc le niveau 3 ;
  *  - À qualifier : contrat d'avant ce champ, ou copie d'un contrat.
  *
- * Elle est obligatoire à la création. Chaque activité a ses propres champs (éditeur et escalade,
+ * Statut : calculé, jamais saisi (ContractStatus). La table ne sert qu'à porter sa colonne.
+ *
+ * L'activité est obligatoire à la création. Chaque activité a ses propres champs (éditeur et escalade,
  * ou produit et équipe N3), réservés à notre équipe : un compte client voit seulement
  * « Support N2 » ou « Support N3 ».
  */
@@ -39,6 +42,7 @@ class ContractInfo extends CommonDBChild
     public const ACTIVITY_N3   = 'n3';
 
     /** Options de recherche ajoutées aux contrats (plage réservée au plugin : 31501 à 31599). */
+    public const SEARCH_STATUS   = 31511;
     public const SEARCH_ACTIVITY = 31512;
 
     /** Nom du groupe de champs dans le formulaire du contrat. */
@@ -146,7 +150,38 @@ class ContractInfo extends CommonDBChild
             'info'           => $info,
             'activities'     => self::getActivities(),
             'activity_badge' => self::activityBadge((string) $info['activity']),
+            'status'         => self::statusSummary($contract->fields),
         ]);
+    }
+
+    /**
+     * Statut et dernier jour, pour la fiche.
+     *
+     * @param array<string, mixed> $contract
+     */
+    private static function statusSummary(array $contract): string
+    {
+        $status = ContractStatus::of($contract);
+        $last   = ContractStatus::lastDay($contract);
+        $text   = match (true) {
+            $last === null                             => __('Renseignez la date de début et la durée du contrat.', 'formule'),
+            ContractStatus::isTacit($contract)         => sprintf(__('Tacite reconduction, période en cours jusqu\'au %s inclus', 'formule'), Html::convDate($last)),
+            $status === ContractStatus::EXPIRED        => sprintf(__('Terminé le %s', 'formule'), Html::convDate($last)),
+            $status === ContractStatus::UPCOMING       => sprintf(__('Du %1$s au %2$s inclus', 'formule'), Html::convDate($contract['begin_date']), Html::convDate($last)),
+            default                                    => sprintf(__('Jusqu\'au %s inclus', 'formule'), Html::convDate($last)),
+        };
+        return ContractStatus::badge($status) . ' <span class="text-muted ms-1">' . htmlescape($text) . '</span>';
+    }
+
+    /**
+     * Le statut est calculé : un statut choisi à la main (formulaire, action sur plusieurs contrats,
+     * API) n'est pas enregistré. Les valeurs déjà en base ne changent pas.
+     */
+    private static function ignoreManualStatus(Contract $contract): void
+    {
+        if (is_array($contract->input)) {
+            unset($contract->input['states_id']);
+        }
     }
 
     /**
@@ -155,6 +190,7 @@ class ContractInfo extends CommonDBChild
      */
     public static function preAddContract(Contract $contract): void
     {
+        self::ignoreManualStatus($contract);
         if (!is_array($contract->input) || !empty($contract->input['is_template']) || !empty($contract->input['clone'])) {
             return;
         }
@@ -183,6 +219,7 @@ class ContractInfo extends CommonDBChild
      */
     public static function preUpdateContract(Contract $contract): void
     {
+        self::ignoreManualStatus($contract);
         $posted = is_array($contract->input) ? ($contract->input[self::INPUT] ?? null) : null;
         if (is_array($posted) && !ClientAccount::isClient()) {
             self::save($contract->getID(), $posted);
@@ -268,7 +305,7 @@ class ContractInfo extends CommonDBChild
 
     /**
      * Colonnes et critères ajoutés aux contrats (hook getAddSearchOptionsNew). Un compte client
-     * n'a que l'activité.
+     * n'a que le statut et l'activité.
      *
      * @return array<int, array<string, mixed>>
      */
@@ -278,6 +315,19 @@ class ContractInfo extends CommonDBChild
         $child = ['jointype' => 'child'];
         $tab   = [
             ['id' => 'formule', 'name' => self::getTypeName(1)],
+            [
+                'id'                 => self::SEARCH_STATUS,
+                'table'              => $table,
+                'field'              => 'status',
+                'name'               => __('Statut', 'formule'),
+                'datatype'           => 'specific',
+                'searchtype'         => ['equals', 'notequals'],
+                // Calculé sur le contrat lui-même : aucune ligne n'est nécessaire dans la table.
+                'computation'        => ContractStatus::getSqlExpression(),
+                'massiveaction'      => false,
+                'nometa'             => true,
+                'joinparams'         => $child,
+            ],
             [
                 'id'                 => self::SEARCH_ACTIVITY,
                 'table'              => $table,
@@ -351,6 +401,7 @@ class ContractInfo extends CommonDBChild
     public static function getSearchCriterion(int $option, mixed $value, string $searchtype, bool $not): string
     {
         [$expression, $labels] = match ($option) {
+            self::SEARCH_STATUS   => [ContractStatus::getSqlExpression(), ContractStatus::getLabels()],
             self::SEARCH_ACTIVITY => [self::getActivitySql('`' . self::getTable() . '`'), self::getActivities()],
             default               => [null, []],
         };
@@ -392,6 +443,9 @@ class ContractInfo extends CommonDBChild
         if ($field === 'activity') {
             return self::activityBadge((string) ($values[$field] ?? ''));
         }
+        if ($field === 'status') {
+            return ContractStatus::badge((string) ($values[$field] ?? ''));
+        }
         return parent::getSpecificValueToDisplay($field, $values, $options);
     }
 
@@ -400,10 +454,14 @@ class ContractInfo extends CommonDBChild
         if (!is_array($values)) {
             $values = [$field => $values];
         }
-        if ($field === 'activity') {
+        if ($field === 'activity' || $field === 'status') {
             $options['display'] = false;
             $options['value']   = $values[$field] ?? '';
-            return Dropdown::showFromArray($name, self::getActivities(), $options);
+            return Dropdown::showFromArray(
+                $name,
+                $field === 'status' ? ContractStatus::getLabels() : self::getActivities(),
+                $options
+            );
         }
         return parent::getSpecificValueToSelect($field, $name, $values, $options);
     }

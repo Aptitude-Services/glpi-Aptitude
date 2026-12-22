@@ -28,6 +28,7 @@ La 0.2.0 (onglets à interrupteurs, ajout de critères, catalogue initial) n'a p
 | « Niveaux de services » s'appelle « SLA » (français), sans toucher au cœur | Traduction locale `files/_locales/core_formule/fr_FR.php`, écrite à l'installation, supprimée à la désinstallation |
 | Fiche d'un SLA : onglets horizontaux « Objectifs SLA » puis « Historique » ; onglets natifs « Niveau de service », « SLA », « OLA » et « Tous » masqués (le formulaire de création reste natif) | `public/css/slm.css`, `public/js/slm.js`, chargés sur les pages des SLA seulement (`plugin_formule_slm_page()` dans `setup.php`) |
 | Activité d'un contrat, à part de la formule : **Support N2** (solution d'un autre éditeur : éditeur, référence du contrat éditeur, contact d'escalade, fin chez l'éditeur) ou **Support N3** (notre solution : produit, version, équipe N3). Obligatoire à la création ; les contrats existants et les copies sont « À qualifier » jusqu'au choix. Un compte client voit « Support N2 » ou « Support N3 », rien d'autre | Bas de la fiche contrat, colonnes et filtres de la liste (`src/ContractInfo.php`, options 31512 à 31520) |
+| Statut d'un contrat calculé, jamais saisi : **Actif** (dernier jour inclus ; toujours en tacite reconduction, avec la fin de la période en cours), **Expiré**, **À venir**, **À compléter** (date de début ou durée manquante). Calculé à chaque lecture : juste sans tâche planifiée ni ouverture du contrat. Le statut natif de GLPI n'est plus enregistré (valeurs existantes gardées en base) et sa colonne est remplacée | `src/ContractStatus.php` (même règle en PHP et en SQL), colonne et filtre 31511 |
 
 La description de la formule (couverture, clients visés…) reste dans le champ natif
 « Commentaires » du type de contrat. Ce qui est **inclus** se coche dans l'onglet « Formule ».
@@ -139,7 +140,7 @@ Correspondance des priorités : P1 = 5 (Très haute) ou 6 (Majeure), P2 = 4 (Hau
 - [ ] Envoi réel des alertes de licence : `NotificationTarget` dédié (ESN, client final, managers) et page de réglage des seuils.
 - [ ] Alertes pour le matériel (fin de garantie) et les actifs personnalisés.
 - [ ] Import Excel des solutions (PhpSpreadsheet est fourni par GLPI) : modèle téléchargeable, contrôle de tout le fichier avant enregistrement, rapport des lignes fautives.
-- [ ] Statut « Expiré » automatique à la fin du contrat.
+- [x] Statut « Expiré » automatique à la fin du contrat.
 - [ ] Date de fin libre. Aujourd'hui GLPI utilise début + durée en mois.
 - [ ] Le collecteur de mails crée les tickets hors couverture en les marquant : décider s'il doit les refuser.
 - [ ] Traductions (`locales/`), droits dédiés si `dropdown` / `contract` ne suffisent pas.

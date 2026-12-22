@@ -225,6 +225,8 @@ function plugin_formule_install(): bool
     plugin_formule_apply_sla_objectives();
     plugin_formule_install_labels();
     plugin_formule_install_display_preferences();
+    plugin_formule_replace_contract_status_column();
+    plugin_formule_install_contract_column(ContractInfo::SEARCH_STATUS);
     plugin_formule_install_contract_column(ContractInfo::SEARCH_ACTIVITY);
 
     // Paramètres (Configuration > Plugins > Formules de contrat : à venir).
@@ -717,6 +719,25 @@ function plugin_formule_install_contract_column(int $option): void
 }
 
 /**
+ * Vues de la liste des contrats, personnelles comprises : l'ancienne colonne « Statut », choisie à
+ * la main (option 31 de GLPI), laisse sa place au statut calculé.
+ */
+function plugin_formule_replace_contract_status_column(): void
+{
+    /** @var \DBmysql $DB */
+    global $DB;
+
+    foreach ($DB->request(['FROM' => 'glpi_displaypreferences', 'WHERE' => ['itemtype' => 'Contract', 'num' => 31]]) as $row) {
+        $view = ['itemtype' => 'Contract', 'users_id' => $row['users_id'], 'interface' => $row['interface'], 'num' => ContractInfo::SEARCH_STATUS];
+        if (countElementsInTable('glpi_displaypreferences', $view) > 0) {
+            $DB->delete('glpi_displaypreferences', ['id' => $row['id']]);
+        } else {
+            $DB->update('glpi_displaypreferences', ['num' => ContractInfo::SEARCH_STATUS], ['id' => $row['id']]);
+        }
+    }
+}
+
+/**
  * Désinstallation : tables, configuration, tâche planifiée, journaux.
  */
 function plugin_formule_uninstall(): bool
@@ -913,7 +934,8 @@ function plugin_formule_item_ticket_add(Item_Ticket $link): void
 // -------------------------------------------------------------------------
 
 /**
- * Colonnes et filtres : « Couverture » de la liste des SLA, activité de la liste des contrats.
+ * Colonnes et filtres : « Couverture » de la liste des SLA, statut et activité de la
+ * liste des contrats.
  *
  * @return array<int, array<string, mixed>>
  */
