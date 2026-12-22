@@ -235,6 +235,7 @@ function plugin_custombranding_post_init()
     PluginCustombrandingEntityprivacy::postInit();
     PluginCustombrandingIdprivacy::postInit();
     PluginCustombrandingUservisibility::postInit();
+    PluginCustombrandingContractlabels::postInit();
 }
 
 /**
@@ -248,6 +249,7 @@ function plugin_custombranding_pre_item_list($params)
 {
     PluginCustombrandingEntityprivacy::preItemList($params);
     PluginCustombrandingIdprivacy::preItemList($params);
+    PluginCustombrandingContractlabels::preItemList($params);
 }
 
 /**

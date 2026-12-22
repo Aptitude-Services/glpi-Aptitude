@@ -14,8 +14,8 @@ if (!defined('GLPI_ROOT')) {
 }
 
 /**
- * « Titre » d'un utilisateur devient « Fonction » (français, GLPI 12), sans toucher au
- * cœur : traduction locale de GLPI (dossier GLPI_LOCAL_I18N_DIR/core_custombranding), écrite
+ * « Titre » d'un utilisateur devient « Fonction », et « Numéro » d'un contrat « Référence de
+ * contrat » (français, GLPI 12), sans toucher au cœur : traduction locale de GLPI (dossier GLPI_LOCAL_I18N_DIR/core_custombranding), écrite
  * à l'installation et à la mise à jour, retirée à la désinstallation.
  *
  * - « person\004Title » : le libellé « Titre » avec le contexte « personne » de GLPI (fiche
@@ -24,6 +24,9 @@ if (!defined('GLPI_ROOT')) {
  *   contexte et ne change pas.
  * - « User title » : la liste des valeurs (Configuration > Intitulés), avec les trois formes
  *   du pluriel français de GLPI.
+ * - « phone\004Number » : le libellé du champ « num » d'un contrat (fiche, liste, recherche,
+ *   exports, contrats d'un ticket ou d'un fournisseur, balises de notification). Malgré son
+ *   contexte, GLPI ne l'emploie que pour les contrats. La colonne de la base garde son nom.
  */
 class PluginCustombrandingUserlabels
 {
@@ -40,7 +43,7 @@ class PluginCustombrandingUserlabels
         }
         $dir = GLPI_LOCAL_I18N_DIR . '/' . self::FOLDER;
         if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
-            trigger_error(sprintf('Custom Branding: unable to create %s, "Title" keeps its name.', $dir), E_USER_WARNING);
+            trigger_error(sprintf('Custom Branding: unable to create %s, labels keep their name.', $dir), E_USER_WARNING);
             return;
         }
 
@@ -50,6 +53,7 @@ class PluginCustombrandingUserlabels
 
             // Créé par le plugin Custom Branding (supprimé à sa désinstallation).
             return [
+                "phone\004Number" => 'Référence de contrat',
                 "person\004Title" => 'Fonction',
                 'User title'      => ["Fonction d'utilisateur", "Fonctions d'utilisateur", "Fonctions d'utilisateur"],
             ];

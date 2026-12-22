@@ -427,6 +427,13 @@ En français, le titre d'un utilisateur s'appelle **Fonction** :
 - Seul le « Titre » d'une personne change (contexte `person` de GLPI) ; celui d'un ticket,
   d'un article ou d'un contact reste « Titre ».
 
+### « Numéro » d'un contrat devient « Référence de contrat »
+
+En français, dans la fiche, la liste, la recherche, les exports, les contrats d'un ticket, d'un
+fournisseur ou d'un matériel, et les balises de notification. La colonne de la base (`num`) garde
+son nom. Même mécanisme que « Fonction » ; la colonne ajoutée à la liste des matériels passe par
+`inc/contractlabels.class.php`.
+
 ### L'admin client gère les utilisateurs de ses entités
 
 Un admin client (compte client dont le profil a les droits sur les utilisateurs) crée,
@@ -603,6 +610,7 @@ custombranding/
 │   ├── clientaccount.class.php  Espace client : compte client (sans habilitation sur la racine)
 │   ├── clientpages.class.php  Espace client : menus et pages fermés à l'admin client, son accueil
 │   ├── config.class.php       Configuration (API Config de GLPI) + formulaire
+│   ├── contractlabels.class.php  Colonnes des contrats dans les listes : référence, statut calculé
 │   ├── contractlinks.class.php  Espace client : ni matériel ni document rattaché à un contrat
 │   ├── contractscope.class.php  Espace client : contrats de ses entités seulement, en lecture seule
 │   ├── dropdowns.class.php    Intitulés masqués de la page « Intitulés » (configuration, script)
@@ -628,7 +636,7 @@ custombranding/
 │   ├── contractfields.class.php Champs masqués de la fiche contrat
 │   ├── contracttabs.class.php Onglets retirés de la fiche contrat
 │   ├── userfields.class.php   Champs masqués de la fiche utilisateur
-│   ├── userlabels.class.php   Traduction locale « Titre » → « Fonction »
+│   ├── userlabels.class.php   Traduction locale « Titre » → « Fonction », « Numéro » → « Référence de contrat »
 │   ├── userscope.class.php    Espace client : l'admin gère les utilisateurs de ses entités
 │   ├── usertabs.class.php     Onglets retirés de la fiche utilisateur
 │   └── uservisibility.class.php Espace client : utilisateurs de ses entités visibles
@@ -738,7 +746,8 @@ custombranding/
 
 Remplacer le dossier du plugin, puis cliquer sur **Mettre à jour** dans *Configuration >
 Plugins*. Les images (`files/_plugins/custombranding`) et les réglages sont conservés.
-La mise à jour (GLPI 12) réécrit aussi la traduction locale « Fonction ».
+La mise à jour (GLPI 12) réécrit aussi les traductions locales (« Fonction »,
+« Référence de contrat »). GLPI garde les traductions en cache : lancer `cache:clear`.
 
 ### Désinstallation
 
@@ -852,7 +861,8 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
     et Admin ; *Gestion > Contrats* ne montre que les contrats de son entité, sans bouton
     d'ajout ; la fiche d'un contrat est grisée, sans bouton, et son onglet *Contenu de
     l'offre* aussi ; l'onglet *Contrats* d'un de ses ordinateurs n'a pas de formulaire
-    d'ajout. En français, la fiche utilisateur affiche « Fonction ».
+    d'ajout. En français, la fiche utilisateur affiche « Fonction », et le numéro d'un contrat
+    « Référence de contrat ».
 
 ## Limites connues
 
