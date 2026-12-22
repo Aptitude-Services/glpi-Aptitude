@@ -514,6 +514,21 @@ d'un contrat sont affichés sans formulaire d'ajout ni actions groupées, et l'a
 retrait du lien est refusé côté serveur. L'onglet « Contenu de l'offre » (plugin formule)
 est grisé de la même façon.
 
+### Coûts et fournisseurs d'un contrat : notre équipe seulement
+
+Pour tout compte client, admin ou utilisateur, quels que soient ses droits
+(`inc/contractprivacy.class.php`) :
+
+- **liste, recherche, exports** : ni coût, ni budget, ni fournisseur, ni entité, même enregistrés
+  dans les préférences ou écrits dans l'adresse ; pas de coût de contrat dans la liste des matériels ;
+- **fiche** : onglets *Coûts* et *Fournisseurs* vides et sans titre
+  (`public/css/contractprivacy.css`), lignes correspondantes de l'historique retirées ; onglet
+  *Contrats* d'un matériel sans fournisseur ni entité ;
+- **budget** qui paie un contrat : onglets de dépenses vides ;
+- **adresses directes** (`contractcost.form.php`, `contract_supplier.form.php`…) : erreur 403 ;
+- **API** : lecture, ajout, modification et suppression refusés, liste vide ; dans l'API v2, ni
+  `costs` dans un contrat, ni objet `ContractCost`.
+
 ### Un client d'une seule entité ne voit pas les entités
 
 Pour un compte client qui n'a accès qu'à une entité (`inc/entityprivacy.class.php`), rien ne
@@ -614,6 +629,7 @@ custombranding/
 │   ├── config.class.php       Configuration (API Config de GLPI) + formulaire
 │   ├── contractlabels.class.php  Colonnes des contrats dans les listes : référence, statut calculé
 │   ├── contractlinks.class.php  Espace client : ni matériel ni document rattaché à un contrat
+│   ├── contractprivacy.class.php  Espace client : coûts et fournisseurs des contrats réservés à notre équipe
 │   ├── contractscope.class.php  Espace client : contrats de ses entités seulement, en lecture seule
 │   ├── dropdowns.class.php    Intitulés masqués de la page « Intitulés » (configuration, script)
 │   ├── entitylogo.class.php   Logos par entité : onglet « Logo » des entités, choix du logo affiché
@@ -666,6 +682,7 @@ custombranding/
 ├── public/images/login-illustration.jpg   Illustration par défaut
 ├── public/css/progress.css    Espace client : style de la frise d'étapes
 ├── public/css/formula.css     Espace client : style du badge de la formule
+├── public/css/contractprivacy.css  Espace client : titres des onglets Coûts et Fournisseurs d'un contrat
 ├── public/js/formula.js       Espace client : place le badge de la formule dans l'en-tête
 ├── public/js/contractreadonly.js  Espace client : grise les champs de la fiche contrat
 ├── public/js/branding.js      Remplacement du favicon

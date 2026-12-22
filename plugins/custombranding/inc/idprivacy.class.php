@@ -421,7 +421,8 @@ class PluginCustombrandingIdprivacy
 
     /**
      * Onglet « Historique » : numéro de chaque ligne, et identifiant que GLPI ajoute aux noms
-     * (« Dupont Marie (43) »). Les lignes qui citent une entité sont retirées.
+     * (« Dupont Marie (43) »). Les lignes qui citent une entité, ou le
+     * coût ou le fournisseur d'un contrat, sont retirées.
      *
      * @param string $html
      *
@@ -434,7 +435,11 @@ class PluginCustombrandingIdprivacy
             '#(<tr>\s*)<td>\d+</td>(\s*<td>[^<]*</td>\s*<td>)([^<]*)(</td>\s*<td>)([^<]*)(</td>\s*<td colspan="2" style="width: 60%">)(.*?)(</td>\s*</tr>)#s',
             static function (array $m) use (&$count): string {
                 $count++;
-                if (PluginCustombrandingEntityprivacy::isEntityHistory(self::toText($m[5]), self::toText($m[7]))) {
+                $field = self::toText($m[5]);
+                if (
+                    PluginCustombrandingEntityprivacy::isEntityHistory($field, self::toText($m[7]))
+                    || PluginCustombrandingContractprivacy::isClosedHistory($field)
+                ) {
                     return '';
                 }
                 return $m[1] . '<td></td>' . $m[2] . self::removeIds($m[3]) . $m[4] . $m[5] . $m[6]
@@ -478,7 +483,10 @@ class PluginCustombrandingIdprivacy
             array_shift($row);
             $row = array_map('strval', $row);
             // Date, utilisateur, champ, modification.
-            if (PluginCustombrandingEntityprivacy::isEntityHistory($row[2] ?? '', self::toText($row[3] ?? ''))) {
+            if (
+                PluginCustombrandingEntityprivacy::isEntityHistory($row[2] ?? '', self::toText($row[3] ?? ''))
+                || PluginCustombrandingContractprivacy::isClosedHistory($row[2] ?? '')
+            ) {
                 continue;
             }
             $row = array_map(static function ($cell): string {

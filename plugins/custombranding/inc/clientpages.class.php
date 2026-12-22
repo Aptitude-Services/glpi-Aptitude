@@ -44,6 +44,7 @@ class PluginCustombrandingClientpages
         . '|(?:queued)?notification(?:s|\w*|\.tags)|(?:queued)?webhook|mailcollector|fieldunicity|defaultfilter'
         . '|sl[am]|slalevel\w*|ola|olalevel\w*|calendarsegment|calendar_holiday'
         . '|dropdown|dropdown\.common|dropdowntranslation|dictionnary|devices|dropdowndefinition|assetdefinition'
+        . '|contractcost|contract_supplier'
         . '|itiltemplatefield|(?:ticket|change|problem)template\w*'
         . '|inventory\.conf|refusedequipment'
         . ')$#';
@@ -148,9 +149,11 @@ class PluginCustombrandingClientpages
      */
     public static function isClosed(string $path, array $input, string $method = 'GET', ?string $class = null): bool
     {
-        // Une entité n'est jamais montrée, quelle que soit la page qui la demande.
-        foreach (['itemtype', '_itemtype', 'item_type'] as $key) {
-            if (isset($input[$key]) && is_string($input[$key]) && strcasecmp($input[$key], 'Entity') === 0) {
+        // Une entité, le coût ou le fournisseur d'un contrat ne sont jamais montrés, quelle que
+        // soit la page qui les demande.
+        $closed = array_map('strtolower', array_merge(['Entity'], PluginCustombrandingContractprivacy::CLOSED_TYPES));
+        foreach (['itemtype', '_itemtype', 'item_type', 'type'] as $key) {
+            if (isset($input[$key]) && is_string($input[$key]) && in_array(strtolower($input[$key]), $closed, true)) {
                 return true;
             }
         }

@@ -236,6 +236,7 @@ function plugin_custombranding_post_init()
     PluginCustombrandingIdprivacy::postInit();
     PluginCustombrandingUservisibility::postInit();
     PluginCustombrandingContractlabels::postInit();
+    PluginCustombrandingContractprivacy::postInit();
 }
 
 /**
@@ -250,6 +251,7 @@ function plugin_custombranding_pre_item_list($params)
     PluginCustombrandingEntityprivacy::preItemList($params);
     PluginCustombrandingIdprivacy::preItemList($params);
     PluginCustombrandingContractlabels::preItemList($params);
+    PluginCustombrandingContractprivacy::preItemList($params);
 }
 
 /**
@@ -301,6 +303,7 @@ function plugin_custombranding_pre_show_tab($params)
     // seule. Capture ouverte en dernier, refermée en premier (post_show_tab) : un onglet retiré
     // ci-dessus reste retiré.
     if (PluginCustombrandingToolbox::isGlpi12OrLater()) {
+        PluginCustombrandingContractprivacy::preShowTab($params);
         PluginCustombrandingContractlinks::preShowTab($params);
     }
 }
@@ -317,6 +320,7 @@ function plugin_custombranding_post_show_tab($params)
 {
     if (PluginCustombrandingToolbox::isGlpi12OrLater()) {
         PluginCustombrandingContractlinks::postShowTab($params);
+        PluginCustombrandingContractprivacy::postShowTab($params);
     }
     PluginCustombrandingUsertabs::postShowTab($params);
     PluginCustombrandingContracttabs::postShowTab($params);
@@ -339,8 +343,10 @@ function plugin_custombranding_add_default_where($params)
     if (!is_array($params) || count($params) < 2) {
         return $params;
     }
-    return PluginCustombrandingContractscope::addDefaultWhere(
-        PluginCustombrandingUservisibility::addDefaultWhere($params)
+    return PluginCustombrandingContractprivacy::addDefaultWhere(
+        PluginCustombrandingContractscope::addDefaultWhere(
+            PluginCustombrandingUservisibility::addDefaultWhere($params)
+        )
     );
 }
 
@@ -361,6 +367,7 @@ function plugin_custombranding_getAddSearchOptionsNew($itemtype)
     }
     PluginCustombrandingEntityprivacy::excludeOptions($itemtype);
     PluginCustombrandingIdprivacy::excludeOptions($itemtype);
+    PluginCustombrandingContractprivacy::excludeOptions($itemtype);
     return array_merge(
         PluginCustombrandingEntityprivacy::addedOptions($itemtype),
         PluginCustombrandingIdprivacy::addedOptions($itemtype)

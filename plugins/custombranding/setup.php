@@ -283,13 +283,19 @@ function plugin_custombranding_init_client_space(array &$hooks, callable $js)
         'Contract'      => ['PluginCustombrandingContractscope', 'itemCan'],
         'Contract_Item' => ['PluginCustombrandingContractlinks', 'itemCan'],
         'Document_Item' => ['PluginCustombrandingContractlinks', 'itemCan'],
+        // Coûts et fournisseurs d'un contrat : réservés à notre équipe.
+        'ContractCost'      => ['PluginCustombrandingContractprivacy', 'itemCan'],
+        'Contract_Supplier' => ['PluginCustombrandingContractprivacy', 'itemCan'],
     ];
+    $hooks['redefine_api_schemas']['custombranding'] = ['PluginCustombrandingContractprivacy', 'redefineApiSchemas'];
     $hooks['pre_item_add']['custombranding'] = new PluginCustombrandingClientitemhooks(['PluginCustombrandingEntityprivacy', 'preAdd'], [
         'User'          => ['PluginCustombrandingUserscope', 'preAddUser'],
         'Profile_User'  => ['PluginCustombrandingUserscope', 'preAddAuthorization'],
         'Contract'      => ['PluginCustombrandingContractscope', 'preAddContract'],
         'Contract_Item' => ['PluginCustombrandingContractlinks', 'preAddLink'],
         'Document_Item' => ['PluginCustombrandingContractlinks', 'preAddLink'],
+        'ContractCost'      => ['PluginCustombrandingContractprivacy', 'preAdd'],
+        'Contract_Supplier' => ['PluginCustombrandingContractprivacy', 'preAdd'],
         // Courriel d'un ticket à un client : référence dans l'objet, à la place de l'identifiant.
         'QueuedNotification' => ['PluginCustombrandingIdprivacy', 'cleanSubject'],
     ]);
@@ -346,6 +352,7 @@ function plugin_custombranding_init_client_space(array &$hooks, callable $js)
     // Compte client : champs de la fiche contrat grisés (contrat en lecture seule, voir plus haut).
     if (preg_match('#/front/contract\.form\.php$#', $path) === 1 && PluginCustombrandingClientaccount::isClient()) {
         $hooks['add_javascript']['custombranding'][] = $js('contractreadonly.js');
+        $hooks['add_css']['custombranding'][]        = $css('contractprivacy.css');
     }
 
     // Compte client : sa formule dans l'en-tête, à gauche de la cloche (ou du menu utilisateur).

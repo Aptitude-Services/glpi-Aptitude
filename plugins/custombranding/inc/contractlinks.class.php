@@ -144,7 +144,12 @@ class PluginCustombrandingContractlinks
         ob_end_clean();
 
         if ($tab === Contract_Item::class) {
+            ob_start();
             Contract_Item::showForItem($params['item'], 2);
+            echo PluginCustombrandingContractprivacy::removeColumns(
+                (string) ob_get_clean(),
+                [Supplier::getTypeName(1), Entity::getTypeName(1)]
+            );
         } else {
             Document_Item::showForItem($params['item'], 2);
         }

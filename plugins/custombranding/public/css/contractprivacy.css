@@ -1,0 +1,5 @@
+/* Compte client : titres des onglets « Coûts » et « Fournisseurs » d'un contrat (leur contenu est vide). */
+#tabspanel .nav-item:has(> a[href*="/front/contract.form.php"][href$="forcetab=ContractCost$1"]),
+#tabspanel .nav-item:has(> a[href*="/front/contract.form.php"][href$="forcetab=Contract_Supplier$1"]) {
+    display: none !important;
+}
