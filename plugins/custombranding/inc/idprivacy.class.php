@@ -334,15 +334,31 @@ class PluginCustombrandingIdprivacy
 
         // Tableaux de tickets, changements et problèmes (onglets « Tickets » d'une fiche…) :
         // la première colonne est l'identifiant, repris dans le lien de la ligne.
-        $html = self::replace(
-            '#<table\b(?:(?!</table>).)*?/(?:ticket|change|problem)\.form\.php\?id=\d+.*?</table>#s',
-            static function (array $m): string {
-                return self::cleanItilTable($m[0]);
-            },
-            $html
-        );
+        $html = self::cleanItilTables($html);
 
         return self::cleanHistory($html);
+    }
+
+    /** Chaque tableau est découpé sans expression : un grand tableau dépasse les limites de PCRE. */
+    private static function cleanItilTables(string $html): string
+    {
+        $result = '';
+        $offset = 0;
+        while (preg_match('#<table\b#', $html, $match, PREG_OFFSET_CAPTURE, $offset) === 1) {
+            $start = $match[0][1];
+            $end   = strpos($html, '</table>', $start);
+            if ($end === false) {
+                break;
+            }
+            $end   += strlen('</table>');
+            $table  = substr($html, $start, $end - $start);
+            if (preg_match('#/(?:ticket|change|problem)\.form\.php\?id=\d#', $table) === 1) {
+                $table = self::cleanItilTable($table);
+            }
+            $result .= substr($html, $offset, $start - $offset) . $table;
+            $offset  = $end;
+        }
+        return $result . substr($html, $offset);
     }
 
     /**
