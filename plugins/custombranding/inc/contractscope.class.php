@@ -26,10 +26,9 @@ if (!defined('GLPI_ROOT')) {
  * Le contrat est fixé par l'ESN : un compte client (même l'admin d'une entité, dont le
  * profil a tous les droits sur les contrats) le consulte sans pouvoir le créer, le modifier
  * ni le supprimer :
- *  - droits de la session ramenés à la lecture (hook « change_profile » et chaque page) :
- *    GLPI affiche la fiche en lecture seule et retire les boutons et actions de modification ;
- *  - refus côté serveur même si les droits de la session ont été rechargés entre-temps
- *    (hooks « item_can » et « pre_item_add »).
+ *  - refus côté serveur, partout (hooks « item_can » et « pre_item_add ») ;
+ *  - sur les pages de contrat, droits de la session ramenés à la lecture : GLPI affiche la
+ *    fiche en lecture seule et retire les boutons et actions de modification.
  *
  * Les listes déroulantes de contrats (ajouter un contrat à un matériel…) n'ont pas de
  * point d'accroche dans GLPI 12 : elles ne sont pas filtrées.
@@ -39,20 +38,72 @@ class PluginCustombrandingContractscope
     /** Droits d'un compte client sur les contrats : lire le contrat et ses notes. */
     public const CLIENT_RIGHTS = READ | READNOTE;
 
+    /** Droit d'origine du profil, gardé en session le temps d'une page de contrat. */
+    private const SESSION_KEY = 'custombranding_contract_right';
+
     /**
-     * Ramène les droits de la session sur les contrats à la lecture, pour un compte client.
+     * Compte client, sur une page de contrat : droits de la session ramenés à la lecture.
+     * Sur toute autre page, le droit du profil est rétabli : GLPI compare les droits de la
+     * session à ceux d'un profil pour savoir si on peut l'attribuer, et un admin client au
+     * droit abaissé ne pourrait plus créer un utilisateur Admin.
+     *
      * Appelé à chaque page (initialisation du plugin) et au changement de profil.
+     *
+     * @param bool $reloaded GLPI vient de recharger les droits du profil
      *
      * @return void
      */
-    public static function restrictSessionRights(): void
+    public static function restrictSessionRights(bool $reloaded = false): void
     {
-        if (
-            isset($_SESSION['glpiactiveprofile']['contract'])
-            && PluginCustombrandingClientaccount::isClient()
-        ) {
-            $_SESSION['glpiactiveprofile']['contract'] = (int) $_SESSION['glpiactiveprofile']['contract'] & self::CLIENT_RIGHTS;
+        $saved = $_SESSION[self::SESSION_KEY] ?? null;
+        unset($_SESSION[self::SESSION_KEY]);
+
+        if (!isset($_SESSION['glpiactiveprofile']['contract'])) {
+            return;
         }
+
+        $profiles_id = (int) ($_SESSION['glpiactiveprofile']['id'] ?? 0);
+        if (!$reloaded && is_array($saved) && ($saved['profile'] ?? null) === $profiles_id) {
+            $_SESSION['glpiactiveprofile']['contract'] = $saved['right'];
+        }
+
+        if (self::isContractRequest() && PluginCustombrandingClientaccount::isClient()) {
+            $right = (int) $_SESSION['glpiactiveprofile']['contract'];
+            $_SESSION[self::SESSION_KEY] = ['profile' => $profiles_id, 'right' => $right];
+            $_SESSION['glpiactiveprofile']['contract'] = $right & self::CLIENT_RIGHTS;
+        }
+    }
+
+    /**
+     * @return bool liste ou fiche des contrats, ou requête Ajax qui porte sur les contrats
+     */
+    private static function isContractRequest(): bool
+    {
+        $path = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+
+        return preg_match('#/front/contract(\.form)?\.php$#', $path) === 1
+            || ($_REQUEST['itemtype'] ?? null) === 'Contract'
+            || ($_REQUEST['_itemtype'] ?? null) === 'Contract';
+    }
+
+    /**
+     * Le menu est gardé en session par GLPI, bouton « Ajouter » compris : retiré pour un
+     * compte client (hook « redefine_menus »).
+     *
+     * @param mixed $menu
+     *
+     * @return mixed
+     */
+    public static function adaptMenu($menu)
+    {
+        if (is_array($menu) && PluginCustombrandingClientaccount::isClient()) {
+            unset(
+                $menu['management']['content']['contract']['links']['add'],
+                $menu['management']['content']['contract']['links']['template']
+            );
+        }
+
+        return $menu;
     }
 
     /**

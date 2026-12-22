@@ -483,13 +483,14 @@ Le contrat est fixé par l'ESN. Un compte client, même l'admin d'une entité do
 tous les droits sur les contrats, les consulte sans pouvoir les créer, les modifier ni les
 supprimer (`inc/contractscope.class.php`) :
 
-- ses droits de session sur les contrats sont ramenés à la lecture (et à la lecture des
-  notes), à chaque page et au changement de profil (hook `change_profile`) : fiche sans
-  bouton, liste sans bouton de création ni action groupée de modification ;
+- sur les pages de contrat (liste, fiche, onglets, actions groupées), ses droits de session
+  sont ramenés à la lecture (et à la lecture des notes) : fiche sans bouton, liste sans
+  bouton de création ni action groupée de modification. Ailleurs, le droit du profil est
+  laissé intact : GLPI s'en sert pour savoir quels profils un admin peut attribuer ;
 - les champs de la fiche sont grisés (`public/js/contractreadonly.js`, chargé sur la page
   d'un contrat pour un compte client) ;
-- côté serveur, modifier, supprimer ou créer un contrat est refusé même si GLPI a rechargé
-  les droits du profil entre-temps (hooks `item_can` et `pre_item_add`).
+- côté serveur, modifier, supprimer ou créer un contrat est refusé partout (hooks `item_can`
+  et `pre_item_add`).
 
 Il ne rattache ni ne détache non plus un matériel ou un document d'un contrat : les
 matériels d'un contrat décident du contrat d'un ticket (plugin formule), donc de ses SLA

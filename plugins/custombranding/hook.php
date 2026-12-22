@@ -118,6 +118,11 @@ function plugin_custombranding_redefine_menus($menu)
         );
     }
 
+    // Espace client (GLPI 12) : contrats en lecture seule, sans bouton « Ajouter ».
+    if (PluginCustombrandingToolbox::isGlpi12OrLater()) {
+        $menu = PluginCustombrandingContractscope::adaptMenu($menu);
+    }
+
     // Portail self-service moderne : formulaires des tuiles dans le menu, libellés adaptés.
     try {
         $menu = PluginCustombrandingPortal::adaptMenu($menu);
@@ -170,7 +175,7 @@ function plugin_custombranding_display_central()
  */
 function plugin_custombranding_change_profile()
 {
-    PluginCustombrandingContractscope::restrictSessionRights();
+    PluginCustombrandingContractscope::restrictSessionRights(true);
 }
 
 function plugin_custombranding_change_entity($params = null)

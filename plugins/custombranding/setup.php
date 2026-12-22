@@ -290,8 +290,8 @@ function plugin_custombranding_init_client_space(array &$hooks, callable $js)
     ];
 
     // Compte client : contrats en lecture seule (fixés par l'ESN), quels que soient les droits
-    // de son profil. Droits de la session ramenés à la lecture à chaque page et au changement
-    // de profil ; création, modification et suppression refusées aussi par les hooks ci-dessus.
+    // de son profil. Sur les pages de contrat, droits de la session ramenés à la lecture (rétablis
+    // ailleurs) ; création, modification et suppression refusées partout par les hooks ci-dessus.
     PluginCustombrandingContractscope::restrictSessionRights();
     $hooks['change_profile']['custombranding'] = 'plugin_custombranding_change_profile';
     $hooks['pre_item_update']['custombranding'] = [
