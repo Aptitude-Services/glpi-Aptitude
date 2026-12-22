@@ -544,6 +544,19 @@ droits du profil.
 pour un utilisateur, à la place du formulaire de l'interface standard. Si le catalogue est
 désactivé pour l'entité, le formulaire de GLPI reste affiché.
 
+### L'admin client a la présentation du portail
+
+Avec le portail self-service moderne, l'admin client garde l'interface standard et ses droits,
+avec la présentation de l'utilisateur (`PluginCustombrandingPortal::isClientAdmin()`) :
+
+- même colonne de menu : les entrées de l'utilisateur d'abord, puis les rubriques Parc,
+  Assistance, Gestion, Outils et Administration ;
+- même barre du haut : recherche de tickets, cloche des tickets en attente, « Nouveau ticket » ;
+- même accueil, à la place des onglets « Vue personnelle », « Vue globale »…
+
+La mise en page horizontale de GLPI, que la feuille de style place en colonne, est imposée dans
+la session seulement : la préférence enregistrée de l'utilisateur ne change pas.
+
 ## Architecture
 
 ```

@@ -20,7 +20,8 @@ if (!defined('GLPI_ROOT')) {
  *  - les menus « Configuration » et « Entités » lui sont retirés, avec les pages
  *    d'administration qui parlent d'entités ou d'autres comptes (règles, profils, inventaire) ;
  *    leurs adresses sont refusées (erreur 403) ;
- *  - « Nouveau ticket » ouvre le même catalogue de formulaires que pour un utilisateur.
+ *  - « Nouveau ticket » ouvre le même catalogue de formulaires que pour un utilisateur ;
+ *  - son accueil est celui du portail (PluginCustombrandingPortal), si l'option est active.
  *
  * GLPI trouve la page demandée avant l'événement « kernel.controller » : c'est là que le plugin
  * la refuse ou la remplace, comme le pare-feu de GLPI (FirewallStrategyListener).
@@ -112,6 +113,27 @@ class PluginCustombrandingClientpages
                 return new \Symfony\Component\HttpFoundation\RedirectResponse($url);
             });
             return;
+        }
+
+        if (
+            $path === '/front/central.php'
+            && !isset($input['redirect'])
+            && !isset($input['embed'])
+            && PluginCustombrandingPortal::isActive()
+        ) {
+            $native = $event->getController();
+            $event->setController(static function () use ($native, $request) {
+                try {
+                    return new \Symfony\Component\HttpFoundation\Response(PluginCustombrandingPortal::renderCentralHome());
+                } catch (\Throwable $e) {
+                    // L'accueil doit toujours s'afficher : à défaut, celui de GLPI.
+                    trigger_error(
+                        sprintf('Custom Branding : accueil du portail non affiché : %s', $e->getMessage()),
+                        E_USER_WARNING
+                    );
+                    return $native($request);
+                }
+            });
         }
     }
 

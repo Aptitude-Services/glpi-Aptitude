@@ -177,6 +177,7 @@ function plugin_custombranding_change_profile()
 {
     PluginCustombrandingContractscope::restrictSessionRights(true);
     PluginCustombrandingEntityprivacy::applyToSession();
+    PluginCustombrandingPortal::applyLayoutToSession();
 }
 
 function plugin_custombranding_change_entity($params = null)

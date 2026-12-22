@@ -253,8 +253,8 @@ function plugin_init_custombranding()
  *  - l'admin client ne gère que les utilisateurs de ses entités, et n'attribue que les
  *    profils User et Admin ;
  *  - un compte client ne voit que les utilisateurs et les contrats de ses entités ;
- *  - l'admin client n'a ni « Configuration » ni « Entités », menu et adresses
- *    (PluginCustombrandingClientpages) ;
+ *  - l'admin client n'a ni « Configuration » ni « Entités » (menu et adresses), et retrouve
+ *    l'accueil, le formulaire de ticket et la cloche du portail (PluginCustombrandingClientpages) ;
  *  - sa formule (« Assistance 24x7 » ou « 8x5 », plugin formule) dans l'en-tête.
  *
  * Le « Titre » d'un utilisateur renommé « Fonction » est une traduction locale écrite à
@@ -320,6 +320,9 @@ function plugin_custombranding_init_client_space(array &$hooks, callable $js)
     if (PluginCustombrandingEntityprivacy::isActive()) {
         $hooks['add_css']['custombranding'][] = $css('entityprivacy.css');
     }
+
+    // Admin client : présentation du portail dans l'interface standard.
+    PluginCustombrandingPortal::applyLayoutToSession();
 
     // Style de la frise, sur la seule page d'un ticket.
     $path = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);

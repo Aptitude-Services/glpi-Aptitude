@@ -16,6 +16,9 @@ if (!defined('GLPI_ROOT')) {
 /**
  * Portail self-service moderne (GLPI 11 et 12, interface simplifiée).
  *
+ * L'admin d'une entité cliente (GLPI 12) garde l'interface standard et ses droits, avec la même
+ * présentation : voir isClientAdmin().
+ *
  * Option « portal_layout = modern ». Rien ne change dans le cœur de GLPI :
  *  - menu : GLPI impose la barre horizontale au self-service ; resources/portal.css la place
  *    en colonne à gauche (écrans d'au moins 992 px). Le hook « redefine_menus » y ajoute les
@@ -67,7 +70,7 @@ class PluginCustombrandingPortal
     }
 
     /**
-     * Option activée ET utilisateur connecté sur l'interface simplifiée ?
+     * Option activée ET utilisateur connecté sur l'interface simplifiée, ou admin client ?
      *
      * @return bool
      */
@@ -75,18 +78,54 @@ class PluginCustombrandingPortal
     {
         return self::isEnabled()
             && Session::getLoginUserID() !== false
-            && Session::getCurrentInterface() === 'helpdesk';
+            && (Session::getCurrentInterface() === 'helpdesk' || self::isClientAdmin());
     }
 
     /**
-     * Règles CSS du portail (contenu de resources/portal.css).
+     * Admin client : il garde l'interface standard (utilisateurs, matériels, contrats…), avec
+     * la présentation du portail : colonne du menu, barre du haut, accueil.
+     *
+     * @return bool
+     */
+    public static function isClientAdmin(): bool
+    {
+        return PluginCustombrandingClientpages::isActive();
+    }
+
+    /**
+     * Admin client : barre de menu horizontale de GLPI, celle que resources/portal.css place en
+     * colonne. La préférence de l'utilisateur n'est changée que dans sa session ; elle est
+     * rétablie s'il passe à un autre profil.
+     *
+     * @return void
+     */
+    public static function applyLayoutToSession(): void
+    {
+        $key = 'custombranding_page_layout';
+        if (self::isEnabled() && self::isClientAdmin()) {
+            if (($_SESSION['glpipage_layout'] ?? '') !== 'horizontal') {
+                $_SESSION[$key]              = $_SESSION['glpipage_layout'] ?? '';
+                $_SESSION['glpipage_layout'] = 'horizontal';
+            }
+        } elseif (isset($_SESSION[$key])) {
+            $_SESSION['glpipage_layout'] = $_SESSION[$key];
+            unset($_SESSION[$key]);
+        }
+    }
+
+    /**
+     * Règles CSS du portail (contenu de resources/portal.css). Écrites pour l'interface
+     * simplifiée (« body.helpdesk »), elles visent l'interface standard pour un admin client.
      *
      * @return string chaîne vide si le fichier est illisible
      */
     public static function getStylesheet(): string
     {
         $css = is_readable(self::CSS_FILE) ? file_get_contents(self::CSS_FILE) : false;
-        return is_string($css) ? $css : '';
+        if (!is_string($css)) {
+            return '';
+        }
+        return self::isClientAdmin() ? str_replace('body.helpdesk', 'body.central', $css) : $css;
     }
 
     // ---------------------------------------------------------------------------------------
@@ -94,8 +133,7 @@ class PluginCustombrandingPortal
     // ---------------------------------------------------------------------------------------
 
     /**
-     * Hook « redefine_menus » (interface simplifiée) : « Tableau de bord » et « Mes tickets »,
-     * plus un lien par formulaire des tuiles de l'accueil, juste après « Tableau de bord ».
+     * Hook « redefine_menus ».
      *
      * @param mixed $menu
      *
@@ -106,7 +144,56 @@ class PluginCustombrandingPortal
         if (!is_array($menu) || !self::isActive()) {
             return $menu;
         }
+        return self::isClientAdmin() ? self::adaptClientAdminMenu($menu) : self::adaptPortalMenu($menu);
+    }
 
+    /**
+     * Admin client : le menu de l'utilisateur d'abord, à l'identique, puis les rubriques de
+     * l'interface standard. Ce que le premier contient déjà n'est pas répété dans les secondes.
+     *
+     * @param array $menu
+     *
+     * @return array
+     */
+    private static function adaptClientAdminMenu(array $menu): array
+    {
+        $portal = Html::generateHelpMenu();
+        unset($portal['plugins']); // Les plugins ont leurs propres rubriques dans l'interface standard.
+        $portal['home']['default'] = '/front/central.php';
+
+        $duplicates = ['helpdesk' => ['ticket', 'glpi\\form\\servicecatalog\\servicecatalog']];
+        if (isset($portal['reservation'])) {
+            $duplicates['tools'] = ['reservationitem'];
+        }
+        foreach ($duplicates as $sector => $entries) {
+            if (!isset($menu[$sector]['content']) || !is_array($menu[$sector]['content'])) {
+                continue;
+            }
+            foreach ($entries as $entry) {
+                // Sans « page », l'entrée n'est plus dessinée ; ses boutons (« Ajouter »…) restent.
+                unset($menu[$sector]['content'][$entry]['page']);
+            }
+            $pages = array_filter($menu[$sector]['content'], static function ($entry): bool {
+                return is_array($entry) && isset($entry['page']);
+            });
+            if ($pages === []) {
+                $menu[$sector]['display'] = false;
+            }
+        }
+
+        return self::adaptPortalMenu($portal) + $menu;
+    }
+
+    /**
+     * Menu de l'interface simplifiée : « Tableau de bord » et « Mes tickets »,
+     * plus un lien par formulaire des tuiles de l'accueil, juste après « Tableau de bord ».
+     *
+     * @param array $menu
+     *
+     * @return array
+     */
+    private static function adaptPortalMenu(array $menu): array
+    {
         if (isset($menu['home']) && is_array($menu['home'])) {
             $menu['home']['title'] = __('Dashboard');
             $menu['home']['icon']  = 'ti ti-layout-dashboard';
@@ -479,11 +566,28 @@ class PluginCustombrandingPortal
      */
     public static function showHome(): void
     {
-        if (!self::isActive()) {
-            return;
+        if (!self::isActive() || self::isClientAdmin()) {
+            return; // Accueil d'un admin client : voir renderCentralHome().
         }
         $html = self::renderHome(self::getTickets(), self::getStats());
         echo '<tr><td class="cb-portal-cell">' . $html . '</td></tr>';
+    }
+
+    /**
+     * Accueil d'un admin client : le même tableau de bord que sur l'interface simplifiée, à la
+     * place des onglets « Vue personnelle », « Vue globale »… (/front/central.php).
+     *
+     * @return string page complète
+     */
+    public static function renderCentralHome(): string
+    {
+        $html = self::renderHome(self::getTickets(), self::getStats());
+
+        ob_start();
+        Html::header(__('Home'), '', 'home');
+        echo $html;
+        Html::footer();
+        return (string) ob_get_clean();
     }
 
     /**
@@ -904,7 +1008,8 @@ class PluginCustombrandingPortal
 
         $root = rtrim((string) $CFG_GLPI['root_doc'], '/');
         return [
-            'homeUrl'     => $root . '/Helpdesk',
+            'rootUrl'     => $root,
+            'homeUrl'     => $root . (self::isClientAdmin() ? '/front/central.php' : '/Helpdesk'),
             'searchParam' => self::SEARCH_PARAM,
             'waiting'     => self::countWaiting(),
             'newTicket'   => self::getNewTicketLinks(),

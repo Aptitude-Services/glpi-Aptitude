@@ -2,7 +2,8 @@
  * Custom Branding : portail self-service moderne (GLPI 11 et 12, interface simplifiée).
  *
  * Insérée dans la feuille dynamique (front/branding.css.php) uniquement pour un utilisateur
- * connecté sur l'interface simplifiée, quand l'option est active.
+ * connecté sur l'interface simplifiée, quand l'option est active. Pour l'admin d'une entité
+ * cliente (interface standard), « body.helpdesk » y est remplacé par « body.central ».
  *
  *  - menu : la barre horizontale de GLPI (« header.topbar ») devient une colonne fixe à gauche
  *    à partir de 992 px ; en dessous, le menu natif (bouton « hamburger ») est conservé ;
@@ -289,6 +290,41 @@ body.helpdesk {
 
     body.helpdesk .page > .page-wrapper {
         margin-left: var(--cb-sidebar-width);
+    }
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* Interface standard (admin d'une entité cliente) : barre du haut du portail, puis le fil    */
+/* d'Ariane de GLPI avec ses boutons « Ajouter », « Rechercher »…                             */
+/* ------------------------------------------------------------------------------------------ */
+
+.page > .cb-topbar + .secondary-bar {
+    position: static;
+    padding: 0 28px;
+    border-bottom: 1px solid var(--cb-border);
+    background: var(--cb-card-bg) !important;
+    box-shadow: none !important;
+}
+
+.page > .cb-topbar + .secondary-bar > .container-fluid {
+    padding: 0;
+}
+
+/* Accueil : le fil d'Ariane n'y mène nulle part. */
+.page:has(.cb-portal) > .secondary-bar {
+    display: none;
+}
+
+@media (min-width: 992px) {
+    .page > .cb-topbar,
+    .page > .secondary-bar {
+        margin-left: var(--cb-sidebar-width);
+    }
+}
+
+@media (max-width: 991.98px) {
+    .page > .cb-topbar + .secondary-bar {
+        padding: 0 16px;
     }
 }
 

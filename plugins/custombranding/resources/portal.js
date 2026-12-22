@@ -127,6 +127,11 @@
             return;
         }
 
+        // Interface standard (admin client) : GLPI repère la rubrique, pas toujours la bonne entrée.
+        menu.querySelectorAll('.nav-item.active, .nav-link.active, .dropdown-item.active').forEach(function (node) {
+            node.classList.remove('active');
+            node.removeAttribute('aria-current');
+        });
         best.classList.add('active');
         best.setAttribute('aria-current', 'page');
         var item = best.closest('.nav-item');
@@ -150,7 +155,7 @@
 
     function buildTopbar() {
         var wrapper = document.querySelector('.page > .page-wrapper');
-        if (!wrapper || wrapper.querySelector('.cb-topbar')) {
+        if (!wrapper || document.querySelector('.cb-topbar')) {
             return null;
         }
 
@@ -182,7 +187,13 @@
         ]);
 
         var topbar = el('div', {className: 'cb-topbar'}, [search, bell, buildNewTicket()]);
-        wrapper.insertBefore(topbar, wrapper.firstChild);
+        // Interface standard (admin client) : au-dessus du fil d'Ariane et de ses boutons « Ajouter »…
+        var breadcrumbs = document.querySelector('.page > .secondary-bar');
+        if (breadcrumbs) {
+            breadcrumbs.parentNode.insertBefore(topbar, breadcrumbs);
+        } else {
+            wrapper.insertBefore(topbar, wrapper.firstChild);
+        }
         return {input: input, form: search};
     }
 
@@ -192,7 +203,7 @@
      */
     function isCreationPage() {
         var current = normalizePath(window.location.pathname);
-        var root = normalizePath(new URL(config.homeUrl, window.location.href).pathname).replace(/\/Helpdesk$/, '');
+        var root = config.rootUrl || '';
         var prefixes = [root + '/Form/Render/', root + '/ServiceCatalog/'];
         if (current === root + '/ServiceCatalog' || /\/front\/tracking\.injector\.php$/.test(current)) {
             return true;
@@ -509,7 +520,8 @@
     // ---------------------------------------------------------------------------------------
 
     function start() {
-        if (!document.body || !document.body.classList.contains('helpdesk') || !document.querySelector('header.topbar')) {
+        // Le serveur n'envoie ce script qu'à l'interface simplifiée et à l'admin d'une entité cliente.
+        if (!document.body || !document.querySelector('header.topbar')) {
             return;
         }
         document.body.classList.add('cb-portal-ready');
