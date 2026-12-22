@@ -176,12 +176,16 @@ function plugin_custombranding_display_central()
 function plugin_custombranding_change_profile()
 {
     PluginCustombrandingContractscope::restrictSessionRights(true);
+    PluginCustombrandingEntityprivacy::applyToSession();
 }
 
 function plugin_custombranding_change_entity($params = null)
 {
     try {
         PluginCustombrandingEntitypath::applyToSession();
+        if (PluginCustombrandingToolbox::isGlpi12OrLater()) {
+            PluginCustombrandingEntityprivacy::applyToSession();
+        }
     } catch (\Throwable $e) {
         // Un libellé ne doit jamais empêcher la connexion : GLPI garde son nom d'origine.
         trigger_error(
@@ -214,6 +218,19 @@ function plugin_custombranding_item_purge_entity($item)
 }
 
 /**
+ * Hook « pre_show_item » (espace client, GLPI 12) : avant l'onglet principal d'une fiche.
+ *
+ * @param mixed $params ['item' => objet affiché, 'options' => options de la fiche]
+ *
+ * @return void
+ */
+function plugin_custombranding_pre_show_item($params)
+{
+    PluginCustombrandingEntityprivacy::preShowTab($params);
+    PluginCustombrandingTicketprogress::preShowItem($params);
+}
+
+/**
  * Hook « pre_show_tab » : avant le contenu d'un onglet. Fiches utilisateur et contrat : le
  * contenu d'un onglet retiré est mis de côté (voir PluginCustombrandingFormtabs). Espace client : profils
  * proposés dans l'onglet Habilitations (voir PluginCustombrandingProfilechoice).
@@ -227,6 +244,7 @@ function plugin_custombranding_pre_show_tab($params)
     // Espace client (GLPI 12) : onglet Habilitations d'un admin client, profils User et Admin.
     if (PluginCustombrandingToolbox::isGlpi12OrLater()) {
         PluginCustombrandingProfilechoice::preShowTab($params);
+        PluginCustombrandingEntityprivacy::preShowTab($params);
     }
     PluginCustombrandingUsertabs::preShowTab($params);
     PluginCustombrandingContracttabs::preShowTab($params);
@@ -253,6 +271,9 @@ function plugin_custombranding_post_show_tab($params)
     }
     PluginCustombrandingUsertabs::postShowTab($params);
     PluginCustombrandingContracttabs::postShowTab($params);
+    if (PluginCustombrandingToolbox::isGlpi12OrLater()) {
+        PluginCustombrandingEntityprivacy::postShowTab($params);
+    }
 }
 
 /**
@@ -272,4 +293,20 @@ function plugin_custombranding_add_default_where($params)
     return PluginCustombrandingContractscope::addDefaultWhere(
         PluginCustombrandingUservisibility::addDefaultWhere($params)
     );
+}
+
+/**
+ * Appelée par GLPI quand il construit les critères de recherche d'un type. Aucun critère
+ * ajouté : ceux d'entité sont exclus pour un compte client (PluginCustombrandingEntityprivacy).
+ *
+ * @param string $itemtype
+ *
+ * @return array
+ */
+function plugin_custombranding_getAddSearchOptionsNew($itemtype)
+{
+    if (PluginCustombrandingToolbox::isGlpi12OrLater()) {
+        PluginCustombrandingEntityprivacy::excludeOptions($itemtype);
+    }
+    return [];
 }

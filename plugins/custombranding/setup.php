@@ -267,7 +267,8 @@ function plugin_init_custombranding()
 function plugin_custombranding_init_client_space(array &$hooks, callable $js)
 {
     // Frise d'étapes, au-dessus du ticket (onglet principal).
-    $hooks['pre_show_item']['custombranding'] = ['PluginCustombrandingTicketprogress', 'preShowItem'];
+    $hooks['pre_show_item']['custombranding']  = 'plugin_custombranding_pre_show_item';
+    $hooks['post_show_item']['custombranding'] = ['PluginCustombrandingEntityprivacy', 'postShowTab'];
 
     // Création d'un utilisateur par un admin client : profils User et Admin seulement.
     $hooks['pre_item_form']['custombranding'] = ['PluginCustombrandingProfilechoice', 'preItemForm'];
@@ -281,22 +282,22 @@ function plugin_custombranding_init_client_space(array &$hooks, callable $js)
         'Contract_Item' => ['PluginCustombrandingContractlinks', 'itemCan'],
         'Document_Item' => ['PluginCustombrandingContractlinks', 'itemCan'],
     ];
-    $hooks['pre_item_add']['custombranding'] = [
+    $hooks['pre_item_add']['custombranding'] = new PluginCustombrandingClientitemhooks(['PluginCustombrandingEntityprivacy', 'preAdd'], [
         'User'          => ['PluginCustombrandingUserscope', 'preAddUser'],
         'Profile_User'  => ['PluginCustombrandingUserscope', 'preAddAuthorization'],
         'Contract'      => ['PluginCustombrandingContractscope', 'preAddContract'],
         'Contract_Item' => ['PluginCustombrandingContractlinks', 'preAddLink'],
         'Document_Item' => ['PluginCustombrandingContractlinks', 'preAddLink'],
-    ];
+    ]);
 
     // Compte client : contrats en lecture seule (fixés par l'ESN), quels que soient les droits
     // de son profil. Sur les pages de contrat, droits de la session ramenés à la lecture (rétablis
     // ailleurs) ; création, modification et suppression refusées partout par les hooks ci-dessus.
     PluginCustombrandingContractscope::restrictSessionRights();
     $hooks['change_profile']['custombranding'] = 'plugin_custombranding_change_profile';
-    $hooks['pre_item_update']['custombranding'] = [
+    $hooks['pre_item_update']['custombranding'] = new PluginCustombrandingClientitemhooks(['PluginCustombrandingEntityprivacy', 'preUpdate'], [
         'Profile_User' => ['PluginCustombrandingUserscope', 'preUpdateAuthorization'],
-    ];
+    ]);
 
     // Compte client : il ne voit que les utilisateurs et les contrats de ses entités
     // (fiches : item_can ci-dessus).
@@ -308,6 +309,15 @@ function plugin_custombranding_init_client_space(array &$hooks, callable $js)
         $mtime = @filemtime(__DIR__ . '/public/css/' . $file);
         return 'css/' . $file . ($mtime !== false ? '?h=' . $mtime : '');
     };
+
+    // Marque blanche : un compte client d'une seule entité ne voit nulle part les entités.
+    PluginCustombrandingEntityprivacy::applyToSession();
+    $hooks['pre_item_list']['custombranding']  = ['PluginCustombrandingEntityprivacy', 'preItemList'];
+    $hooks['post_init']['custombranding']      = ['PluginCustombrandingEntityprivacy', 'postInit'];
+    $hooks['item_get_datas']['custombranding'] = PluginCustombrandingEntityprivacy::notificationHooks();
+    if (PluginCustombrandingEntityprivacy::isActive()) {
+        $hooks['add_css']['custombranding'][] = $css('entityprivacy.css');
+    }
 
     // Style de la frise, sur la seule page d'un ticket.
     $path = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);

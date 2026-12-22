@@ -1,0 +1,19 @@
+/*
+ * Compte client d'une seule entité (inc/entityprivacy.class.php) : champs que GLPI affiche
+ * même en « entité unique ». Ils restent dans le formulaire, leur valeur est contrôlée à
+ * l'enregistrement.
+ */
+form[action$="/front/user.form.php"] .form-field:has([name="_entities_id"]),
+form[action$="/front/user.form.php"] .form-field:has([name="_is_recursive"]),
+form[action$="/front/user.form.php"] .form-field:has([name="entities_id"]),
+form[action$="/front/preference.php"] .form-field:has([name="entities_id"]),
+form[action$="/front/profile_user.form.php"] .form-field:has([name="entities_id"]),
+form[action$="/front/profile_user.form.php"] .form-field:has([name="is_recursive"]) {
+    display: none !important;
+}
+
+/* Menu utilisateur : ligne de l'entité active, vide. */
+.dropdown-item-text:has(> .ti-stack),
+[data-testid="current-entity"] {
+    display: none !important;
+}

@@ -499,6 +499,29 @@ d'un contrat sont affichés sans formulaire d'ajout ni actions groupées, et l'a
 retrait du lien est refusé côté serveur. L'onglet « Contenu de l'offre » (plugin formule)
 est grisé de la même façon.
 
+### Un client d'une seule entité ne voit pas les entités
+
+Pour un compte client qui n'a accès qu'à une entité (`inc/entityprivacy.class.php`), rien ne
+montre qu'il existe des entités. Les comptes Aptitude ne sont pas concernés.
+
+- **Affichage** : GLPI se croit en « entité unique » (`$_SESSION['glpi_multientitiesmode']`) :
+  plus de colonne, d'étiquette, de sélecteur ni de champ « Entité » ou « Sous-entités ». Le nom
+  de l'entité active est vide dans l'en-tête et le menu utilisateur.
+- **Recherche, listes, exports** : critères et colonnes d'entité retirés, même enregistrés dans
+  les préférences ou écrits dans l'adresse. GLPI n'ayant pas de point d'accroche pour cela, le
+  cache d'options de recherche (`SearchOption::$search_options_cache`) est modifié par
+  réflexion : **à revérifier à chaque mise à jour de GLPI**.
+- **Fiche utilisateur, préférences, Habilitations** : « Entité », « Entité par défaut » et
+  « Récursif » sont cachés (`public/css/entityprivacy.css`) et vidés de leur libellé et de leurs
+  noms. Côté serveur, « Récursif » vaut toujours « non » à la création, et la valeur existante
+  est gardée à la modification, comme « Entité par défaut ».
+- **Création** : un objet sans entité envoyée va dans celle du compte.
+- **Courriels** : les balises d'entité sont vides pour un destinataire client, et pour une
+  adresse sans compte sur un ticket. L'équipe Aptitude les reçoit toujours.
+
+Un compte client habilité sur **plusieurs** entités (ou sur une entité et ses sous-entités)
+garde l'affichage habituel : sans sélecteur, il ne pourrait plus passer de l'une à l'autre.
+
 ## Architecture
 
 ```

@@ -61,4 +61,38 @@ class PluginCustombrandingClientaccount
     {
         return array_map('intval', array_values($_SESSION['glpiactiveentities'] ?? []));
     }
+
+    /**
+     * Compte client d'une seule entité : rien ne doit lui montrer qu'il existe des entités.
+     * Un compte client habilité sur plusieurs entités garde leur affichage : sans lui, il ne
+     * pourrait plus passer de l'une à l'autre.
+     *
+     * @return bool
+     */
+    public static function hidesEntities(): bool
+    {
+        if (!self::isClient()) {
+            return false;
+        }
+
+        $ids = [];
+        foreach ($_SESSION['glpiactiveprofile']['entities'] as $key => $entity) {
+            $id  = (int) (is_array($entity) && isset($entity['id']) ? $entity['id'] : $key);
+            $ids += is_array($entity) && !empty($entity['is_recursive'])
+                ? array_flip(array_map('intval', getSonsOf('glpi_entities', $id)))
+                : [$id => true];
+        }
+
+        return count($ids) === 1;
+    }
+
+    /**
+     * @param int $users_id
+     *
+     * @return bool cet utilisateur n'a aucune habilitation sur l'entité racine
+     */
+    public static function isClientUser(int $users_id): bool
+    {
+        return countElementsInTable('glpi_profiles_users', ['users_id' => $users_id, 'entities_id' => 0]) === 0;
+    }
 }
