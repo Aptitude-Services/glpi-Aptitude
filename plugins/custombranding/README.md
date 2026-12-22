@@ -172,11 +172,13 @@ que pour la fiche utilisateur (mêmes classes de base `formfields.class.php` et
   reconduction* (date de début, durée initiale, préavis, périodicité du contrat,
   reconduction, alertes par mail) et *Facturation* (numéro comptable, périodicité de
   facturation, nombre max d'éléments). Jamais proposés : le nom et le type (la formule du
-  client, lue par les plugins formule et rapport). Les heures d'intervention restent.
+  client, lue par les plugins formule et rapport).
+- *Heures d'intervention* (semaine, samedi, dimanche) : bloc proposé en entier. GLPI ne s'en sert
+  dans aucun calcul (les délais viennent des SLA) ; les valeurs saisies restent en base.
 - Onglets proposés : ceux du premier contrat enregistré, plugins compris (*Rapports*,
   *Contenu de l'offre*…). Toujours affiché : l'onglet principal.
-- Réglage d'origine (choix du 2026-12-21) : champs *Statut*, *Lieu* et *Numéro comptable* ;
-  onglets *Coûts*, *Fournisseurs*, *Liens*, *Notes* et *Base de connaissances*.
+- Réglage d'origine (choix du 2026-12-21) : champs *Statut*, *Lieu*, *Numéro comptable* et,
+  depuis le 2026-12-22, *Heures d'intervention* ; onglets *Coûts*, *Fournisseurs*, *Liens*, *Notes* et *Base de connaissances*.
 - Les données ne changent pas : coûts, fournisseurs, liens, notes restent liés au contrat
   (un fournisseur reste visible depuis sa fiche).
 - Stockage : clés `contract_fields_hidden` (ex. `["states_id","locations_id"]`) et
@@ -849,7 +851,7 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
     `front/user.form.php?id=<id>&forcetab=ManualLink$1` ouvre l'onglet principal. Décocher
     *Liens*, cocher *Consommables*, enregistrer : *Liens* revient, *Consommables* disparaît.
 20 bis. **Fiche contrat** (GLPI 11/12) : sans réglage enregistré, un contrat ne montre ni
-    *Statut*, ni *Lieu*, ni *Numéro comptable*, ni les onglets *Coûts*, *Fournisseurs*,
+    *Statut*, ni *Lieu*, ni *Numéro comptable*, ni *Heures d'intervention*, ni les onglets *Coûts*, *Fournisseurs*,
     *Liens*, *Notes* et *Base de connaissances* ; l'adresse directe d'un de ces onglets
     renvoie un contenu vide. Décocher *Notes*, enregistrer : l'onglet revient.
 21. **Espace client** (GLPI 12) : avec un contrat GOLD en cours sur l'entité d'un client,

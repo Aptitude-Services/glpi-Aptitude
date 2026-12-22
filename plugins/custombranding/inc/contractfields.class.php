@@ -21,7 +21,12 @@ if (!defined('GLPI_ROOT')) {
  * formule et rapport).
  *
  *  - stockage : clé « contract_fields_hidden » de la configuration (ex. ["states_id","locations_id"]),
- *    chaîne vide = réglage d'origine (DEFAULTS, choix du 2026-12-21 : Statut, Lieu, Numéro comptable).
+ *    chaîne vide = réglage d'origine (DEFAULTS, choix du 2026-12-21 : Statut, Lieu, Numéro comptable ;
+ *    Heures d'intervention depuis le 2026-12-22).
+ *
+ * « support_hours » n'est pas un champ mais le bloc « Heures d'intervention » (semaine, samedi,
+ * dimanche). GLPI ne s'en sert dans aucun calcul : les délais viennent des SLA des formules. Les
+ * valeurs saisies restent en base.
  */
 class PluginCustombrandingContractfields extends PluginCustombrandingFormfields
 {
@@ -29,17 +34,30 @@ class PluginCustombrandingContractfields extends PluginCustombrandingFormfields
 
     public const SECTION = 'contract_fields';
 
-    public const DEFAULTS = ['states_id', 'locations_id', 'accounting_number'];
+    /** Bloc « Heures d'intervention ». */
+    private const SUPPORT_HOURS = 'support_hours';
+
+    public const DEFAULTS = ['states_id', 'locations_id', 'accounting_number', self::SUPPORT_HOURS];
 
     protected const FORMS = [
         'form[action$="/front/contract.form.php"]',
+        // Compte client : fiche en lecture seule, sans balise « form ». Seul un contrat a ce champ.
+        '.asset:has([name="week_begin_hour"])',
     ];
 
     protected const FIELD_NAMES = [
         'states_id', 'locations_id', 'num', 'comment',
         'begin_date', 'duration', 'notice', 'periodicity', 'renewal', 'alert',
         'accounting_number', 'billing', 'max_links_allowed',
+        self::SUPPORT_HOURS,
     ];
+
+    protected static function getSelector(string $field): string
+    {
+        return $field === self::SUPPORT_HOURS
+            ? '.row:has(> .form-field [name="week_begin_hour"])'
+            : parent::getSelector($field);
+    }
 
     protected static function getCardTitle(): string
     {
@@ -54,6 +72,7 @@ class PluginCustombrandingContractfields extends PluginCustombrandingFormfields
                 'locations_id' => _n('Location', 'Locations', 1),
                 'num'          => _x('phone', 'Number'),
                 'comment'      => __('Comments'),
+                self::SUPPORT_HOURS => __('Support hours'),
             ],
             __('Dates and renewal', 'custombranding') => [
                 'begin_date'  => __('Start date'),

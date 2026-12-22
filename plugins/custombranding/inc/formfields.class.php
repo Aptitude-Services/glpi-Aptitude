@@ -170,13 +170,23 @@ abstract class PluginCustombrandingFormfields
         $selectors = [];
         foreach (static::FORMS as $form) {
             foreach (array_keys($hidden) as $field) {
-                $selectors[] = $form . ' .form-field:has([name="' . $field . '"])';
+                $selectors[] = $form . ' ' . static::getSelector((string) $field);
             }
         }
 
         // Règle à part : un navigateur sans « :has() » l'ignore sans perdre les autres.
         return '/* Champs masqués : ' . static::SECTION . " */\n"
             . implode(",\n", $selectors) . " {\n    display: none !important;\n}\n";
+    }
+
+    /**
+     * @param string $field nom d'un champ proposé
+     *
+     * @return string sélecteur CSS du bloc à cacher, dans le formulaire
+     */
+    protected static function getSelector(string $field): string
+    {
+        return '.form-field:has([name="' . $field . '"])';
     }
 
     /**
