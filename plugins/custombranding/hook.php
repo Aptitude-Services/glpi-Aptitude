@@ -164,8 +164,8 @@ function plugin_custombranding_display_central()
  * Hook « change_entity » : appelé par GLPI à la connexion et à chaque changement
  * d'entité, juste après le calcul du nom de l'entité active.
  *
- * Le nom affiché commence à la première entité habilitée de l'utilisateur
- * (« HUDSON » plutôt que « Aptitude > HUDSON »).
+ * Le nom affiché commence à la première entité habilitée de l'utilisateur, sans les
+ * entités parentes.
  *
  * @param mixed $params Paramètres transmis par GLPI (inutilisés)
  *

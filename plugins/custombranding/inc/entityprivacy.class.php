@@ -354,8 +354,8 @@ class PluginCustombrandingEntityprivacy
     {
         foreach (PluginCustombrandingClientaccount::activeEntities() as $entities_id) {
             $path = (string) Dropdown::getDropdownName('glpi_entities', $entities_id);
-            // Chemin complet seulement (« Aptitude > HUDSON ») : « HUDSON » seul peut être un
-            // nom de matériel, de lieu ou d'utilisateur.
+            // Chemin complet seulement : le nom seul de l'entité peut aussi être celui d'un
+            // matériel, d'un lieu ou d'un utilisateur.
             if (strpos($path, ' > ') !== false) {
                 $html = str_replace([htmlescape($path), $path], '', $html);
             }

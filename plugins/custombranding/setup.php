@@ -112,7 +112,7 @@ function plugin_init_custombranding()
     };
 
     // Sélecteur d'entités : chaque entité habilitée est nommée sans ses entités
-    // parentes (« HUDSON » au lieu de « Aptitude > HUDSON »). Pages authentifiées seulement.
+    // parentes. Pages authentifiées seulement.
     // Formulaires du catalogue de services : première lettre d'une réponse texte (Titre, Description…) en majuscule.
     $PLUGIN_HOOKS['add_javascript']['custombranding'] = [$js('entitypath.js'), $js('autocapitalize.js')];
 

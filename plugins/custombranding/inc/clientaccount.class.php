@@ -15,7 +15,7 @@ if (!defined('GLPI_ROOT')) {
 
 /**
  * Compte client : son profil actif n'a aucune habilitation sur l'entité racine (un
- * utilisateur ou l'admin d'HUDSON, d'une ESN…).
+ * utilisateur ou l'admin d'un client).
  *
  * C'est le profil (toutes ses entités) qui compte, pas l'entité choisie dans le
  * sélecteur : un technicien Aptitude qui se place sur un client reste un compte Aptitude.

@@ -310,10 +310,10 @@ le voient. Changer d'entité dans le sélecteur change le logo.
 
 ### Nom de l'entité affiché
 
-GLPI affiche le chemin complet de l'entité active (« Aptitude > HUDSON ») dans
+GLPI affiche le chemin complet de l'entité active, avec ses entités parentes, dans
 l'en-tête, le menu utilisateur et le sélecteur d'entités, même quand l'utilisateur
-n'est habilité que sur « HUDSON ». Le plugin fait commencer ce nom à la première
-entité sur laquelle l'utilisateur a une habilitation : il voit « HUDSON ».
+n'est pas habilité sur ces parentes. Le plugin fait commencer ce nom à la première
+entité sur laquelle l'utilisateur a une habilitation.
 
 - En-tête et menu utilisateur : hook `change_entity` (`inc/entitypath.class.php`),
   appliqué à la connexion et à chaque changement d'entité.
@@ -349,7 +349,7 @@ définie dans `setup.php` : la relever seulement après vérification sur GLPI 1
 
 Règles et écrans propres aux **comptes clients**, repris le 2026-12-21 de l'ancien plugin
 « Espace client ». Un compte client est un compte dont le profil actif n'a **aucune
-habilitation sur l'entité racine** (un utilisateur ou l'admin d'HUDSON, d'une ESN…). C'est
+habilitation sur l'entité racine** (un utilisateur ou l'admin d'un client). C'est
 le profil qui compte, pas l'entité choisie dans le sélecteur : un technicien Aptitude qui se
 place sur un client reste un compte Aptitude (`inc/clientaccount.class.php`). Les comptes
 Aptitude, la ligne de commande et les tâches automatiques ne sont pas concernés.

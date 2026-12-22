@@ -16,9 +16,9 @@ if (!defined('GLPI_ROOT')) {
 /**
  * Nom de l'entité active affiché dans l'en-tête et le menu utilisateur.
  *
- * GLPI y affiche le chemin complet de l'entité (« Aptitude > HUDSON »), même quand
- * l'utilisateur n'est habilité que sur « HUDSON ». Le nom affiché commence ici à
- * la première entité sur laquelle l'utilisateur a une habilitation.
+ * GLPI y affiche le chemin complet de l'entité, avec ses entités parentes, même quand
+ * l'utilisateur n'y est pas habilité. Le nom affiché commence ici à la première entité
+ * sur laquelle l'utilisateur a une habilitation.
  *
  * Le suffixe « (arborescence) » ou « (arborescence complète) » ajouté par GLPI est aussi
  * retiré, pour tous les profils.
@@ -47,8 +47,6 @@ class PluginCustombrandingEntitypath
     /**
      * Réécrit $_SESSION['glpiactive_entity_name'] à partir de la première entité habilitée.
      *
-     * Exemple : habilité sur « HUDSON » seulement, l'utilisateur voit
-     * « HUDSON (arborescence) » au lieu de « Aptitude > HUDSON (arborescence) ».
      * Un utilisateur habilité sur l'entité racine garde le libellé de GLPI, inchangé.
      *
      * @return void

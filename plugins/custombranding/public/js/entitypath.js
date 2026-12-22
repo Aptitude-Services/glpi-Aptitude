@@ -4,8 +4,8 @@
  * -------------------------------------------------------------------------
  *
  * Sélecteur d'entités (menu utilisateur > « Sélectionnez l'entité désirée ») :
- * GLPI nomme chaque entité habilitée par son chemin complet
- * (« Aptitude > HUDSON »). Ce script ne garde que le nom de l'entité (« HUDSON »).
+ * GLPI nomme chaque entité habilitée par son chemin complet. Ce script ne garde que
+ * le nom de l'entité.
  *
  * Seules les entrées de premier niveau portent un chemin : leurs sous-entités
  * sont déjà affichées par leur seul nom, en retrait.
