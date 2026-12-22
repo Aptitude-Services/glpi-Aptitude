@@ -514,7 +514,7 @@ class Quarterly
             $list[] = sprintf(__('%d ticket(s) encore ouvert(s) en fin de période.', 'rapport'), $open);
         }
         foreach ($stats['overruns'] as $overrun) {
-            $list[] = sprintf(__('Délai dépassé : ticket %1$d – %2$s (%3$s).', 'rapport'), $overrun['ticket'], $overrun['title'], $overrun['reference']);
+            $list[] = sprintf(__('Délai dépassé : ticket %1$s (%2$s).', 'rapport'), Builder::ticketLabel($overrun['ticket'], $overrun['title']), $overrun['reference']);
         }
         foreach ($stats['recurrent'] as $recurrent) {
             $list[] = sprintf(__('Incidents récurrents : %1$s (%2$d fois).', 'rapport'), $recurrent['cause'], $recurrent['count']);

@@ -243,7 +243,7 @@ final class ComexDeck
         foreach (
             [
                 [0.60, __('Faits marquants', 'rapport'), (array) ($this->q['highlights'] ?? []), __('Aucun fait marquant sur la période.', 'rapport')],
-                [6.76, __('Points d\'attention', 'rapport'), (array) ($this->q['attention'] ?? []), __('Aucun point d\'attention.', 'rapport')],
+                [6.76, __('Points d\'attention', 'rapport'), Builder::withTicketReferences((array) ($this->q['attention'] ?? [])), __('Aucun point d\'attention.', 'rapport')],
             ] as [$x, $heading, $items, $empty]
         ) {
             $this->card($s, $x, 4.40, 5.97, 2.40, 'Carte ' . $heading);

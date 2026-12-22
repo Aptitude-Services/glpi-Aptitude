@@ -1306,7 +1306,7 @@ class Report extends CommonDBTM
             $items[Ticket::getTypeName(1)] = sprintf(
                 '<a href="%s">%s</a>',
                 htmlescape(Ticket::getFormURLWithID((int) $f['tickets_id'])),
-                htmlescape(sprintf(__('Ticket %s', 'rapport'), $f['tickets_id']))
+                htmlescape(Builder::ticketReference((int) $f['tickets_id']) ?: __('Ouvrir le ticket', 'rapport'))
             );
         }
         if ($f['type'] === self::TYPE_TRIMESTRIEL) {

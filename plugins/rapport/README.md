@@ -115,6 +115,8 @@ Format de la maquette « Rapport curatif » (4 pages A4), le même dans GLPI, à
   (synthèse, appréciation, faits marquants), tableaux, cartes d'indicateurs, tableau « Engagement / Objectif /
   Réalisé / Statut » et pastilles d'état (*Conforme*, *À surveiller*, *Non conforme* ; *Atteint*, *Non atteint* ;
   priorité *Haute* en rouge, *Moyenne* en orange) ;
+- ticket : sa référence propre au client, « T-00042 » (plugin custombranding 1.2.0), jamais son identifiant
+  interne. Elle est lue à l'affichage : les données et les signatures des rapports déjà validés ne changent pas ;
 - chaque page : en-tête (marque, document, référence) et pied « <marque> · Document confidentiel », « Page n / N ».
   À l'impression, une page trop longue continue sur la suivante, avec l'en-tête.
 

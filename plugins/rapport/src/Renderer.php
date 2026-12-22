@@ -305,7 +305,7 @@ class Renderer
         $pairs = [
             __('Client final', 'rapport')    => self::e(self::clientName($s)),
             __('Contrat', 'rapport')         => self::e(self::contractLabel($s, ' · ')),
-            __('Ticket', 'rapport')          => isset($t['id']) ? self::e('#' . $t['id'] . (($t['name'] ?? '') !== '' ? ' – ' . $t['name'] : '')) : '',
+            __('Ticket', 'rapport')          => isset($t['id']) ? self::e(Builder::ticketLabel((int) $t['id'], (string) ($t['name'] ?? ''))) : '',
             __('Type de demande', 'rapport') => self::e((string) ($t['type_label'] ?? '')),
             __('Priorité', 'rapport')        => self::e((string) ($t['priority_label'] ?? '')),
         ];
@@ -661,7 +661,7 @@ class Renderer
             . self::kpi(__('Anomalies relevées', 'rapport'), (string) $prev['anomalies'], sprintf(__('sur %d contrôle(s)', 'rapport'), $prev['controls']))
             . '</div><div class="rp-two">'
             . self::block(__('Faits marquants', 'rapport'), self::listing((array) ($q['highlights'] ?? [])))
-            . self::block(__('Points d\'attention', 'rapport'), self::listing((array) ($q['attention'] ?? [])))
+            . self::block(__('Points d\'attention', 'rapport'), self::listing(Builder::withTicketReferences((array) ($q['attention'] ?? []))))
             . '</div>';
 
         // 02. Activité.
@@ -755,7 +755,7 @@ class Renderer
         foreach ((array) $q['overruns'] as $overrun) {
             $overrun_rows[] = [
                 self::e($overrun['reference']),
-                self::e('#' . $overrun['ticket'] . ' – ' . $overrun['title']),
+                self::e(Builder::ticketLabel((int) $overrun['ticket'], (string) $overrun['title'])),
                 self::e($overrun['priority']),
                 is_array($overrun['tto'] ?? null) ? self::respected($overrun['tto']['respected'] ?? null) : '—',
                 is_array($overrun['ttr'] ?? null) ? self::respected($overrun['ttr']['respected'] ?? null) : '—',
@@ -926,11 +926,13 @@ class Renderer
                 $kicker = __('Rapport d\'intervention', 'rapport');
                 $title  = __('Intervention curative', 'rapport');
                 $kind   = (string) ($t['type_label'] ?? '') ?: __('Incident', 'rapport');
-                $line   = sprintf(__('%1$s n° %2$s — %3$s', 'rapport'), $kind, $t['id'] ?? $c['tickets_id'], $c['name'] !== '' ? $c['name'] : (string) ($t['name'] ?? ''));
+                $number = Builder::ticketReference((int) ($t['id'] ?? $c['tickets_id']));
+                $name   = $c['name'] !== '' ? $c['name'] : (string) ($t['name'] ?? '');
+                $line   = $number !== '' ? sprintf(__('%1$s n° %2$s — %3$s', 'rapport'), $kind, $number, $name) : $kind . ' — ' . $name;
                 $site   = (string) ($t['location'] ?? '');
                 $cards  = [
                     $contract_card,
-                    [__('Ticket', 'rapport'), '#' . ($t['id'] ?? $c['tickets_id']) . (($t['type_label'] ?? '') !== '' ? ' · ' . $t['type_label'] : ''), ''],
+                    [__('Ticket', 'rapport'), implode(' · ', array_filter([$number, (string) ($t['type_label'] ?? '')])), ''],
                     [__('Date d\'intervention', 'rapport'), self::date($c['date_begin']), ''],
                     [__('Intervenant', 'rapport'), $author, $tech],
                 ];
@@ -1084,7 +1086,7 @@ class Renderer
             foreach ((array) $q['curatifs'] as $curatif) {
                 $rows[] = [
                     self::e($curatif['reference']),
-                    self::e('#' . $curatif['ticket']),
+                    self::e(Builder::ticketReference((int) $curatif['ticket'])),
                     self::e($curatif['title']),
                     self::e(self::dateTime($curatif['date'] ?? '')),
                     self::e($curatif['priority']),
@@ -1098,7 +1100,7 @@ class Renderer
             $html .= '<h3>' . self::e(__('Rapports curatifs pris en compte', 'rapport')) . '</h3>' . self::table([
                 __('Rapport', 'rapport'), __('Ticket', 'rapport'), __('Intitulé', 'rapport'), __('Ouverture', 'rapport'), __('Priorité', 'rapport'),
                 __('Statut', 'rapport'), __('Cause', 'rapport'), __('Interruption', 'rapport'), __('Prise en charge', 'rapport'), __('Résolution', 'rapport'),
-            ], $rows, 'rp-small', null, ['widths' => ['19%', '6%', '14%', '11%', '8%', '6%', '8%', '8%', '10%', '10%']]);
+            ], $rows, 'rp-small', null, ['widths' => ['18%', '8%', '13%', '11%', '8%', '6%', '8%', '8%', '10%', '10%']]);
         }
 
         if ($html === '') {

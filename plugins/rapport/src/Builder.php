@@ -100,6 +100,43 @@ class Builder
         return $rows;
     }
 
+    /**
+     * Référence d'un ticket pour un rapport, lu par le client : « T-00042 », propre à l'entité
+     * (plugin custombranding). Jamais l'identifiant interne : vide sans ce plugin ou si le ticket
+     * n'existe plus.
+     */
+    public static function ticketReference(int $tickets_id): string
+    {
+        return class_exists('PluginCustombrandingTicketref') ? \PluginCustombrandingTicketref::get($tickets_id) : '';
+    }
+
+    /**
+     * Référence et titre d'un ticket.
+     */
+    public static function ticketLabel(int $tickets_id, string $title): string
+    {
+        return implode(' – ', array_filter([self::ticketReference($tickets_id), $title], static fn($part) => $part !== ''));
+    }
+
+    /**
+     * Points d'attention d'anciens rapports figés : « Délai dépassé : ticket 476 – … ». Le texte
+     * enregistré ne change pas (il est signé), seul l'affichage est corrigé.
+     *
+     * @param array<mixed> $lines
+     * @return list<string>
+     */
+    public static function withTicketReferences(array $lines): array
+    {
+        return array_values(array_map(
+            static fn($line) => preg_replace_callback(
+                '/\bticket (\d+) –/u',
+                static fn(array $m) => rtrim('ticket ' . self::ticketReference((int) $m[1])) . ' –',
+                (string) $line
+            ) ?? (string) $line,
+            $lines
+        ));
+    }
+
     /** Site du ticket : son lieu, sinon celui du premier équipement lié qui en a un. */
     public static function ticketLocation(Ticket $ticket): string
     {
