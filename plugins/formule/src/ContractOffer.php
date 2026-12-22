@@ -201,7 +201,7 @@ class ContractOffer extends CommonDBTM
     public static function canEditOffer(Contract $contract): bool
     {
         return self::isSuperAdmin()
-            && !self::isClientAccount()
+            && !ClientAccount::isClient()
             && $contract->can($contract->getID(), UPDATE);
     }
 
@@ -213,28 +213,6 @@ class ContractOffer extends CommonDBTM
     private static function isSuperAdmin(): bool
     {
         return Session::getCurrentInterface() === 'central' && Session::haveRight('profile', UPDATE);
-    }
-
-    /**
-     * Compte client : son profil actif n'a aucune habilitation sur l'entité racine
-     * (même règle que PluginCustombrandingClientaccount::isClient()).
-     */
-    private static function isClientAccount(): bool
-    {
-        $entities = $_SESSION['glpiactiveprofile']['entities'] ?? null;
-        if (!is_array($entities) || $entities === []) {
-            // Pas de session (tâche automatique, ligne de commande).
-            return false;
-        }
-
-        foreach ($entities as $key => $entity) {
-            $id = is_array($entity) && isset($entity['id']) ? $entity['id'] : $key;
-            if ((int) $id === 0) {
-                return false;
-            }
-        }
-
-        return true;
     }
 
     // ---------------------------------------------------------------------
@@ -279,7 +257,7 @@ class ContractOffer extends CommonDBTM
         echo Html::hidden('_board', ['value' => 1]);
         if ($canedit) {
             $help = __('Contenu du contrat = critères de la formule + suppléments − exclusions. Décochez un critère de la formule pour l\'exclure de ce contrat ; cochez un autre critère pour l\'ajouter en supplément.', 'formule');
-        } elseif (self::isClientAccount()) {
+        } elseif (ClientAccount::isClient()) {
             $help = __('Contenu du contrat = critères de la formule + suppléments − exclusions. Il est fixé par votre contrat et ne se modifie pas ici.', 'formule');
         } else {
             $help = __('Contenu du contrat = critères de la formule + suppléments − exclusions. Seul un super-administrateur peut le personnaliser.', 'formule');

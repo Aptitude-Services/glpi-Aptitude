@@ -13,6 +13,7 @@
  */
 
 use Glpi\Cache\CacheManager;
+use GlpiPlugin\Formule\ContractInfo;
 use GlpiPlugin\Formule\ContractOffer;
 use GlpiPlugin\Formule\Coverage;
 use GlpiPlugin\Formule\Criterion;
@@ -105,6 +106,26 @@ function plugin_formule_tables(): array
             UNIQUE KEY `unicity` (`contracts_id`, `plugin_formule_criterions_id`),
             KEY `plugin_formule_criterions_id` (`plugin_formule_criterions_id`),
             KEY `mode` (`mode`)",
+
+        // Suivi d'un contrat : activité (Support N2 ou N3) et ses champs, réservés à notre équipe.
+        'glpi_plugin_formule_contractinfos' => "
+            `id` int {SIGN} NOT NULL AUTO_INCREMENT,
+            `contracts_id` int {SIGN} NOT NULL DEFAULT '0',
+            `activity` varchar(10) NOT NULL DEFAULT 'none',
+            `manufacturers_id` int {SIGN} NOT NULL DEFAULT '0',
+            `publisher_reference` varchar(255) DEFAULT NULL,
+            `escalation_contact` varchar(255) DEFAULT NULL,
+            `publisher_end_date` date DEFAULT NULL,
+            `product` varchar(255) DEFAULT NULL,
+            `product_version` varchar(255) DEFAULT NULL,
+            `groups_id` int {SIGN} NOT NULL DEFAULT '0',
+            `date_mod` timestamp NULL DEFAULT NULL,
+            `date_creation` timestamp NULL DEFAULT NULL,
+            PRIMARY KEY (`id`),
+            UNIQUE KEY `contracts_id` (`contracts_id`),
+            KEY `activity` (`activity`),
+            KEY `manufacturers_id` (`manufacturers_id`),
+            KEY `groups_id` (`groups_id`)",
 
         // Compteur journalier des références APT<n>-<JJMM>/COM/<AAAA>.
         'glpi_plugin_formule_referencecounters' => "
@@ -204,6 +225,7 @@ function plugin_formule_install(): bool
     plugin_formule_apply_sla_objectives();
     plugin_formule_install_labels();
     plugin_formule_install_display_preferences();
+    plugin_formule_install_contract_column(ContractInfo::SEARCH_ACTIVITY);
 
     // Paramètres (Configuration > Plugins > Formules de contrat : à venir).
     Config::setConfigurationValues('plugin:formule', [
@@ -674,6 +696,27 @@ function plugin_formule_install_display_preferences(): void
 }
 
 /**
+ * Colonne ajoutée à la vue par défaut de la liste des contrats, une seule fois : la retirer
+ * ensuite dans GLPI est respecté à la mise à jour suivante. Les vues personnelles ne changent pas.
+ */
+function plugin_formule_install_contract_column(int $option): void
+{
+    /** @var \DBmysql $DB */
+    global $DB;
+
+    $marker = 'contract_column_' . $option;
+    if ((string) Config::getConfigurationValue('plugin:formule', $marker) === '1') {
+        return;
+    }
+    $view = ['itemtype' => 'Contract', 'users_id' => 0, 'interface' => 'central'];
+    if (countElementsInTable('glpi_displaypreferences', $view + ['num' => $option]) === 0) {
+        $last = $DB->request(['SELECT' => ['MAX' => 'rank AS last'], 'FROM' => 'glpi_displaypreferences', 'WHERE' => $view])->current();
+        $DB->insert('glpi_displaypreferences', $view + ['num' => $option, 'rank' => (int) ($last['last'] ?? 0) + 1]);
+    }
+    Config::setConfigurationValues('plugin:formule', [$marker => '1']);
+}
+
+/**
  * Désinstallation : tables, configuration, tâche planifiée, journaux.
  */
 function plugin_formule_uninstall(): bool
@@ -695,6 +738,8 @@ function plugin_formule_uninstall(): bool
     // SLA, SLA GLPI (TTO/TTR) et calendriers restent : ce sont des objets GLPI natifs.
     plugin_formule_uninstall_labels();
     $DB->delete('glpi_displaypreferences', ['itemtype' => 'SLM', 'num' => SlmCoverage::SEARCH_OPTION]);
+    $DB->delete('glpi_displaypreferences', ['itemtype' => 'Contract', ['num' => ['>', 31500]], ['num' => ['<', 31600]]]);
+    $DB->delete('glpi_configs', ['context' => 'plugin:formule', 'name' => ['LIKE', 'contract\\_column\\_%']]);
 
     // Les types de contrat créés depuis l'Excel restent : ce sont des objets GLPI natifs.
     Config::deleteConfigurationValues('plugin:formule', ['license_alert_months', 'criteria_seeded', 'excel_formulas_applied']);
@@ -797,22 +842,45 @@ function plugin_formule_ruleCollectionPrepareInputDataForProcess(array $params):
 
 function plugin_formule_contract_pre_add(Contract $contract): void
 {
+    // L'activité d'abord : un contrat refusé ne consomme pas de référence.
+    ContractInfo::preAddContract($contract);
     ContractOffer::preAddContract($contract);
 }
 
 function plugin_formule_contract_pre_update(Contract $contract): void
 {
     ContractOffer::preUpdateContract($contract);
+    ContractInfo::preUpdateContract($contract);
 }
 
 function plugin_formule_contract_add(Contract $contract): void
 {
     ContractOffer::initForContract($contract);
+    ContractInfo::afterAddContract($contract);
 }
 
 function plugin_formule_contract_update(Contract $contract): void
 {
     ContractOffer::afterUpdateContract($contract);
+}
+
+function plugin_formule_contract_purge(Contract $contract): void
+{
+    ContractInfo::purgeContract($contract);
+}
+
+/**
+ * Hook « post_item_form » (une seule fonction par plugin) : justification d'escalade d'un ticket,
+ * suivi d'un contrat.
+ *
+ * @param mixed $params ['item' => objet affiché, 'options' => options de la fiche]
+ */
+function plugin_formule_post_item_form($params): void
+{
+    if (is_array($params)) {
+        Coverage::showEscalationField($params);
+        ContractInfo::showInContractForm($params);
+    }
 }
 
 function plugin_formule_ticket_pre_add(Ticket $ticket): void
@@ -845,16 +913,37 @@ function plugin_formule_item_ticket_add(Item_Ticket $link): void
 // -------------------------------------------------------------------------
 
 /**
- * Colonne et filtre « Couverture » de la liste des SLA.
+ * Colonnes et filtres : « Couverture » de la liste des SLA, activité de la liste des contrats.
  *
  * @return array<int, array<string, mixed>>
  */
 function plugin_formule_getAddSearchOptionsNew($itemtype): array
 {
-    if ($itemtype !== 'SLM' || !Plugin::isPluginActive('formule')) {
+    if (!Plugin::isPluginActive('formule')) {
         return [];
     }
-    return SlmCoverage::getSearchOptionsForSlm();
+    return match ($itemtype) {
+        'SLM'      => SlmCoverage::getSearchOptionsForSlm(),
+        'Contract' => ContractInfo::getSearchOptionsForContract(),
+        default    => [],
+    };
+}
+
+/**
+ * Hook « addWhere » : critère sur une colonne calculée du plugin.
+ *
+ * @param string $link
+ * @param mixed  $nott
+ * @param string $itemtype
+ * @param mixed  $ID         option de recherche
+ * @param mixed  $val
+ * @param string $searchtype
+ */
+function plugin_formule_addWhere($link, $nott, $itemtype, $ID, $val, $searchtype = 'contains'): string
+{
+    return $itemtype === 'Contract'
+        ? ContractInfo::getSearchCriterion((int) $ID, $val, (string) $searchtype, (bool) $nott)
+        : '';
 }
 
 function plugin_formule_slm_purge(SLM $slm): void

@@ -1,0 +1,48 @@
+{#
+ # Plugin Formule : suivi du contrat, en bas de la fiche contrat (src/ContractInfo.php).
+ # Un compte client ne reçoit que l'activité, en lecture seule.
+ #}
+{% import 'components/form/fields_macros.html.twig' as fields %}
+{% set rand = random() %}
+
+<div class="row mx-n2" id="formule-contract-{{ rand }}">
+   {{ fields.largeTitle(__('Suivi du contrat', 'formule'), 'ti ti-progress-check') }}
+   {% if is_client %}
+      {% if activity_badge is not empty %}
+         {{ fields.htmlField('', activity_badge, __('Activité', 'formule')) }}
+      {% endif %}
+   {% else %}
+      {{ fields.dropdownArrayField(input ~ '[activity]', info['activity'], activities, __('Activité', 'formule'), {
+         'required': not is_template,
+         'helper': __("Support N2 : solution d'un autre éditeur, nous assurons le niveau 2. Support N3 : notre solution, nous assurons le niveau 3.", 'formule')
+      }) }}
+      {{ fields.nullField() }}
+
+      <div class="col-12 p-0" data-formule-activity="n2">
+         <div class="row mx-0">
+            {{ fields.dropdownField('Manufacturer', input ~ '[manufacturers_id]', info['manufacturers_id'], __('Éditeur', 'formule')) }}
+            {{ fields.textField(input ~ '[publisher_reference]', info['publisher_reference'], __('Référence du contrat éditeur', 'formule')) }}
+            {{ fields.textField(input ~ '[escalation_contact]', info['escalation_contact'], __("Contact d'escalade", 'formule')) }}
+            {{ fields.dateField(input ~ '[publisher_end_date]', info['publisher_end_date'], __("Fin chez l'éditeur", 'formule')) }}
+         </div>
+      </div>
+      <div class="col-12 p-0" data-formule-activity="n3">
+         <div class="row mx-0">
+            {{ fields.textField(input ~ '[product]', info['product'], __('Produit', 'formule')) }}
+            {{ fields.textField(input ~ '[product_version]', info['product_version'], __('Version', 'formule')) }}
+            {{ fields.dropdownField('Group', input ~ '[groups_id]', info['groups_id'], __('Équipe N3', 'formule')) }}
+         </div>
+      </div>
+      <script>
+         (function () {
+            const block  = document.getElementById('formule-contract-{{ rand }}');
+            const select = block.querySelector('select[name="{{ input ~ '[activity]' }}"]');
+            const update = () => block.querySelectorAll('[data-formule-activity]').forEach((part) => {
+               part.classList.toggle('d-none', part.dataset.formuleActivity !== select.value);
+            });
+            $(select).on('change', update);
+            update();
+         })();
+      </script>
+   {% endif %}
+</div>

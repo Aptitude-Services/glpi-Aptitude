@@ -20,6 +20,7 @@
  */
 
 use Glpi\Plugin\Hooks;
+use GlpiPlugin\Formule\ContractInfo;
 use GlpiPlugin\Formule\ContractOffer;
 use GlpiPlugin\Formule\Coverage;
 use GlpiPlugin\Formule\Formula;
@@ -27,7 +28,7 @@ use GlpiPlugin\Formule\LicenseAlert;
 use GlpiPlugin\Formule\SlaObjective;
 use GlpiPlugin\Formule\SlmCoverage;
 
-define('PLUGIN_FORMULE_VERSION', '0.5.0');
+define('PLUGIN_FORMULE_VERSION', '0.6.0');
 define('PLUGIN_FORMULE_MIN_GLPI', '11.0.0');
 define('PLUGIN_FORMULE_MAX_GLPI', '12.0.99');
 
@@ -53,6 +54,7 @@ function plugin_init_formule(): void
     $PLUGIN_HOOKS[Hooks::MENU_TOADD]['formule']     = ['management' => ['ContractType']];
     $PLUGIN_HOOKS[Hooks::REDEFINE_MENUS]['formule'] = 'plugin_formule_redefine_menus';
     Plugin::registerClass(ContractOffer::class, ['addtabon' => ['Contract']]);
+    Plugin::registerClass(ContractInfo::class);
     Plugin::registerClass(LicenseAlert::class);
 
     // Onglet « Objectifs SLA » sur le SLA GLPI (SLM), colonne « Couverture » de la liste.
@@ -87,13 +89,15 @@ function plugin_init_formule(): void
     ];
     // SLA ou formule supprimés : réglages et règles générées retirés.
     $PLUGIN_HOOKS[Hooks::ITEM_PURGE]['formule'] = [
+        'Contract'     => 'plugin_formule_contract_purge',
         'SLM'          => 'plugin_formule_slm_purge',
         'ContractType' => 'plugin_formule_contracttype_purge',
     ];
 
     // Bandeau « hors couverture » et champ de justification d'escalade dans le ticket.
     $PLUGIN_HOOKS[Hooks::PRE_ITEM_FORM]['formule']  = [Coverage::class, 'showBanner'];
-    $PLUGIN_HOOKS[Hooks::POST_ITEM_FORM]['formule'] = [Coverage::class, 'showEscalationField'];
+    // Fiche contrat : activité (Support N2 ou N3) et ses champs.
+    $PLUGIN_HOOKS[Hooks::POST_ITEM_FORM]['formule'] = 'plugin_formule_post_item_form';
 
     // Critère « Formule du contrat » dans les règles métier des tickets
     // (fonctions plugin_formule_getRuleCriteria / ruleCollectionPrepareInputDataForProcess).

@@ -5,7 +5,7 @@ le type de contrat est un modèle (SLA + critères + forfait) dont chaque contra
 
 **Contenu final d'un contrat = critères de la formule + suppléments − exclusions.**
 
-État : **0.5.0** (testée sur la pile locale GLPI 12, Docker). La version 0.1.0 a été installée et testée sur GLPI 11.0.14 (dev, Docker) : 34 tests fonctionnels
+État : **0.6.0** (testée sur la pile locale GLPI 12, Docker). La version 0.1.0 a été installée et testée sur GLPI 11.0.14 (dev, Docker) : 34 tests fonctionnels
 (catalogue, formule, contrat, référence, offre, critère de règle, couverture, P3/P4, escalade, alertes) et rendu des onglets.
 La 0.2.0 (onglets à interrupteurs, ajout de critères, catalogue initial) n'a pas encore été testée dans GLPI.
 
@@ -27,6 +27,7 @@ La 0.2.0 (onglets à interrupteurs, ajout de critères, catalogue initial) n'a p
 | Liste des SLA : colonnes Nom et Couverture, filtre Couverture (8x5 / 24x7) | Option de recherche 31501 (`src/SlmCoverage.php`) |
 | « Niveaux de services » s'appelle « SLA » (français), sans toucher au cœur | Traduction locale `files/_locales/core_formule/fr_FR.php`, écrite à l'installation, supprimée à la désinstallation |
 | Fiche d'un SLA : onglets horizontaux « Objectifs SLA » puis « Historique » ; onglets natifs « Niveau de service », « SLA », « OLA » et « Tous » masqués (le formulaire de création reste natif) | `public/css/slm.css`, `public/js/slm.js`, chargés sur les pages des SLA seulement (`plugin_formule_slm_page()` dans `setup.php`) |
+| Activité d'un contrat, à part de la formule : **Support N2** (solution d'un autre éditeur : éditeur, référence du contrat éditeur, contact d'escalade, fin chez l'éditeur) ou **Support N3** (notre solution : produit, version, équipe N3). Obligatoire à la création ; les contrats existants et les copies sont « À qualifier » jusqu'au choix. Un compte client voit « Support N2 » ou « Support N3 », rien d'autre | Bas de la fiche contrat, colonnes et filtres de la liste (`src/ContractInfo.php`, options 31512 à 31520) |
 
 La description de la formule (couverture, clients visés…) reste dans le champ natif
 « Commentaires » du type de contrat. Ce qui est **inclus** se coche dans l'onglet « Formule ».
@@ -53,6 +54,11 @@ Grille de départ de chaque SLA (celle de l'application, identique pour les 5 fo
 | P4 | 4 h | 8 h | 24 h |
 
 Pas encore dans GLPI : forfait de tickets, mode de facturation, engagement contractuel.
+
+### Mise à jour 0.5.0 → 0.6.0
+
+`plugin:install` puis `plugin:activate` (la mise à jour désactive le plugin), puis `cache:clear`. Les contrats existants
+passent « À qualifier » : filtrer la liste sur *Activité est À qualifier* pour les classer.
 
 ### Mise à jour 0.4.0 → 0.5.0
 
