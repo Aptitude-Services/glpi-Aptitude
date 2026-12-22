@@ -95,4 +95,51 @@ class PluginCustombrandingClientaccount
     {
         return countElementsInTable('glpi_profiles_users', ['users_id' => $users_id, 'entities_id' => 0]) === 0;
     }
+
+    /**
+     * Destinataire d'une notification en cours de calcul (hook « item_get_datas »). Une adresse
+     * sans compte est traitée comme un client pour un ticket ; les alertes de gestion (contrats,
+     * licences…) sont pour notre équipe.
+     *
+     * @param NotificationTarget $target
+     *
+     * @return bool
+     */
+    public static function isClientRecipient($target): bool
+    {
+        $recipient = $target->recipient_data ?? [];
+        $users_id  = ($recipient['itemtype'] ?? null) === User::class ? (int) ($recipient['items_id'] ?? 0) : 0;
+        return $users_id > 0
+            ? self::isClientUser($users_id)
+            : $target->obj instanceof CommonITILObject && !$target->obj->isNewItem();
+    }
+
+    /**
+     * @param string $email destinataire d'un courriel de ticket
+     *
+     * @return bool ni un utilisateur habilité sur l'entité racine, ni l'adresse d'administration
+     */
+    public static function isClientAddress(string $email): bool
+    {
+        /**
+         * @var array $CFG_GLPI
+         * @var \DBmysql $DB
+         */
+        global $CFG_GLPI, $DB;
+
+        if ($email !== '' && strcasecmp($email, (string) ($CFG_GLPI['admin_email'] ?? '')) === 0) {
+            return false;
+        }
+        $ours = $DB->request([
+            'COUNT'      => 'total',
+            'FROM'       => 'glpi_useremails',
+            'INNER JOIN' => [
+                'glpi_profiles_users' => [
+                    'ON' => ['glpi_profiles_users' => 'users_id', 'glpi_useremails' => 'users_id'],
+                ],
+            ],
+            'WHERE'      => ['glpi_useremails.email' => $email, 'glpi_profiles_users.entities_id' => 0],
+        ])->current();
+        return (int) $ours['total'] === 0;
+    }
 }

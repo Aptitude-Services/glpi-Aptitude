@@ -557,6 +557,36 @@ avec la présentation de l'utilisateur (`PluginCustombrandingPortal::isClientAdm
 La mise en page horizontale de GLPI, que la feuille de style place en colonne, est imposée dans
 la session seulement : la préférence enregistrée de l'utilisateur ne change pas.
 
+### Un compte client ne voit pas les identifiants internes
+
+Les identifiants de GLPI renseignent sur notre activité. Un compte client ne les voit plus
+(`inc/idprivacy.class.php`), et chaque ticket porte une référence propre à son entité, « T-00042 »
+(`inc/ticketref.class.php`) :
+
+- **Numérotation** : une suite par entité, donnée à la création du ticket. Un ticket déplacé vers
+  une autre entité reçoit un numéro de celle-ci. Un numéro n'est jamais réutilisé. Les tickets
+  existants sont numérotés dans l'ordre de leur création à l'installation ou à la mise à jour.
+- **Listes, recherche, exports** : la colonne « ID » des tickets devient « Référence » (affichage,
+  tri, recherche) ; celle des autres types est retirée.
+- **Titres et fiches** : « Titre - T-00042 » pour un ticket, sans numéro pour le reste ; de même
+  dans les tickets liés, les onglets « Tickets » et les listes déroulantes.
+- **Historique**, à l'écran et à l'export : sans identifiants, ni lignes qui citent une entité.
+- **Courriels de tickets** : « [GLPI T-00042] » en objet et dans la balise `##ticket.id##`.
+
+Notre équipe voit les deux : « Titre (476 · T-00042) » sur la fiche, et la colonne « Référence
+client » dans la liste des tickets, ajoutée à la première installation. Deux clients peuvent avoir
+la même référence : l'entité les distingue. Balise `##ticket.reference##` pour les modèles de
+notifications.
+
+L'identifiant reste visible dans l'adresse des pages (`ticket.form.php?id=476`), donc aussi dans
+les liens des courriels, et dans les en-têtes techniques des courriels.
+
+**Réponses par courriel** : GLPI rattache une réponse à son ticket par les en-têtes `In-Reply-To`
+et `References`, avant de lire l'objet ; rien ne change pour un client qui répond. Un nouveau
+message, écrit sans « Répondre », dont le client recopie seulement l'objet, crée un nouveau ticket.
+La référence n'a volontairement pas la forme `#0000042`, que GLPI prendrait pour l'identifiant d'un
+autre ticket.
+
 ## Architecture
 
 ```
@@ -565,22 +595,27 @@ custombranding/
 ├── hook.php                   Installation / mise à jour / désinstallation, hooks change_entity, change_profile, redefine_menus et display_central
 ├── inc/
 │   ├── clientaccount.class.php  Espace client : compte client (sans habilitation sur la racine)
+│   ├── clientpages.class.php  Espace client : menus et pages fermés à l'admin client, son accueil
 │   ├── config.class.php       Configuration (API Config de GLPI) + formulaire
 │   ├── contractlinks.class.php  Espace client : ni matériel ni document rattaché à un contrat
 │   ├── contractscope.class.php  Espace client : contrats de ses entités seulement, en lecture seule
 │   ├── dropdowns.class.php    Intitulés masqués de la page « Intitulés » (configuration, script)
 │   ├── entitylogo.class.php   Logos par entité : onglet « Logo » des entités, choix du logo affiché
+│   ├── entityprivacy.class.php  Espace client : entités invisibles pour un client d'une seule entité
 │   ├── entitypath.class.php   Nom de l'entité active sans les entités parentes non habilitées
 │   ├── formulabadge.class.php Espace client : formule du client dans l'en-tête (plugin formule)
 │   ├── hometabs.class.php     Onglets de l'accueil masqués (configuration, style, script)
+│   ├── idprivacy.class.php    Espace client : identifiants internes masqués (listes, fiches, historique, courriels)
 │   ├── image.class.php        Validation des envois, stockage, diffusion des images
 │   ├── language.class.php     Langues proposées (configuration, script)
 │   ├── login.class.php        Page de connexion en deux colonnes (style, script, illustration)
 │   ├── menu.class.php         Entrées et sections du menu principal masquées
 │   ├── portal.class.php       Portail self-service moderne (tableau de bord, menu, script)
 │   ├── profilechoice.class.php  Espace client : profils User et Admin seulement
+│   ├── searchoptions.class.php  Espace client : options de recherche modifiées le temps d'une page
 │   ├── stylesheet.class.php   Génération de la feuille de style dynamique
 │   ├── ticketprogress.class.php Espace client : frise d'étapes du ticket
+│   ├── ticketref.class.php    Espace client : référence des tickets propre à chaque entité
 │   ├── toolbox.class.php      Compatibilité GLPI 10/11, URL, échappement, couleurs, cache HTTP
 │   ├── formfields.class.php   Champs masqués d'une fiche : base commune (configuration, style)
 │   ├── formtabs.class.php     Onglets retirés d'une fiche : base commune (configuration, style, script, hooks)
@@ -703,8 +738,8 @@ La mise à jour (GLPI 12) réécrit aussi la traduction locale « Fonction ».
 
 *Configuration > Plugins* > **Désinstaller** : supprime les clés `plugin:custombranding`
 de `glpi_configs`, les images (logos des entités compris) et leur dossier, et la
-traduction locale « Fonction » (`files/_locales/core_custombranding`). Une simple
-désactivation ne supprime rien.
+traduction locale « Fonction » (`files/_locales/core_custombranding`) et les références des
+tickets (« T-00042 » : une réinstallation renumérote). Une simple désactivation ne supprime rien.
 
 ## Procédure de test
 

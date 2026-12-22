@@ -174,6 +174,10 @@ msgstr "Par le support %s"
 msgid "Caps Lock is on"
 msgstr "Majuscules verrouillées"
 
+#: inc/idprivacy.class.php
+msgid "Client reference"
+msgstr "Référence client"
+
 #: inc/ticketprogress.class.php
 msgid "Closed"
 msgstr "Clos"
@@ -550,6 +554,10 @@ msgstr "Logo réduit"
 msgid "Reduced logo used"
 msgstr "Logo réduit utilisé"
 
+#: inc/idprivacy.class.php
+msgid "Reference"
+msgstr "Référence"
+
 #: inc/config.class.php:578
 msgid "Requires GLPI 11 or later."
 msgstr "Nécessite GLPI 11 ou plus récent."
@@ -689,10 +697,9 @@ msgstr "Les données envoyées dépassent la taille maximale autorisée par le s
 msgid "Thursday"
 msgstr "jeudi"
 
-#: inc/portal.class.php:757
-#, php-format
-msgid "Ticket #%d"
-msgstr "Ticket n° %d"
+#: inc/portal.class.php
+msgid "Ticket %s"
+msgstr "Ticket %s"
 
 #: inc/ticketprogress.class.php
 msgid "Ticket closed"

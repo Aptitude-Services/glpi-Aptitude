@@ -458,6 +458,22 @@ class PluginCustombrandingPortal
         foreach ($DB->request($criteria) as $row) {
             $tickets[] = $row;
         }
+
+        // Référence propre à l'entité (GLPI 12) ; sinon l'identifiant du ticket.
+        $has_references = PluginCustombrandingTicketref::isReady();
+        $references     = PluginCustombrandingTicketref::getMany(array_map('intval', array_column($tickets, 'id')));
+        foreach ($tickets as &$ticket) {
+            $id        = (int) $ticket['id'];
+            $reference = $references[$id] ?? null;
+            if ($has_references) {
+                $ticket['ref_number'] = $reference['number'] ?? 0;
+                $ticket['reference']  = $reference['reference'] ?? PluginCustombrandingTicketref::get($id);
+            } else {
+                $ticket['ref_number'] = $id;
+                $ticket['reference']  = '#' . str_pad((string) $id, 3, '0', STR_PAD_LEFT);
+            }
+        }
+        unset($ticket);
         return $tickets;
     }
 
@@ -778,7 +794,7 @@ class PluginCustombrandingPortal
 
         // Tableau
         $columns = [
-            'id'       => __('ID'),
+            'id'       => PluginCustombrandingTicketref::isReady() ? __('Reference', 'custombranding') : __('ID'),
             'title'    => __('Title'),
             'type'     => _n('Type', 'Types', 1),
             'category' => __('Category'),
@@ -852,13 +868,15 @@ class PluginCustombrandingPortal
      */
     private static function renderRow(array $ticket, array $groups, string $category_name): string
     {
-        $id       = (int) $ticket['id'];
-        $status   = (int) $ticket['status'];
-        $priority = (int) $ticket['priority'];
-        $type     = (int) $ticket['type'];
-        $title    = (string) $ticket['name'];
+        $id        = (int) $ticket['id'];
+        $number    = (int) ($ticket['ref_number'] ?? 0);
+        $reference = (string) ($ticket['reference'] ?? '');
+        $status    = (int) $ticket['status'];
+        $priority  = (int) $ticket['priority'];
+        $type      = (int) $ticket['type'];
+        $title     = (string) $ticket['name'];
         if (trim($title) === '') {
-            $title = sprintf(__('Ticket #%d', 'custombranding'), $id);
+            $title = trim(sprintf(__('Ticket %s', 'custombranding'), $reference));
         }
         $type_name     = (string) Ticket::getTicketTypeName($type);
         $priority_name = (string) Ticket::getPriorityName($priority);
@@ -867,10 +885,10 @@ class PluginCustombrandingPortal
         $modified      = strtotime((string) $ticket['date_mod']);
         $url           = Ticket::getFormURLWithID($id);
 
-        $text = self::fold(implode(' ', [$id, '#' . $id, $title, $type_name, $category_name, $status_name]));
+        $text = self::fold(implode(' ', [$reference, $number, $title, $type_name, $category_name, $status_name]));
 
         return '<tr data-groups="' . self::e(implode(' ', $groups)) . '"'
-            . ' data-id="' . $id . '"'
+            . ' data-id="' . $number . '"'
             . ' data-title="' . self::e(self::fold($title)) . '"'
             . ' data-type="' . self::e(self::fold($type_name)) . '"'
             . ' data-category="' . (int) $ticket['itilcategories_id'] . '"'
@@ -881,7 +899,7 @@ class PluginCustombrandingPortal
             . ' data-modified="' . ($modified !== false ? $modified : 0) . '"'
             . ' data-text="' . self::e($text) . '"'
             . ' data-href="' . self::e($url) . '">'
-            . '<td class="cb-col-id">#' . self::e(str_pad((string) $id, 3, '0', STR_PAD_LEFT)) . '</td>'
+            . '<td class="cb-col-id">' . self::e($reference) . '</td>'
             . '<td class="cb-col-title"><a href="' . self::e($url) . '">' . self::e($title) . '</a></td>'
             . '<td class="cb-col-type">' . self::e($type_name) . '</td>'
             . '<td class="cb-col-category">' . ($category_name !== '' ? self::e($category_name) : '<span class="cb-muted">—</span>') . '</td>'

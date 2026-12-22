@@ -18,7 +18,7 @@
  */
 
 /** Version du plugin (à incrémenter à chaque publication : sert aussi au cache navigateur). */
-define('PLUGIN_CUSTOMBRANDING_VERSION', '1.1.0');
+define('PLUGIN_CUSTOMBRANDING_VERSION', '1.2.0');
 
 /**
  * Version minimale de GLPI.
@@ -238,7 +238,7 @@ function plugin_init_custombranding()
     // Logos par entité : onglet « Logo » sur la fiche des entités ; les logos d'une entité
     // supprimée définitivement sont effacés avec elle.
     Plugin::registerClass('PluginCustombrandingEntitylogo', ['addtabon' => ['Entity']]);
-    $PLUGIN_HOOKS['item_purge']['custombranding'] = ['Entity' => 'plugin_custombranding_item_purge_entity'];
+    $PLUGIN_HOOKS['item_purge']['custombranding']['Entity'] = 'plugin_custombranding_item_purge_entity';
 
     // Clé à molette dans « Configuration > Plugins » : uniquement pour les administrateurs.
     if (Session::haveRight('config', UPDATE)) {
@@ -290,6 +290,8 @@ function plugin_custombranding_init_client_space(array &$hooks, callable $js)
         'Contract'      => ['PluginCustombrandingContractscope', 'preAddContract'],
         'Contract_Item' => ['PluginCustombrandingContractlinks', 'preAddLink'],
         'Document_Item' => ['PluginCustombrandingContractlinks', 'preAddLink'],
+        // Courriel d'un ticket à un client : référence dans l'objet, à la place de l'identifiant.
+        'QueuedNotification' => ['PluginCustombrandingIdprivacy', 'cleanSubject'],
     ]);
 
     // Compte client : contrats en lecture seule (fixés par l'ESN), quels que soient les droits
@@ -314,11 +316,21 @@ function plugin_custombranding_init_client_space(array &$hooks, callable $js)
 
     // Marque blanche : un compte client d'une seule entité ne voit nulle part les entités.
     PluginCustombrandingEntityprivacy::applyToSession();
-    $hooks['pre_item_list']['custombranding']  = ['PluginCustombrandingEntityprivacy', 'preItemList'];
+    $hooks['pre_item_list']['custombranding']  = 'plugin_custombranding_pre_item_list';
     $hooks['post_init']['custombranding']      = 'plugin_custombranding_post_init';
     $hooks['item_get_datas']['custombranding'] = PluginCustombrandingEntityprivacy::notificationHooks();
     if (PluginCustombrandingEntityprivacy::isActive()) {
         $hooks['add_css']['custombranding'][] = $css('entityprivacy.css');
+    }
+
+    // Marque blanche : un compte client ne voit pas les identifiants internes ; ses tickets ont
+    // une référence propre à son entité (PluginCustombrandingTicketref).
+    $hooks['item_add']['custombranding']['Ticket']    = ['PluginCustombrandingTicketref', 'onAdd'];
+    $hooks['item_update']['custombranding']['Ticket'] = ['PluginCustombrandingTicketref', 'onUpdate'];
+    $hooks['item_purge']['custombranding']['Ticket']  = ['PluginCustombrandingTicketref', 'onPurge'];
+    PluginCustombrandingIdprivacy::applyToSession();
+    if (PluginCustombrandingIdprivacy::isActive()) {
+        $hooks['add_css']['custombranding'][] = $css('idprivacy.css');
     }
 
     // Admin client : présentation du portail dans l'interface standard.

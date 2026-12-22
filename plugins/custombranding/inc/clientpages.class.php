@@ -50,7 +50,6 @@ class PluginCustombrandingClientpages
 
     /** Autres adresses refusées. */
     private const CLOSED_ROUTES = '#^/(?:Config|Inventory|AuthLDAP)(?:/|$)'
-        . '|^/front/log/'
         . '|^/(?:front|ajax)/(?:asset|dropdown)/(?:assetdefinition|customfield|dropdowndefinition|ruledictionary)'
         . '|^/ajax/(?:entitytreesons|rule\w*|transfers|webhook|mailcollector|marketplace|logviewer|notificationmailingsettings)\.php$#';
 

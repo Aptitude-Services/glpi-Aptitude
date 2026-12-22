@@ -21,7 +21,7 @@
  */
 function plugin_custombranding_load_classes()
 {
-    foreach (['toolbox', 'image', 'config', 'hometabs', 'formfields', 'formtabs', 'userfields', 'usertabs', 'contractfields', 'contracttabs', 'userlabels'] as $name) {
+    foreach (['toolbox', 'image', 'config', 'hometabs', 'formfields', 'formtabs', 'userfields', 'usertabs', 'contractfields', 'contracttabs', 'userlabels', 'idprivacy', 'ticketref'] as $name) {
         $class = 'PluginCustombranding' . ucfirst($name);
         if (!class_exists($class)) {
             require_once __DIR__ . '/inc/' . $name . '.class.php';
@@ -36,7 +36,9 @@ function plugin_custombranding_load_classes()
  *   (GLPI_PLUGIN_DOC_DIR/custombranding) : les fichiers survivent aux mises à jour ;
  * - crée uniquement les clés de configuration manquantes : une mise à jour
  *   conserve donc les réglages existants ;
- * - GLPI 12 : écrit la traduction locale « Titre » → « Fonction » (PluginCustombrandingUserlabels).
+ * - GLPI 12 : écrit la traduction locale « Titre » → « Fonction » (PluginCustombrandingUserlabels) ;
+ * - GLPI 12 : crée les tables des références de tickets et numérote les tickets qui n'en ont pas
+ *   (PluginCustombrandingTicketref).
  *
  * @return boolean
  */
@@ -64,6 +66,7 @@ function plugin_custombranding_install()
 
     if (PluginCustombrandingToolbox::isGlpi12OrLater()) {
         PluginCustombrandingUserlabels::install();
+        PluginCustombrandingTicketref::install();
     }
 
     return true;
@@ -74,7 +77,7 @@ function plugin_custombranding_install()
  *
  * - suppression de toutes les clés du contexte « plugin:custombranding » dans glpi_configs ;
  * - suppression des images déposées et de leur dossier ;
- * - suppression de la traduction locale « Fonction ».
+ * - suppression de la traduction locale « Fonction » et des références de tickets.
  *
  * Une simple désactivation (ou une mise à jour) ne supprime rien.
  *
@@ -94,6 +97,7 @@ function plugin_custombranding_uninstall()
 
     PluginCustombrandingImage::deleteStorageDir();
     PluginCustombrandingUserlabels::uninstall();
+    PluginCustombrandingTicketref::uninstall();
 
     return true;
 }
@@ -177,6 +181,7 @@ function plugin_custombranding_change_profile()
 {
     PluginCustombrandingContractscope::restrictSessionRights(true);
     PluginCustombrandingEntityprivacy::applyToSession();
+    PluginCustombrandingIdprivacy::applyToSession();
     PluginCustombrandingPortal::applyLayoutToSession();
 }
 
@@ -228,6 +233,34 @@ function plugin_custombranding_post_init()
 {
     PluginCustombrandingClientpages::register();
     PluginCustombrandingEntityprivacy::postInit();
+    PluginCustombrandingIdprivacy::postInit();
+}
+
+/**
+ * Hook « pre_item_list » (espace client, GLPI 12) : avant une page de liste.
+ *
+ * @param mixed $params ['itemtype' => type listé]
+ *
+ * @return void
+ */
+function plugin_custombranding_pre_item_list($params)
+{
+    PluginCustombrandingEntityprivacy::preItemList($params);
+    PluginCustombrandingIdprivacy::preItemList($params);
+}
+
+/**
+ * Hook « item_get_datas » (espace client, GLPI 12) : balises d'une notification, calculées pour
+ * un destinataire.
+ *
+ * @param mixed $target
+ *
+ * @return void
+ */
+function plugin_custombranding_item_get_datas($target)
+{
+    PluginCustombrandingEntityprivacy::cleanNotification($target);
+    PluginCustombrandingIdprivacy::cleanNotification($target);
 }
 
 /**
@@ -310,8 +343,9 @@ function plugin_custombranding_add_default_where($params)
 
 /**
  * Appelée par GLPI quand il construit les critères de recherche d'un type. Pour un compte
- * client (PluginCustombrandingEntityprivacy) : critères d'entité exclus, et « Profils (Entité) »
- * des utilisateurs remplacé par « Profils ».
+ * client : critères d'entité et d'identifiant exclus (PluginCustombrandingEntityprivacy,
+ * PluginCustombrandingIdprivacy), et « Profils (Entité) » des utilisateurs remplacé par
+ * « Profils ». Pour notre équipe : « Référence client » des tickets.
  *
  * @param string $itemtype
  *
@@ -323,5 +357,9 @@ function plugin_custombranding_getAddSearchOptionsNew($itemtype)
         return [];
     }
     PluginCustombrandingEntityprivacy::excludeOptions($itemtype);
-    return PluginCustombrandingEntityprivacy::addedOptions($itemtype);
+    PluginCustombrandingIdprivacy::excludeOptions($itemtype);
+    return array_merge(
+        PluginCustombrandingEntityprivacy::addedOptions($itemtype),
+        PluginCustombrandingIdprivacy::addedOptions($itemtype)
+    );
 }

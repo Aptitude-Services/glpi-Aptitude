@@ -114,17 +114,7 @@ class PluginCustombrandingEntityprivacy
             return;
         }
 
-        $ids = self::entityOptions($itemtype, (new $itemtype())->searchOptions());
-        if ($ids === []) {
-            return;
-        }
-
-        $excluded = $_SESSION['glpiactiveprofile']['excluded_searchoptions'] ?? [];
-        if (!is_array($excluded)) {
-            $excluded = json_decode((string) $excluded, true) ?: [];
-        }
-        $excluded[$itemtype] = array_values(array_unique(array_merge($excluded[$itemtype] ?? [], $ids)));
-        $_SESSION['glpiactiveprofile']['excluded_searchoptions'] = $excluded;
+        PluginCustombrandingSearchoptions::exclude($itemtype, self::entityOptions($itemtype, (new $itemtype())->searchOptions()));
     }
 
     /**
@@ -162,9 +152,6 @@ class PluginCustombrandingEntityprivacy
      * Retire pour de bon ces options du type affiché : une colonne enregistrée dans les
      * préférences ou un critère écrit dans l'adresse n'a plus d'effet.
      *
-     * GLPI n'a pas de point d'accroche pour cela : son cache d'options (le temps de la page)
-     * est modifié. S'il change de forme, seule l'exclusion ci-dessus reste.
-     *
      * @param mixed $itemtype
      *
      * @return void
@@ -174,29 +161,9 @@ class PluginCustombrandingEntityprivacy
         if (!is_string($itemtype) || !self::isActive()) {
             return;
         }
-        if ($itemtype !== 'AllAssets' && !is_a($itemtype, CommonDBTM::class, true)) {
-            return;
-        }
-
-        try {
-            $class = '\\Glpi\\Search\\SearchOption';
-            $cache = new ReflectionProperty($class, 'search_options_cache');
-            foreach ([true, false] as $with_plugins) {
-                $class::getOptionsForItemtype($itemtype, $with_plugins);
-            }
-            $value = $cache->getValue();
-            foreach (['_1', '_0'] as $suffix) {
-                foreach (self::entityOptions($itemtype, $value[$itemtype . $suffix] ?? []) as $id) {
-                    unset($value[$itemtype . $suffix][$id]);
-                }
-            }
-            $cache->setValue(null, $value);
-        } catch (\Throwable $e) {
-            trigger_error(
-                sprintf('Custom Branding : critères d\'entité non retirés (%s) : %s', $itemtype, $e->getMessage()),
-                E_USER_WARNING
-            );
-        }
+        PluginCustombrandingSearchoptions::edit($itemtype, static function (array $options) use ($itemtype): array {
+            return array_diff_key($options, array_flip(self::entityOptions($itemtype, $options)));
+        });
     }
 
     /**
@@ -212,16 +179,15 @@ class PluginCustombrandingEntityprivacy
     }
 
     /**
-     * Hook « post_init » : rechargement d'une liste et exports, qui ne passent pas par
-     * « pre_item_list ».
+     * Hook « post_init » : rechargement d'une liste, exports et recherche globale, qui ne
+     * passent pas par « pre_item_list ».
      *
      * @return void
      */
     public static function postInit(): void
     {
-        $path = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
-        if (preg_match('#/(ajax/(search|treebrowse)|front/report\.dynamic)\.php$#', $path) === 1) {
-            self::removeOptions($_REQUEST['itemtype'] ?? $_REQUEST['item_type'] ?? null);
+        foreach (PluginCustombrandingSearchoptions::getListedTypes() ?? [] as $itemtype) {
+            self::removeOptions($itemtype);
         }
     }
 
@@ -398,6 +364,23 @@ class PluginCustombrandingEntityprivacy
     }
 
     /**
+     * Ligne d'historique qui cite une entité (élément déplacé d'une entité à une autre,
+     * habilitation…) : elle peut nommer un autre client.
+     *
+     * @param string $field  champ modifié
+     * @param string $change texte de la modification, sans balises HTML
+     *
+     * @return bool
+     */
+    public static function isEntityHistory(string $field, string $change): bool
+    {
+        $root = (string) Dropdown::getDropdownName('glpi_entities', 0);
+        return trim($field) === Entity::getTypeName(1)
+            || strpos($change, $root . ' > ') !== false
+            || strpos($change, $root . ' (0)') !== false;
+    }
+
+    /**
      * Tableau des habilitations sans colonne « Entités » ni mention de la récursivité.
      *
      * @param string $html
@@ -432,15 +415,14 @@ class PluginCustombrandingEntityprivacy
 
         $hooks = [];
         foreach ($CFG_GLPI['notificationtemplates_types'] ?? [] as $itemtype) {
-            $hooks['NotificationTarget' . $itemtype] = [self::class, 'cleanNotification'];
+            $hooks['NotificationTarget' . $itemtype] = 'plugin_custombranding_item_get_datas';
         }
         return $hooks;
     }
 
     /**
      * Hook « item_get_datas » : balises d'entité (« ##ticket.entity## », « ##lang.….entity## »…)
-     * vides quand le destinataire est un client. Une adresse sans compte est traitée comme un
-     * client pour un ticket ; les alertes de gestion (contrats, licences…) gardent l'entité.
+     * vides quand le destinataire est un client.
      *
      * @param mixed $target
      *
@@ -448,16 +430,7 @@ class PluginCustombrandingEntityprivacy
      */
     public static function cleanNotification($target): void
     {
-        if (!$target instanceof NotificationTarget) {
-            return;
-        }
-
-        $recipient = $target->recipient_data ?? [];
-        $users_id  = ($recipient['itemtype'] ?? null) === User::class ? (int) ($recipient['items_id'] ?? 0) : 0;
-        $is_client = $users_id > 0
-            ? PluginCustombrandingClientaccount::isClientUser($users_id)
-            : $target->obj instanceof CommonITILObject && !$target->obj->isNewItem();
-        if ($is_client) {
+        if ($target instanceof NotificationTarget && PluginCustombrandingClientaccount::isClientRecipient($target)) {
             self::blankEntityTags($target->data);
         }
     }

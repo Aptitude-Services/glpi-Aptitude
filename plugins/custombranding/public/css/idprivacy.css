@@ -1,0 +1,7 @@
+/*
+ * Compte client (inc/idprivacy.class.php) : préférence « Afficher les ID de GLPI », sans effet
+ * pour lui.
+ */
+.form-field:has([name="is_ids_visible"]) {
+    display: none !important;
+}
