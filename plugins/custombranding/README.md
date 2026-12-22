@@ -83,7 +83,8 @@ une par une. Les entrées cochées disparaissent, pour tous les profils :
 Ce n'est pas un réglage de droits : une page masquée reste accessible par son adresse et
 par les liens des autres pages, avec ses boutons « Ajouter », « Modèles »… en haut de page
 (le fil d'Ariane s'arrête alors au secteur : « Accueil > Parc »). Pour interdire une page, retirer le droit dans le profil. L'interface simplifiée
-(Self-Service) n'est pas concernée.
+(Self-Service) n'est pas concernée, ni les entrées du portail que voit un admin client : voir
+*Entrées masquées du menu*, dans « Portail self-service moderne ».
 
 - Hook `redefine_menus` (`inc/menu.class.php`), appelé par GLPI avant chaque affichage du
   menu : un changement s'applique dès la page suivante, y compris pour les utilisateurs
@@ -246,10 +247,18 @@ récemment ; au-delà, un message renvoie vers la recherche avancée.
   seulement si le tableau de bord est présent (`:has(.cb-portal)`) : en cas d'erreur,
   l'accueil de GLPI réapparaît.
 - Menu : hook `redefine_menus` (libellés, formulaires des tuiles).
+- *Entrées masquées du menu* (`inc/portalmenu.class.php`) : une case par formulaire des
+  tuiles (de toutes les entités), plus *Catalogue de services*, *Réservations* et *FAQ*. Les
+  entrées cochées disparaissent du menu des utilisateurs Self-Service et des admins clients.
+  *Tableau de bord* et *Mes tickets* restent toujours affichés. Les droits ne changent pas :
+  la page reste accessible par son adresse, et un formulaire masqué reste proposé par
+  « Nouveau ticket » (pour l'en retirer, supprimer sa tuile ou désactiver le formulaire).
 - Feuille de style : `resources/portal.css`, insérée dans `front/branding.css.php` pour un
   utilisateur connecté sur l'interface simplifiée.
 - Script : `resources/portal.js`, servi par `front/portal.js.php` avec ses textes traduits.
-- Stockage : clé `portal_layout` (`modern` ou vide).
+- Stockage : clé `portal_layout` (`modern` ou vide) ; clé `portal_menu_hidden`, liste JSON
+  (`form_<identifiant>`, `approval`, `create_ticket`, `reservation`, `faq`), ex.
+  `["form_2","reservation","faq"]`, vide = menu complet.
 
 ### Nom de l'application
 
@@ -668,6 +677,7 @@ custombranding/
 │   ├── login.class.php        Page de connexion en deux colonnes (style, script, illustration)
 │   ├── menu.class.php         Entrées et sections du menu principal masquées
 │   ├── portal.class.php       Portail self-service moderne (tableau de bord, menu, script)
+│   ├── portalmenu.class.php   Entrées masquées du menu de ce portail
 │   ├── profilechoice.class.php  Espace client : profils attribuables par l'admin
 │   ├── searchoptions.class.php  Espace client : options de recherche modifiées le temps d'une page
 │   ├── stylesheet.class.php   Génération de la feuille de style dynamique
@@ -862,8 +872,10 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
     Self-Service : menu à gauche, barre du haut, indicateurs et tableau. Tester onglets,
     filtres, tri, pagination, recherche de la barre du haut (depuis l'accueil et depuis un
     ticket), cloche, « Nouveau ticket » ; ouvrir un ticket (*Mes tickets* surligné) ; réduire
-    la fenêtre sous 992 px (menu natif, tableau défilant horizontalement). Désactiver
-    l'option : retour à l'accueil de GLPI.
+    la fenêtre sous 992 px (menu natif, tableau défilant horizontalement). Cocher
+    *Réservations* et *Foire aux questions* dans *Entrées masquées du menu* : elles
+    disparaissent du menu à la page suivante, `front/helpdesk.faq.php` s'ouvre toujours.
+    Désactiver l'option : retour à l'accueil de GLPI.
 15. **Langues** : choisir *Français* et *English*, enregistrer : le menu utilisateur et
     *Mon compte > Préférences* (onglet chargé après la page) ne proposent plus que ces deux
     langues. Un utilisateur réglé sur une autre langue la voit encore dans sa liste. Vider la

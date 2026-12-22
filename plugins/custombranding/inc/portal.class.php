@@ -56,7 +56,7 @@ class PluginCustombrandingPortal
     /** Pages des tuiles « page de GLPI » déjà présentes dans le menu natif du self-service. */
     private const NATIVE_MENU_PAGES = ['service_catalog', 'faq', 'reservation', 'tickets'];
 
-    /** @var array<int, array{kind: string, title: string, path: string, url: string, icon: string}>|null */
+    /** @var array<int, array{key: string, kind: string, title: string, path: string, url: string, icon: string}>|null */
     private static $tile_links = null;
 
     /**
@@ -203,8 +203,14 @@ class PluginCustombrandingPortal
             $menu['tickets']['icon']  = 'ti ti-ticket';
         }
 
+        // Entrées masquées dans la configuration du plugin : pages de GLPI, puis tuiles.
+        $menu    = PluginCustombrandingPortalmenu::apply($menu);
+        $hidden  = PluginCustombrandingPortalmenu::getHidden();
         $entries = [];
         foreach (self::getTileLinks() as $index => $link) {
+            if (isset($hidden[$link['key']])) {
+                continue;
+            }
             $entries['custombranding_tile_' . $index] = [
                 'default' => $link['path'],
                 'title'   => $link['title'],
@@ -232,7 +238,7 @@ class PluginCustombrandingPortal
      * natif (catalogue, FAQ, réservations, tickets) et hors pages externes : le menu de GLPI
      * préfixe chaque adresse par la racine de l'application.
      *
-     * @return array<int, array{kind: string, title: string, path: string, url: string, icon: string}>
+     * @return array<int, array{key: string, kind: string, title: string, path: string, url: string, icon: string}>
      */
     public static function getTileLinks(): array
     {
@@ -255,25 +261,44 @@ class PluginCustombrandingPortal
         }
 
         foreach ($manager::getInstance()->getVisibleTilesForSession($session_info) as $tile) {
-            $kind = self::getTileKind($tile);
-            if ($kind === null) {
-                continue;
+            $link = self::describeTile($tile);
+            if ($link !== null) {
+                self::$tile_links[] = $link;
             }
-            $url  = (string) $tile->getTileUrl();
-            $path = self::toAppPath($url);
-            if ($path === null) {
-                continue;
-            }
-            $title = trim((string) $tile->getTitle());
-            self::$tile_links[] = [
-                'kind'  => $kind,
-                'title' => $title,
-                'path'  => $path,
-                'url'   => $url,
-                'icon'  => self::guessIcon($title, $kind),
-            ];
         }
         return self::$tile_links;
+    }
+
+    /**
+     * Lien de menu d'une tuile, sans vérifier que l'utilisateur la voit.
+     *
+     * @param mixed $tile
+     *
+     * @return array{key: string, kind: string, title: string, path: string, url: string, icon: string}|null
+     *         null si la tuile n'a pas d'entrée à elle dans le menu ; « key » : voir PluginCustombrandingPortalmenu
+     */
+    public static function describeTile($tile): ?array
+    {
+        $kind = self::getTileKind($tile);
+        if ($kind === null) {
+            return null;
+        }
+        $url  = (string) $tile->getTileUrl();
+        $path = self::toAppPath($url);
+        if ($path === null) {
+            return null;
+        }
+        $title = trim((string) $tile->getTitle());
+        return [
+            'key'   => $kind === 'form'
+                ? PluginCustombrandingPortalmenu::getFormKey((int) ($tile->fields['forms_forms_id'] ?? 0))
+                : PluginCustombrandingPortalmenu::APPROVAL,
+            'kind'  => $kind,
+            'title' => $title,
+            'path'  => $path,
+            'url'   => $url,
+            'icon'  => self::guessIcon($title, $kind),
+        ];
     }
 
     /**

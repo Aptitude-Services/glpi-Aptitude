@@ -234,6 +234,10 @@ msgstr "Supprimer l’image actuelle"
 msgid "Disabled colours follow the user palette."
 msgstr "Couleur désactivée : palette de l’utilisateur."
 
+#: inc/portalmenu.class.php
+msgid "Entries hidden from the menu"
+msgstr "Entrées masquées du menu"
+
 #: inc/image.class.php:135
 msgid "Expanded menu, 100 × 55 px."
 msgstr "Menu déplié, 100 × 55 px."
@@ -258,6 +262,10 @@ msgstr "Filtrer par titre, numéro…"
 #: inc/config.class.php:347
 msgid "Font"
 msgstr "Police"
+
+#: inc/portalmenu.class.php
+msgid "For client accounts. Access rights do not change."
+msgstr "Pour les comptes clients. Les droits d’accès ne changent pas."
 
 #: inc/formulabadge.class.php
 msgid "Friday"

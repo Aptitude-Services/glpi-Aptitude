@@ -234,6 +234,10 @@ msgstr ""
 msgid "Disabled colours follow the user palette."
 msgstr ""
 
+#: inc/portalmenu.class.php
+msgid "Entries hidden from the menu"
+msgstr ""
+
 #: inc/image.class.php:135
 msgid "Expanded menu, 100 × 55 px."
 msgstr ""
@@ -257,6 +261,10 @@ msgstr ""
 
 #: inc/config.class.php:347
 msgid "Font"
+msgstr ""
+
+#: inc/portalmenu.class.php
+msgid "For client accounts. Access rights do not change."
 msgstr ""
 
 #: inc/formulabadge.class.php

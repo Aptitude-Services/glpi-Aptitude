@@ -33,6 +33,8 @@ if (!defined('GLPI_ROOT')) {
  *    (voir PluginCustombrandingMenu), chaîne vide = menu complet ;
  *  - portal_layout : « modern » pour le portail self-service moderne (menu à gauche, tableau de
  *    bord des tickets ; GLPI 11 et 12, voir PluginCustombrandingPortal), chaîne vide = portail de GLPI ;
+ *  - portal_menu_hidden : entrées masquées du menu de ce portail, liste JSON de clés
+ *    (voir PluginCustombrandingPortalmenu), chaîne vide = menu complet ;
  *  - app_name : nom affiché à la place de « GLPI » (titre des onglets, pied des notifications,
  *    libellé de la double authentification ; GLPI 11 et 12), chaîne vide = « GLPI » ;
  *  - languages : langues proposées dans les listes de langues, codes séparés par des virgules
@@ -87,7 +89,7 @@ class PluginCustombrandingConfig
         $keys = array_merge(
             PluginCustombrandingImage::getSlotKeys(),
             array_keys(self::COLORS),
-            ['font_family', 'login_hide_help', 'login_footer_text', 'login_hide_copyright', 'login_layout', 'menu_hidden', 'portal_layout', 'app_name', 'languages', 'dropdowns_hidden', PluginCustombrandingHometabs::CONFIG_KEY, PluginCustombrandingUserfields::CONFIG_KEY, PluginCustombrandingUsertabs::CONFIG_KEY, PluginCustombrandingContractfields::CONFIG_KEY, PluginCustombrandingContracttabs::CONFIG_KEY]
+            ['font_family', 'login_hide_help', 'login_footer_text', 'login_hide_copyright', 'login_layout', 'menu_hidden', 'portal_layout', 'app_name', 'languages', 'dropdowns_hidden', PluginCustombrandingPortalmenu::CONFIG_KEY, PluginCustombrandingHometabs::CONFIG_KEY, PluginCustombrandingUserfields::CONFIG_KEY, PluginCustombrandingUsertabs::CONFIG_KEY, PluginCustombrandingContractfields::CONFIG_KEY, PluginCustombrandingContracttabs::CONFIG_KEY]
         );
         return array_fill_keys($keys, '');
     }
@@ -433,6 +435,14 @@ class PluginCustombrandingConfig
             $values['dropdowns_hidden'] = $dropdowns;
         }
 
+        // Entrées masquées du menu du portail : même principe (repère « portal_menu_form »).
+        // GLPI 11 et 12 seulement, comme le portail : texte brut, échappé par GLPI.
+        if (!empty($post[PluginCustombrandingPortalmenu::SECTION . '_form']) && PluginCustombrandingToolbox::isGlpi11OrLater()) {
+            $values[PluginCustombrandingPortalmenu::CONFIG_KEY] = PluginCustombrandingPortalmenu::buildFromPost(
+                $post[PluginCustombrandingPortalmenu::SECTION . '_hidden'] ?? null
+            );
+        }
+
         // 4 ter. Onglets de l'accueil masqués : même principe (repère « home_tabs_form »).
         if (!empty($post['home_tabs_form'])) {
             $is_glpi10 = !PluginCustombrandingToolbox::isGlpi11OrLater();
@@ -685,6 +695,9 @@ class PluginCustombrandingConfig
         }
         echo '</div>';
         echo '</div>';
+        if ($portal_supported) {
+            PluginCustombrandingPortalmenu::showFormRow('custombranding_portal_layout_modern');
+        }
         echo '</div></div>';
 
         // --- Langues ---------------------------------------------------------------
