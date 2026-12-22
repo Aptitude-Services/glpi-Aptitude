@@ -19,7 +19,8 @@ if (!defined('GLPI_ROOT')) {
  * L'admin d'une entité cliente garde le profil « Admin », mais :
  *  - les menus « Configuration » et « Entités » lui sont retirés, avec les pages
  *    d'administration qui parlent d'entités ou d'autres comptes (règles, profils, inventaire) ;
- *    leurs adresses sont refusées (erreur 403).
+ *    leurs adresses sont refusées (erreur 403) ;
+ *  - « Nouveau ticket » ouvre le même catalogue de formulaires que pour un utilisateur.
  *
  * GLPI trouve la page demandée avant l'événement « kernel.controller » : c'est là que le plugin
  * la refuse ou la remplace, comme le pare-feu de GLPI (FirewallStrategyListener).
@@ -31,6 +32,7 @@ class PluginCustombrandingClientpages
         'config'     => null,
         'admin'      => ['entity', 'rule', 'profile', 'glpi\\inventory\\inventory', 'queuednotification', 'glpi\\system\\log\\logviewer'],
         'management' => ['contracttype'],
+        'helpdesk'   => ['create_ticket'],
     ];
 
     /** Pages refusées, d'après leur nom sans « .form.php » ni « .php ». */
@@ -97,6 +99,19 @@ class PluginCustombrandingClientpages
 
         if (self::isClosed($path, $input, $request->getMethod(), $request->attributes->get('class'))) {
             throw new \Glpi\Exception\Http\AccessDeniedHttpException();
+        }
+
+        if (
+            $path === '/front/ticket.form.php'
+            && $request->isMethod('GET')
+            && (int) ($input['id'] ?? 0) <= 0
+            && self::hasServiceCatalog()
+        ) {
+            $url = $request->getBasePath() . '/ServiceCatalog';
+            $event->setController(static function () use ($url) {
+                return new \Symfony\Component\HttpFoundation\RedirectResponse($url);
+            });
+            return;
         }
     }
 
@@ -187,5 +202,14 @@ class PluginCustombrandingClientpages
             $hidden[$sector] = array_fill_keys($entries ?? [PluginCustombrandingMenu::SECTOR], true);
         }
         return $hidden;
+    }
+
+    /**
+     * @return bool le catalogue de services est ouvert pour l'entité du compte
+     */
+    private static function hasServiceCatalog(): bool
+    {
+        $entity = Entity::getById((int) Session::getActiveEntity());
+        return $entity instanceof Entity && $entity->isServiceCatalogEnabled();
     }
 }

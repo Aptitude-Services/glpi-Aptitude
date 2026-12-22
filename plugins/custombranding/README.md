@@ -538,6 +538,12 @@ ne changent pas : GLPI les compare à ceux du profil qu'un admin attribue.
 Le bouton « + » d'une liste déroulante (créer une fonction, un lieu) reste permis, selon les
 droits du profil.
 
+### Même formulaire de ticket pour l'admin client
+
+« Nouveau ticket » ouvre pour l'admin client le catalogue de services et ses formulaires, comme
+pour un utilisateur, à la place du formulaire de l'interface standard. Si le catalogue est
+désactivé pour l'entité, le formulaire de GLPI reste affiché.
+
 ## Architecture
 
 ```
