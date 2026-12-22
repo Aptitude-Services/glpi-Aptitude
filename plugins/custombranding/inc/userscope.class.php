@@ -98,6 +98,7 @@ class PluginCustombrandingUserscope
             // Profil choisi, ou profil par défaut si aucun : User ou Admin seulement.
             self::refuseProfile($user);
         }
+        PluginCustombrandingUservisibility::checkSupervisor($user);
     }
 
     /**

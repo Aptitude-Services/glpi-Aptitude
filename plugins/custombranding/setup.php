@@ -301,6 +301,7 @@ function plugin_custombranding_init_client_space(array &$hooks, callable $js)
     $hooks['change_profile']['custombranding'] = 'plugin_custombranding_change_profile';
     $hooks['pre_item_update']['custombranding'] = new PluginCustombrandingClientitemhooks(['PluginCustombrandingEntityprivacy', 'preUpdate'], [
         'Profile_User' => ['PluginCustombrandingUserscope', 'preUpdateAuthorization'],
+        'User'         => ['PluginCustombrandingUservisibility', 'checkSupervisor'],
     ]);
 
     // Compte client : il ne voit que les utilisateurs et les contrats de ses entités

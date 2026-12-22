@@ -21,10 +21,11 @@ if (!defined('GLPI_ROOT')) {
  * habilitée sur la racine avec les sous-entités) sont retirés, pour les comptes clients :
  *  - liste des utilisateurs et recherches (hook « add_default_where ») ;
  *  - fiche utilisateur et carte d'information (hook « item_can », droit lecture) ;
- *  - intervenants d'un ticket, d'un problème, d'un changement (hook « filter_actors »).
+ *  - intervenants d'un ticket, d'un problème, d'un changement (hook « filter_actors ») ;
+ *  - autres listes déroulantes d'utilisateurs, recherche comprise (hook « post_init ») :
+ *    supérieur d'un utilisateur, utilisateur d'un matériel…
  *
- * Les autres listes déroulantes d'utilisateurs (responsable, utilisateur d'un matériel…)
- * n'ont pas de point d'accroche dans GLPI 12 : elles ne sont pas filtrées.
+ * Le supérieur choisi est aussi contrôlé à l'enregistrement (checkSupervisor).
  */
 class PluginCustombrandingUservisibility
 {
@@ -53,6 +54,97 @@ class PluginCustombrandingUservisibility
         }
 
         return [$itemtype, $criteria];
+    }
+
+    /**
+     * Hook « post_init » : liste déroulante d'utilisateurs demandée par un compte client.
+     *
+     * GLPI y propose les utilisateurs habilités sur l'entité, et ceux habilités récursivement sur
+     * une entité parente. Ces derniers sont ajoutés à la liste des utilisateurs exclus, que GLPI
+     * applique à la recherche et à la pagination.
+     *
+     * @return void
+     */
+    public static function postInit(): void
+    {
+        $path = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+        if (preg_match('#/ajax/getDropdownUsers\.php$#', $path) !== 1 || !PluginCustombrandingClientaccount::isClient()) {
+            return;
+        }
+
+        $used                   = is_array($_POST['used'] ?? null) ? $_POST['used'] : [];
+        $_POST['used']          = array_merge($used, self::hiddenUsers());
+        $_POST['with_no_right'] = 0;
+        if ((int) ($_POST['_one_id'] ?? 0) > 0 && !self::canSee((int) $_POST['_one_id'])) {
+            unset($_POST['_one_id']);
+        }
+    }
+
+    /**
+     * @return int[] utilisateurs habilités sur une entité parente, et sur aucune entité active
+     */
+    private static function hiddenUsers(): array
+    {
+        /** @var \DBmysql $DB */
+        global $DB;
+
+        $parents = [];
+        foreach (PluginCustombrandingClientaccount::activeEntities() as $entities_id) {
+            $parents += getAncestorsOf('glpi_entities', $entities_id);
+        }
+        $parents = array_diff(array_map('intval', array_values($parents)), PluginCustombrandingClientaccount::activeEntities());
+        if ($parents === []) {
+            return [];
+        }
+
+        $ids = [];
+        foreach (
+            $DB->request([
+                'SELECT'   => ['users_id'],
+                'DISTINCT' => true,
+                'FROM'     => 'glpi_profiles_users',
+                'WHERE'    => ['entities_id' => array_values($parents), 'is_recursive' => 1],
+            ]) as $row
+        ) {
+            $ids[] = (int) $row['users_id'];
+        }
+        return array_values(array_diff($ids, self::visibleAmong($ids), [(int) Session::getLoginUserID()]));
+    }
+
+    /**
+     * Hooks « pre_item_add » et « pre_item_update » sur User : le supérieur est une personne des
+     * entités du compte. Un supérieur déjà enregistré et non modifié est gardé.
+     *
+     * @param mixed $user
+     *
+     * @return void
+     */
+    public static function checkSupervisor($user): void
+    {
+        if (
+            !$user instanceof User
+            || !is_array($user->input)
+            || !isset($user->input['users_id_supervisor'])
+            || !PluginCustombrandingClientaccount::isClient()
+        ) {
+            return;
+        }
+
+        $supervisor = (int) $user->input['users_id_supervisor'];
+        if (
+            $supervisor <= 0
+            || $supervisor === (int) ($user->fields['users_id_supervisor'] ?? 0)
+            || self::canSee($supervisor)
+        ) {
+            return;
+        }
+
+        unset($user->input['users_id_supervisor']);
+        Session::addMessageAfterRedirect(
+            PluginCustombrandingToolbox::e(__('The supervisor was not saved: choose a person from your organization.', 'custombranding')),
+            false,
+            ERROR
+        );
     }
 
     /**

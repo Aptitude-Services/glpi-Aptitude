@@ -693,6 +693,10 @@ msgstr "Le dossier de stockage n’est pas accessible en écriture."
 msgid "The submitted data exceeds the maximum size allowed by the server (post_max_size)."
 msgstr "Les données envoyées dépassent la taille maximale autorisée par le serveur (post_max_size)."
 
+#: inc/uservisibility.class.php
+msgid "The supervisor was not saved: choose a person from your organization."
+msgstr "Le supérieur n'a pas été enregistré : choisissez une personne de votre organisation."
+
 #: inc/formulabadge.class.php
 msgid "Thursday"
 msgstr "jeudi"

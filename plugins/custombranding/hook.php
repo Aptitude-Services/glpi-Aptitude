@@ -234,6 +234,7 @@ function plugin_custombranding_post_init()
     PluginCustombrandingClientpages::register();
     PluginCustombrandingEntityprivacy::postInit();
     PluginCustombrandingIdprivacy::postInit();
+    PluginCustombrandingUservisibility::postInit();
 }
 
 /**

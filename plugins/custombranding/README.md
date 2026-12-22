@@ -473,6 +473,12 @@ utilisateur, intervenants d'un ticket, d'un problème, d'un changement : hooks
 `add_default_where`, `item_can` (lecture) et `filter_actors`
 (`inc/uservisibility.class.php`).
 
+Les listes déroulantes d'utilisateurs (supérieur d'un utilisateur, utilisateur d'un matériel,
+approbateur…) suivent la même règle, recherche comprise : avant que GLPI ne calcule la liste, les
+personnes habilitées sur une entité parente sont ajoutées à celles qu'il doit exclure. Le supérieur
+est aussi contrôlé à l'enregistrement : une personne d'ailleurs est refusée avec un message, le
+reste de la fiche est enregistré. Un supérieur déjà en place et non modifié est gardé.
+
 De même, les contrats d'une entité parente marqués « sous-entités » sont retirés de la
 liste et des recherches, et leur fiche est refusée (`inc/contractscope.class.php`). Un
 compte habilité sur une entité avec ses sous-entités voit les contrats de celles-ci.
@@ -890,8 +896,7 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
 - Espace client : GLPI 12 uniquement. Les profils User et Admin sont reconnus à leur nom :
   renommer l'un d'eux le retire des profils attribuables. L'action de masse « Associer à un
   profil » propose encore tous les profils (liste sans point d'accroche) ; un autre profil
-  est refusé à l'enregistrement. Les autres listes déroulantes d'utilisateurs et de
-  contrats (responsable d'un matériel, contrat d'un matériel…) ne sont pas filtrées. Un
+  est refusé à l'enregistrement. Les listes déroulantes de contrats ne sont pas filtrées. Un
   utilisateur partagé avec un autre client reste visible par l'admin client, sans être
   modifiable. Le badge de la formule suit les contrats à la page suivante, pour l'entité
   active seulement. « Fonction » n'existe qu'en français ; la colonne de recherche « Titre »
