@@ -505,6 +505,26 @@ une colonne *Entité*. Supprimer l'entité retire le rattachement, pas le profil
 `glpi_plugin_custombranding_profileentities` ; `inc/entityprofiles.class.php`,
 `public/js/entityprofiles.js` et `public/css/entityprofiles.css`.
 
+### L'admin client crée des fonctions pour son entité, et ne voit que celles-là
+
+Dans GLPI, la liste *Fonction* (« Titre ») d'un utilisateur est commune à toutes les entités. Pour
+un compte client :
+
+- la fonction qu'il ajoute avec le bouton **+** de la fiche utilisateur appartient à son entité
+  active. Il faut les droits *Lecture* et *Création* des *Intitulés* dans son profil (Admin les a) ;
+- la liste, la recherche et l'API ne donnent que les fonctions de ses entités ; ni celles d'un
+  autre client, ni les fonctions communes ;
+- un nom déjà pris dans son entité est refusé ; deux clients peuvent avoir la même fonction ;
+- donner une autre fonction à un utilisateur ou à un contact est refusé, le reste de la fiche est
+  enregistré. Une fonction commune déjà portée reste affichée tant qu'il ne la change pas ;
+- après un ajout, la fenêtre **+** revient à un formulaire vide, avec la confirmation.
+
+Aptitude voit toutes les fonctions, avec une colonne *Entité* dans *Configuration > Intitulés* et
+l'entité entre parenthèses dans la liste déroulante. Celles qu'elle crée sont communes. C'est elle
+qui renomme ou supprime la fonction d'un client. À la première installation, une fonction qui ne
+sert que dans une seule entité lui est rattachée. Supprimer l'entité retire le rattachement, pas la
+fonction. Table `glpi_plugin_custombranding_titleentities` ; `inc/entitytitles.class.php`.
+
 ### Un compte client ne voit que les utilisateurs et les contrats de ses entités
 
 Tout compte client, admin compris, ne voit que les utilisateurs habilités dans une de ses
@@ -668,6 +688,7 @@ custombranding/
 │   ├── entitylogo.class.php   Logos par entité : onglet « Logo » des entités, choix du logo affiché
 │   ├── entityprivacy.class.php  Espace client : entités invisibles pour un client d'une seule entité
 │   ├── entityprofiles.class.php  Espace client : profils créés par l'admin pour son entité
+│   ├── entitytitles.class.php  Espace client : fonctions créées par l'admin pour son entité
 │   ├── entitypath.class.php   Nom de l'entité active sans les entités parentes non habilitées
 │   ├── formulabadge.class.php Espace client : formule du client dans l'en-tête (plugin formule)
 │   ├── hometabs.class.php     Onglets de l'accueil masqués (configuration, style, script)
@@ -914,7 +935,8 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
     Aptitude : pas de badge. Ouvrir un ticket du client : la frise d'étapes est en haut.
     Toujours en admin client : *Administration > Utilisateurs* ne liste que les utilisateurs
     de son entité ; la liste *Profil* (création, onglet *Habilitations*) ne propose que User
-    et Admin ; *Gestion > Contrats* ne montre que les contrats de son entité, sans bouton
+    et Admin ; la liste *Fonction* est vide puis ne montre que celles ajoutées avec **+** ;
+    *Gestion > Contrats* ne montre que les contrats de son entité, sans bouton
     d'ajout ; la fiche d'un contrat est grisée, sans bouton, et son onglet *Contenu de
     l'offre* aussi ; l'onglet *Contrats* d'un de ses ordinateurs n'a pas de formulaire
     d'ajout. En français, la fiche utilisateur affiche « Fonction », et le numéro d'un contrat

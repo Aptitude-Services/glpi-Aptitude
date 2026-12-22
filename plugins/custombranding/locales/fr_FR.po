@@ -871,3 +871,15 @@ msgstr "Ce profil est encore attribué à des utilisateurs. Donnez-leur un autre
 #: inc/entityprofiles.class.php
 msgid "This profile name is already used. Choose another one."
 msgstr "Ce nom de profil est déjà utilisé. Choisissez-en un autre."
+
+#: inc/entitytitles.class.php
+msgid "Give the title a name."
+msgstr "Donnez un nom à la fonction."
+
+#: inc/entitytitles.class.php
+msgid "This title already exists: choose it in the list."
+msgstr "Cette fonction existe déjà : choisissez-la dans la liste."
+
+#: inc/entitytitles.class.php
+msgid "The title was not saved: choose one from your organization."
+msgstr "La fonction n'a pas été enregistrée : choisissez une fonction de votre organisation."

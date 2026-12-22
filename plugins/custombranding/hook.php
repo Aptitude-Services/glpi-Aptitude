@@ -21,7 +21,7 @@
  */
 function plugin_custombranding_load_classes()
 {
-    foreach (['toolbox', 'image', 'config', 'hometabs', 'formfields', 'formtabs', 'userfields', 'usertabs', 'contractfields', 'contracttabs', 'userlabels', 'idprivacy', 'ticketref', 'entityprofiles'] as $name) {
+    foreach (['toolbox', 'image', 'config', 'hometabs', 'formfields', 'formtabs', 'userfields', 'usertabs', 'contractfields', 'contracttabs', 'userlabels', 'idprivacy', 'ticketref', 'entityprofiles', 'entitytitles'] as $name) {
         $class = 'PluginCustombranding' . ucfirst($name);
         if (!class_exists($class)) {
             require_once __DIR__ . '/inc/' . $name . '.class.php';
@@ -38,7 +38,8 @@ function plugin_custombranding_load_classes()
  *   conserve donc les réglages existants ;
  * - GLPI 12 : écrit la traduction locale « Titre » → « Fonction » (PluginCustombrandingUserlabels) ;
  * - GLPI 12 : crée les tables des références de tickets et numérote les tickets qui n'en ont pas
- *   (PluginCustombrandingTicketref), et celle des profils d'entité (PluginCustombrandingEntityprofiles).
+ *   (PluginCustombrandingTicketref), et celles des profils et des fonctions d'entité
+ *   (PluginCustombrandingEntityprofiles, PluginCustombrandingEntitytitles).
  *
  * @return boolean
  */
@@ -68,6 +69,7 @@ function plugin_custombranding_install()
         PluginCustombrandingUserlabels::install();
         PluginCustombrandingTicketref::install();
         PluginCustombrandingEntityprofiles::install();
+        PluginCustombrandingEntitytitles::install();
     }
 
     return true;
@@ -100,6 +102,7 @@ function plugin_custombranding_uninstall()
     PluginCustombrandingUserlabels::uninstall();
     PluginCustombrandingTicketref::uninstall();
     PluginCustombrandingEntityprofiles::uninstall();
+    PluginCustombrandingEntitytitles::uninstall();
 
     return true;
 }
@@ -219,6 +222,7 @@ function plugin_custombranding_item_purge_entity($item)
             PluginCustombrandingImage::deleteEntityDir((int) $item->getID());
             if (PluginCustombrandingToolbox::isGlpi12OrLater()) {
                 PluginCustombrandingEntityprofiles::onPurge($item);
+                PluginCustombrandingEntitytitles::onPurge($item);
             }
         }
     } catch (\Throwable $e) {
@@ -245,6 +249,7 @@ function plugin_custombranding_post_init()
     PluginCustombrandingContractlabels::postInit();
     PluginCustombrandingContractprivacy::postInit();
     PluginCustombrandingEntityprofiles::postInit();
+    PluginCustombrandingEntitytitles::postInit();
 }
 
 /**
@@ -354,8 +359,8 @@ function plugin_custombranding_post_show_tab($params)
 
 /**
  * Hook « add_default_where » (espace client, GLPI 12) : GLPI n'accepte qu'une fonction par
- * plugin ; elle restreint pour un compte client la recherche des utilisateurs, des contrats et
- * des profils aux entités du compte.
+ * plugin ; elle restreint pour un compte client la recherche des utilisateurs, des contrats,
+ * des profils et des fonctions aux entités du compte.
  *
  * @param mixed $params [itemtype, critères]
  *
@@ -366,20 +371,37 @@ function plugin_custombranding_add_default_where($params)
     if (!is_array($params) || count($params) < 2) {
         return $params;
     }
-    return PluginCustombrandingEntityprofiles::addDefaultWhere(
-        PluginCustombrandingContractprivacy::addDefaultWhere(
-            PluginCustombrandingContractscope::addDefaultWhere(
-                PluginCustombrandingUservisibility::addDefaultWhere($params)
+    return PluginCustombrandingEntitytitles::addDefaultWhere(
+        PluginCustombrandingEntityprofiles::addDefaultWhere(
+            PluginCustombrandingContractprivacy::addDefaultWhere(
+                PluginCustombrandingContractscope::addDefaultWhere(
+                    PluginCustombrandingUservisibility::addDefaultWhere($params)
+                )
             )
         )
     );
 }
 
 /**
+ * Hook « redefine_api_schemas » (API v2, espace client, GLPI 12) : une seule fonction par plugin.
+ *
+ * @param mixed $data ['controller' => …, 'schemas' => …]
+ *
+ * @return mixed
+ */
+function plugin_custombranding_redefine_api_schemas($data)
+{
+    return is_array($data)
+        ? PluginCustombrandingEntitytitles::redefineApiSchemas(PluginCustombrandingContractprivacy::redefineApiSchemas($data))
+        : $data;
+}
+
+/**
  * Appelée par GLPI quand il construit les critères de recherche d'un type. Pour un compte
  * client : critères d'entité et d'identifiant exclus (PluginCustombrandingEntityprivacy,
  * PluginCustombrandingIdprivacy), et « Profils (Entité) » des utilisateurs remplacé par
- * « Profils ». Pour notre équipe : « Référence client » des tickets, « Entité » des profils.
+ * « Profils ». Pour notre équipe : « Référence client » des tickets, « Entité » des profils et
+ * des fonctions.
  *
  * @param string $itemtype
  *
@@ -396,6 +418,7 @@ function plugin_custombranding_getAddSearchOptionsNew($itemtype)
     return array_merge(
         PluginCustombrandingEntityprivacy::addedOptions($itemtype),
         PluginCustombrandingIdprivacy::addedOptions($itemtype),
-        PluginCustombrandingEntityprofiles::addedOptions($itemtype)
+        PluginCustombrandingEntityprofiles::addedOptions($itemtype),
+        PluginCustombrandingEntitytitles::addedOptions($itemtype)
     );
 }

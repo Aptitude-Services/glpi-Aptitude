@@ -101,6 +101,20 @@ class PluginCustombrandingUserscope
             self::refuseProfile($user);
         }
         PluginCustombrandingUservisibility::checkSupervisor($user);
+        PluginCustombrandingEntitytitles::checkAssigned($user);
+    }
+
+    /**
+     * Hook « pre_item_update » sur User : supérieur et fonction choisis dans les entités de l'admin.
+     *
+     * @param User $user
+     *
+     * @return void
+     */
+    public static function preUpdateUser($user): void
+    {
+        PluginCustombrandingUservisibility::checkSupervisor($user);
+        PluginCustombrandingEntitytitles::checkAssigned($user);
     }
 
     /**

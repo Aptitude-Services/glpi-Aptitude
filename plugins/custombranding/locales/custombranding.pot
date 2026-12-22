@@ -871,3 +871,15 @@ msgstr ""
 #: inc/entityprofiles.class.php
 msgid "This profile name is already used. Choose another one."
 msgstr ""
+
+#: inc/entitytitles.class.php
+msgid "Give the title a name."
+msgstr ""
+
+#: inc/entitytitles.class.php
+msgid "This title already exists: choose it in the list."
+msgstr ""
+
+#: inc/entitytitles.class.php
+msgid "The title was not saved: choose one from your organization."
+msgstr ""

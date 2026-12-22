@@ -105,6 +105,29 @@ class PluginCustombrandingClientpages
         }
         PluginCustombrandingEntityprofiles::open($path, $request->query->all(), $request->request->all());
 
+        // Fenêtre « + » : GLPI ouvrirait ensuite la fiche créée, fermée à ce compte. Sans la
+        // préférence « Aller à l'élément créé », il revient au formulaire, avec la confirmation.
+        $class = $request->attributes->get('class');
+        if (
+            $request->isMethod('POST')
+            && isset($input['add'])
+            && !empty($input['_in_modal'])
+            && is_string($class)
+            && self::isClosedType($class)
+        ) {
+            $native = $event->getController();
+            $event->setController(static function () use ($native, $request) {
+                $preference                  = $_SESSION['glpibackcreated'] ?? null;
+                $_SESSION['glpibackcreated'] = 0;
+                try {
+                    return $native($request);
+                } finally {
+                    $_SESSION['glpibackcreated'] = $preference;
+                }
+            });
+            return;
+        }
+
         if (
             $path === '/front/ticket.form.php'
             && $request->isMethod('GET')
