@@ -18,8 +18,10 @@ if (!defined('GLPI_ROOT')) {
  *
  * L'admin d'une entité cliente garde le profil « Admin », mais :
  *  - les menus « Configuration » et « Entités » lui sont retirés, avec les pages
- *    d'administration qui parlent d'entités ou d'autres comptes (règles, profils, inventaire) ;
- *    leurs adresses sont refusées (erreur 403) ;
+ *    d'administration qui parlent d'entités ou d'autres comptes (règles, inventaire) ; leurs
+ *    adresses sont refusées (erreur 403) ;
+ *  - « Profils » n'est ouvert qu'à l'admin d'une entité, pour les profils de son entité
+ *    (PluginCustombrandingEntityprofiles) ;
  *  - « Nouveau ticket » ouvre le même catalogue de formulaires que pour un utilisateur ;
  *  - son accueil est celui du portail (PluginCustombrandingPortal), si l'option est active.
  *
@@ -101,6 +103,7 @@ class PluginCustombrandingClientpages
         if (self::isClosed($path, $input, $request->getMethod(), $request->attributes->get('class'))) {
             throw new \Glpi\Exception\Http\AccessDeniedHttpException();
         }
+        PluginCustombrandingEntityprofiles::open($path, $request->query->all(), $request->request->all());
 
         if (
             $path === '/front/ticket.form.php'
@@ -177,7 +180,7 @@ class PluginCustombrandingClientpages
 
         if (
             preg_match('#^/front/([^/]+?)(?:\.form)?\.php$#', $path, $match) === 1
-            && preg_match(self::CLOSED_PAGES, strtolower($match[1])) === 1
+            && self::isClosedPage($match[1])
         ) {
             return true;
         }
@@ -198,7 +201,7 @@ class PluginCustombrandingClientpages
      */
     private static function isClosedType(string $type): bool
     {
-        if (preg_match(self::CLOSED_PAGES, strtolower($type)) === 1) {
+        if (self::isClosedPage($type)) {
             return true;
         }
         if (!class_exists($type) || in_array($type, self::OPEN_DROPDOWNS, true)) {
@@ -208,6 +211,20 @@ class PluginCustombrandingClientpages
             || is_a($type, CommonDevice::class, true)
             || is_a($type, Rule::class, true)
             || is_a($type, RuleCollection::class, true);
+    }
+
+    /**
+     * @param string $name page sans « .form.php » ni « .php », ou classe d'un objet
+     *
+     * @return bool
+     */
+    private static function isClosedPage(string $name): bool
+    {
+        $name = strtolower($name);
+        if ($name === 'profile' && PluginCustombrandingEntityprofiles::canManage()) {
+            return false;
+        }
+        return preg_match(self::CLOSED_PAGES, $name) === 1;
     }
 
     /**
@@ -224,6 +241,9 @@ class PluginCustombrandingClientpages
         $hidden = [];
         foreach (self::HIDDEN_MENU as $sector => $entries) {
             $hidden[$sector] = array_fill_keys($entries ?? [PluginCustombrandingMenu::SECTOR], true);
+        }
+        if (PluginCustombrandingEntityprofiles::canManage()) {
+            unset($hidden['admin']['profile']);
         }
         return $hidden;
     }

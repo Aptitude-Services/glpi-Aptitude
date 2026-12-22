@@ -777,8 +777,8 @@ msgstr "Sans image de fond."
 
 #: inc/userscope.class.php
 #, php-format
-msgid "You can only assign the %1$s and %2$s profiles."
-msgstr "Vous ne pouvez attribuer que les profils %1$s et %2$s."
+msgid "You can only assign the %1$s and %2$s profiles, or those of your organization."
+msgstr "Vous ne pouvez attribuer que les profils %1$s et %2$s, ou ceux de votre organisation."
 
 #: inc/userscope.class.php
 msgid "You can only attach a user to your own entities."
@@ -847,3 +847,19 @@ msgstr "à venir"
 #: inc/config.class.php:468
 msgid "© {year} Your company"
 msgstr "© {year} Votre entreprise"
+
+#: inc/entityprofiles.class.php
+msgid "A profile cannot be copied: create a new one."
+msgstr "Un profil ne se copie pas : créez-en un nouveau."
+
+#: inc/entityprofiles.class.php
+msgid "Give the profile a name."
+msgstr "Donnez un nom au profil."
+
+#: inc/entityprofiles.class.php
+msgid "This profile is still assigned to users. Give them another profile before deleting it."
+msgstr "Ce profil est encore attribué à des utilisateurs. Donnez-leur un autre profil avant de le supprimer."
+
+#: inc/entityprofiles.class.php
+msgid "This profile name is already used. Choose another one."
+msgstr "Ce nom de profil est déjà utilisé. Choisissez-en un autre."

@@ -457,21 +457,44 @@ reçoit un refus (403). Message : « Vous ne pouvez rattacher un utilisateur qu'
 entités. » Hooks `item_can` (User), `pre_item_add` (User, Profile_User), `pre_item_update`
 (Profile_User) : `inc/userscope.class.php`.
 
-### L'admin client n'attribue que les profils User et Admin
+### L'admin client n'attribue que les profils User et Admin, et ceux de son entité
 
 GLPI propose à un admin client tous les profils qui n'ont pas plus de droits que le sien.
-Le plugin n'en laisse que deux, **User** et **Admin**, reconnus à leur nom (majuscules
-indifférentes, constante `PluginCustombrandingProfilechoice::ALLOWED_NAMES`).
+Le plugin ne laisse que **User** et **Admin**, reconnus à leur nom (majuscules indifférentes,
+constante `PluginCustombrandingProfilechoice::ALLOWED_NAMES`), et les profils créés pour son
+entité (partie suivante).
 
 | Où | Ce qui change |
 |---|---|
-| Création d'un utilisateur | la liste *Profil* ne propose que User et Admin ; un profil par défaut d'une autre sorte (Self-Service) est remplacé par User |
-| Onglet *Habilitations* d'un utilisateur, onglet *Utilisateurs* d'une entité | la liste *Profil* ne propose que User et Admin |
-| Enregistrement, quel que soit le chemin (formulaire, action de masse, API) | refus : « Vous ne pouvez attribuer que les profils User et Admin. » |
+| Création d'un utilisateur | la liste *Profil* ne propose que ces profils ; un profil par défaut d'une autre sorte (Self-Service) est remplacé par User |
+| Onglet *Habilitations* d'un utilisateur, onglet *Utilisateurs* d'une entité | la liste *Profil* ne propose que ces profils |
+| Enregistrement, quel que soit le chemin (formulaire, action de masse, API) | refus : « Vous ne pouvez attribuer que les profils User et Admin, ou ceux de votre organisation. » |
 
 Une habilitation existante d'un autre profil reste modifiable tant que son profil ne
 change pas. Listes : script écrit par `inc/profilechoice.class.php` (hooks `pre_item_form`
 et `pre_show_tab`), qui filtre les réponses de la recherche de profils de GLPI.
+
+### L'admin client crée des profils restreints pour son entité
+
+*Administration > Profils*, l'écran de GLPI, est ouvert à l'admin client : un compte client en
+interface standard dont le profil permet de créer des utilisateurs. Rien d'autre à cocher :
+ne pas lui donner le droit *Profils* de GLPI, qui porte sur les profils de tous les clients.
+
+| Où | Ce qui change |
+|---|---|
+| Liste | User, Admin et les profils de son entité ; jamais ceux d'un autre client |
+| Création | le profil est rattaché à l'entité active et part sans aucun droit ; copier un profil est refusé |
+| Fiche | seuls les profils de son entité se modifient ; User et Admin sont en lecture |
+| Droits | un droit que l'admin n'a pas ne s'affiche pas et n'est jamais enregistré ; contrats en lecture au plus ; Profils, Entités, Configuration, Règles, Notifications, Inventaire… toujours refusés |
+| Onglets | *Configuration*, *Utilisateurs*, *Historique*, *Tous* et ceux des plugins sont retirés, comme la case *Profil par défaut* |
+| Nom | refusé s'il est vide ou déjà pris par un profil commun ou de son entité ; deux clients peuvent avoir le même |
+| Suppression | refusée tant que le profil est attribué à un utilisateur |
+
+Un profil de l'entité ne s'attribue que dans cette entité et ses sous-entités. Qui le porte ne
+gère pas les profils, même s'il peut créer des utilisateurs. Aptitude voit tous les profils, avec
+une colonne *Entité*. Supprimer l'entité retire le rattachement, pas le profil. Table
+`glpi_plugin_custombranding_profileentities` ; `inc/entityprofiles.class.php`,
+`public/js/entityprofiles.js` et `public/css/entityprofiles.css`.
 
 ### Un compte client ne voit que les utilisateurs et les contrats de ses entités
 
@@ -635,6 +658,7 @@ custombranding/
 │   ├── dropdowns.class.php    Intitulés masqués de la page « Intitulés » (configuration, script)
 │   ├── entitylogo.class.php   Logos par entité : onglet « Logo » des entités, choix du logo affiché
 │   ├── entityprivacy.class.php  Espace client : entités invisibles pour un client d'une seule entité
+│   ├── entityprofiles.class.php  Espace client : profils créés par l'admin pour son entité
 │   ├── entitypath.class.php   Nom de l'entité active sans les entités parentes non habilitées
 │   ├── formulabadge.class.php Espace client : formule du client dans l'en-tête (plugin formule)
 │   ├── hometabs.class.php     Onglets de l'accueil masqués (configuration, style, script)
@@ -644,7 +668,7 @@ custombranding/
 │   ├── login.class.php        Page de connexion en deux colonnes (style, script, illustration)
 │   ├── menu.class.php         Entrées et sections du menu principal masquées
 │   ├── portal.class.php       Portail self-service moderne (tableau de bord, menu, script)
-│   ├── profilechoice.class.php  Espace client : profils User et Admin seulement
+│   ├── profilechoice.class.php  Espace client : profils attribuables par l'admin
 │   ├── searchoptions.class.php  Espace client : options de recherche modifiées le temps d'une page
 │   ├── stylesheet.class.php   Génération de la feuille de style dynamique
 │   ├── ticketprogress.class.php Espace client : frise d'étapes du ticket
@@ -924,9 +948,9 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
 - Si une mise à jour de GLPI renomme un champ ou un onglet, ou change le bloc d'un champ
   (`.form-field`), il réapparaît : à revérifier après chaque mise à jour.
 - Espace client : GLPI 12 uniquement. Les profils User et Admin sont reconnus à leur nom :
-  renommer l'un d'eux le retire des profils attribuables. L'action de masse « Associer à un
-  profil » propose encore tous les profils (liste sans point d'accroche) ; un autre profil
-  est refusé à l'enregistrement. Les listes déroulantes de contrats ne sont pas filtrées. Un
+  renommer l'un d'eux le retire des profils attribuables. Retirer un droit à l'admin ne le retire
+  pas des profils déjà créés pour son entité : à corriger dans ces profils. Les listes
+  déroulantes de contrats ne sont pas filtrées. Un
   utilisateur partagé avec un autre client reste visible par l'admin client, sans être
   modifiable. Le badge de la formule suit les contrats à la page suivante, pour l'entité
   active seulement. « Fonction » n'existe qu'en français ; la colonne de recherche « Titre »

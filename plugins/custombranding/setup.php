@@ -18,7 +18,7 @@
  */
 
 /** Version du plugin (à incrémenter à chaque publication : sert aussi au cache navigateur). */
-define('PLUGIN_CUSTOMBRANDING_VERSION', '1.2.0');
+define('PLUGIN_CUSTOMBRANDING_VERSION', '1.3.0');
 
 /**
  * Version minimale de GLPI.
@@ -251,7 +251,7 @@ function plugin_init_custombranding()
  *
  *  - frise d'étapes en haut d'un ticket (reçu, pris en charge, résolu, clos) ;
  *  - l'admin client ne gère que les utilisateurs de ses entités, et n'attribue que les
- *    profils User et Admin ;
+ *    profils User et Admin, ou ceux qu'il crée pour son entité ;
  *  - un compte client ne voit que les utilisateurs et les contrats de ses entités ;
  *  - l'admin client n'a ni « Configuration » ni « Entités » (menu et adresses), et retrouve
  *    l'accueil, le formulaire de ticket et la cloche du portail (PluginCustombrandingClientpages) ;
@@ -270,7 +270,7 @@ function plugin_custombranding_init_client_space(array &$hooks, callable $js)
 {
     // Frise d'étapes, au-dessus du ticket (onglet principal).
     $hooks['pre_show_item']['custombranding']  = 'plugin_custombranding_pre_show_item';
-    $hooks['post_show_item']['custombranding'] = ['PluginCustombrandingEntityprivacy', 'postShowTab'];
+    $hooks['post_show_item']['custombranding'] = 'plugin_custombranding_post_show_item';
 
     // Création d'un utilisateur par un admin client : profils User et Admin seulement.
     $hooks['pre_item_form']['custombranding'] = ['PluginCustombrandingProfilechoice', 'preItemForm'];
@@ -281,6 +281,7 @@ function plugin_custombranding_init_client_space(array &$hooks, callable $js)
     // Pour tous les types : pas d'historique par l'API.
     $hooks['item_can']['custombranding'] = new PluginCustombrandingClientitemhooks(['PluginCustombrandingContractprivacy', 'closeApiHistory'], [
         'User'          => ['PluginCustombrandingUserscope', 'itemCan'],
+        'Profile'       => ['PluginCustombrandingEntityprofiles', 'itemCan'],
         'Contract'      => ['PluginCustombrandingContractscope', 'itemCan'],
         'Contract_Item' => ['PluginCustombrandingContractlinks', 'itemCan'],
         'Document_Item' => ['PluginCustombrandingContractlinks', 'itemCan'],
@@ -292,6 +293,7 @@ function plugin_custombranding_init_client_space(array &$hooks, callable $js)
     $hooks['pre_item_add']['custombranding'] = new PluginCustombrandingClientitemhooks(['PluginCustombrandingEntityprivacy', 'preAdd'], [
         'User'          => ['PluginCustombrandingUserscope', 'preAddUser'],
         'Profile_User'  => ['PluginCustombrandingUserscope', 'preAddAuthorization'],
+        'Profile'       => ['PluginCustombrandingEntityprofiles', 'preAdd'],
         'Contract'      => ['PluginCustombrandingContractscope', 'preAddContract'],
         'Contract_Item' => ['PluginCustombrandingContractlinks', 'preAddLink'],
         'Document_Item' => ['PluginCustombrandingContractlinks', 'preAddLink'],
@@ -309,7 +311,15 @@ function plugin_custombranding_init_client_space(array &$hooks, callable $js)
     $hooks['pre_item_update']['custombranding'] = new PluginCustombrandingClientitemhooks(['PluginCustombrandingEntityprivacy', 'preUpdate'], [
         'Profile_User' => ['PluginCustombrandingUserscope', 'preUpdateAuthorization'],
         'User'         => ['PluginCustombrandingUservisibility', 'checkSupervisor'],
+        'Profile'      => ['PluginCustombrandingEntityprofiles', 'preUpdate'],
     ]);
+
+    // Profils créés par l'admin d'une entité : rattachés à cette entité. Droit « Profils » rendu
+    // si une requête de l'écran s'est arrêtée avant de le faire.
+    PluginCustombrandingEntityprofiles::restore();
+    $hooks['item_add']['custombranding']['Profile']       = ['PluginCustombrandingEntityprofiles', 'onAdd'];
+    $hooks['pre_item_purge']['custombranding']['Profile'] = ['PluginCustombrandingEntityprofiles', 'prePurge'];
+    $hooks['item_purge']['custombranding']['Profile']     = ['PluginCustombrandingEntityprofiles', 'onPurge'];
 
     // Compte client : il ne voit que les utilisateurs et les contrats de ses entités
     // (fiches : item_can ci-dessus).
@@ -354,6 +364,12 @@ function plugin_custombranding_init_client_space(array &$hooks, callable $js)
     if (preg_match('#/front/contract\.form\.php$#', $path) === 1 && PluginCustombrandingClientaccount::isClient()) {
         $hooks['add_javascript']['custombranding'][] = $js('contractreadonly.js');
         $hooks['add_css']['custombranding'][]        = $css('contractprivacy.css');
+    }
+
+    // Admin d'une entité : fiche d'un profil sans les onglets ni les droits qui ne le concernent pas.
+    if (preg_match('#/front/profile\.form\.php$#', $path) === 1 && PluginCustombrandingClientaccount::isClient()) {
+        $hooks['add_javascript']['custombranding'][] = $js('entityprofiles.js');
+        $hooks['add_css']['custombranding'][]        = $css('entityprofiles.css');
     }
 
     // Compte client : sa formule dans l'en-tête, à gauche de la cloche (ou du menu utilisateur).

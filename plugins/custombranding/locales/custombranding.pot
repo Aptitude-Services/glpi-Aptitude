@@ -777,7 +777,7 @@ msgstr ""
 
 #: inc/userscope.class.php
 #, php-format
-msgid "You can only assign the %1$s and %2$s profiles."
+msgid "You can only assign the %1$s and %2$s profiles, or those of your organization."
 msgstr ""
 
 #: inc/userscope.class.php
@@ -846,4 +846,20 @@ msgstr ""
 
 #: inc/config.class.php:468
 msgid "© {year} Your company"
+msgstr ""
+
+#: inc/entityprofiles.class.php
+msgid "A profile cannot be copied: create a new one."
+msgstr ""
+
+#: inc/entityprofiles.class.php
+msgid "Give the profile a name."
+msgstr ""
+
+#: inc/entityprofiles.class.php
+msgid "This profile is still assigned to users. Give them another profile before deleting it."
+msgstr ""
+
+#: inc/entityprofiles.class.php
+msgid "This profile name is already used. Choose another one."
 msgstr ""

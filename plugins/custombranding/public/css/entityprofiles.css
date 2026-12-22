@@ -1,0 +1,6 @@
+/* Admin d'une entité, fiche d'un profil : seulement les onglets de droits de GLPI (le contenu des
+   autres est vide), sans « Profil par défaut », réglage commun à toutes les entités. */
+#tabspanel .nav-item:has(> a[href*="/front/profile.form.php"]:not([href*="forcetab=Profile$"])),
+form[action$="/front/profile.form.php"] .form-field:has([name="is_default"]) {
+    display: none !important;
+}

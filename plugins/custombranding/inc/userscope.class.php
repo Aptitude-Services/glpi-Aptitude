@@ -24,8 +24,8 @@ if (!defined('GLPI_ROOT')) {
  *    les entités actives de l'admin, et il n'a pas plus de droits que lui ;
  *  - créer un utilisateur : sa première habilitation va dans une entité de l'admin ;
  *  - habilitations (onglet Habilitations, création d'un utilisateur, API) : jamais dans
- *    une entité hors de portée de l'admin, et seulement avec les profils User et Admin
- *    (PluginCustombrandingProfilechoice).
+ *    une entité hors de portée de l'admin, et seulement avec les profils User et Admin ou
+ *    ceux de cette entité (PluginCustombrandingProfilechoice).
  *
  * Les comptes Aptitude (habilités sur la racine), la ligne de commande et les tâches
  * automatiques ne sont pas concernés.
@@ -92,10 +92,12 @@ class PluginCustombrandingUserscope
             return;
         }
 
-        if (isset($user->input['_entities_id']) && !Session::haveAccessToEntity((int) $user->input['_entities_id'])) {
+        // Sans entité choisie, GLPI prend l'entité active (User::post_addItem).
+        $entities_id = (int) ($user->input['_entities_id'] ?? $_SESSION['glpiactive_entity'] ?? -1);
+        if (isset($user->input['_entities_id']) && !Session::haveAccessToEntity($entities_id)) {
             self::refuse($user);
-        } elseif (!PluginCustombrandingProfilechoice::isAllowed(PluginCustombrandingProfilechoice::profileForNewUser($user->input))) {
-            // Profil choisi, ou profil par défaut si aucun : User ou Admin seulement.
+        } elseif (!PluginCustombrandingProfilechoice::isAllowed(PluginCustombrandingProfilechoice::profileForNewUser($user->input), $entities_id)) {
+            // Profil choisi, ou profil par défaut si aucun : User, Admin ou profil de l'entité.
             self::refuseProfile($user);
         }
         PluginCustombrandingUservisibility::checkSupervisor($user);
@@ -114,9 +116,10 @@ class PluginCustombrandingUserscope
             return;
         }
 
-        if (!Session::haveAccessToEntity((int) ($authorization->input['entities_id'] ?? -1))) {
+        $entities_id = (int) ($authorization->input['entities_id'] ?? -1);
+        if (!Session::haveAccessToEntity($entities_id)) {
             self::refuse($authorization);
-        } elseif (!PluginCustombrandingProfilechoice::isAllowed((int) ($authorization->input['profiles_id'] ?? 0))) {
+        } elseif (!PluginCustombrandingProfilechoice::isAllowed((int) ($authorization->input['profiles_id'] ?? 0), $entities_id)) {
             self::refuseProfile($authorization);
         }
     }
@@ -142,10 +145,16 @@ class PluginCustombrandingUserscope
             )
         ) {
             self::refuse($authorization);
-        } elseif (
-            isset($authorization->input['profiles_id'])
-            && (int) $authorization->input['profiles_id'] !== (int) ($authorization->fields['profiles_id'] ?? 0)
-            && !PluginCustombrandingProfilechoice::isAllowed((int) $authorization->input['profiles_id'])
+            return;
+        }
+
+        $old_profile = (int) ($authorization->fields['profiles_id'] ?? 0);
+        $profiles_id = (int) ($authorization->input['profiles_id'] ?? $old_profile);
+        $entities_id = (int) ($authorization->input['entities_id'] ?? $authorization->fields['entities_id'] ?? -1);
+        // Une habilitation existante d'un autre profil commun reste modifiable, sans changer de profil.
+        if (
+            ($profiles_id !== $old_profile || PluginCustombrandingEntityprofiles::isEntityProfile($profiles_id))
+            && !PluginCustombrandingProfilechoice::isAllowed($profiles_id, $entities_id)
         ) {
             self::refuseProfile($authorization);
         }
@@ -162,7 +171,7 @@ class PluginCustombrandingUserscope
         $names       = PluginCustombrandingProfilechoice::ALLOWED_NAMES;
         Session::addMessageAfterRedirect(
             PluginCustombrandingToolbox::e(sprintf(
-                __('You can only assign the %1$s and %2$s profiles.', 'custombranding'),
+                __('You can only assign the %1$s and %2$s profiles, or those of your organization.', 'custombranding'),
                 $names[0],
                 $names[1]
             )),

@@ -14,28 +14,31 @@ if (!defined('GLPI_ROOT')) {
 }
 
 /**
- * Un admin client n'attribue que les profils User et Admin (GLPI 12).
+ * Un admin client n'attribue que les profils User et Admin, et ceux qu'il a créés pour son
+ * entité (GLPI 12, PluginCustombrandingEntityprofiles).
  *
  * GLPI lui propose tous les profils qui n'ont pas plus de droits que le sien (avec le
  * profil Admin : Observer, Read-Only, Self-Service…). Pour les comptes clients :
  *  - refus à l'enregistrement, quel que soit le chemin (habilitation ajoutée ou
  *    modifiée, création d'un utilisateur, action de masse, API) :
  *    PluginCustombrandingUserscope ;
- *  - listes de profils réduites aux deux profils autorisés : création d'un
+ *  - listes de profils réduites aux profils autorisés : création d'un
  *    utilisateur, ajout d'une habilitation (fiche utilisateur ou entité).
  *
- * Les profils se reconnaissent à leur nom, sans tenir compte des majuscules.
+ * User et Admin se reconnaissent à leur nom, sans tenir compte des majuscules ; un profil
+ * d'entité ne peut pas prendre ces noms, et n'est jamais reconnu comme l'un d'eux.
  */
 class PluginCustombrandingProfilechoice
 {
     /** Profils attribuables, dans l'ordre de préférence (le premier est préréglé à la création). */
     public const ALLOWED_NAMES = ['User', 'Admin'];
 
-    /** @var array<int, string>|null */
+    /** @var array<int, string>|null User et Admin */
     private static $allowed = null;
 
     /**
-     * @return array<int, string> profils autorisés : identifiant => nom
+     * @return array<int, string> profils autorisés : identifiant => nom ; ceux des entités
+     *                            actives du compte viennent après User et Admin
      */
     public static function allowed(): array
     {
@@ -48,7 +51,7 @@ class PluginCustombrandingProfilechoice
             $found  = [];
             foreach ($DB->request(['SELECT' => ['id', 'name'], 'FROM' => Profile::getTable(), 'ORDER' => 'id']) as $row) {
                 $rank = array_search(mb_strtolower(trim((string) $row['name'])), $wanted, true);
-                if ($rank !== false) {
+                if ($rank !== false && !PluginCustombrandingEntityprofiles::isEntityProfile((int) $row['id'])) {
                     $found[] = [$rank, (int) $row['id'], (string) $row['name']];
                 }
             }
@@ -61,17 +64,24 @@ class PluginCustombrandingProfilechoice
             }
         }
 
-        return self::$allowed;
+        return self::$allowed + PluginCustombrandingEntityprofiles::own();
     }
 
     /**
-     * @param int $profiles_id
+     * @param int      $profiles_id
+     * @param int|null $entities_id entité de l'habilitation : un profil d'entité ne s'attribue que
+     *                              dans la sienne et ses sous-entités (null : pas de contrôle)
      *
      * @return bool
      */
-    public static function isAllowed(int $profiles_id): bool
+    public static function isAllowed(int $profiles_id, ?int $entities_id = null): bool
     {
-        return isset(self::allowed()[$profiles_id]);
+        return isset(self::allowed()[$profiles_id])
+            && (
+                $entities_id === null
+                || !PluginCustombrandingEntityprofiles::isEntityProfile($profiles_id)
+                || PluginCustombrandingEntityprofiles::isUsableIn($profiles_id, $entities_id)
+            );
     }
 
     /**
