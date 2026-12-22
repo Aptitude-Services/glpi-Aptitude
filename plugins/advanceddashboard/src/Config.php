@@ -110,7 +110,10 @@ final class Config
     public static function uninstall(): void
     {
         $config = new GlpiConfig();
-        $config->deleteConfigurationValues(self::CONTEXT, array_keys(self::getDefinitions()));
+        $config->deleteConfigurationValues(self::CONTEXT, [
+            ...array_keys(self::getDefinitions()),
+            ProfileDashboards::GENERAL_LAYOUT_KEY,
+        ]);
     }
 
     /**

@@ -14,6 +14,7 @@
  *  - tableau de bord « Pilotage – Direction » créé à l'installation ;
  *  - tableaux par profil créés à l'installation : « Vue générale » (administrateurs),
  *    « Ma journée » (ingénieurs), « Mes demandes et mon parc » (clients) ;
+ *  - barre du haut propre à la « Vue générale » : nouveau ticket, période ;
  *  - cartes issues du plugin Rapport s'il est actif.
  *
  * @license   GPLv3+ https://www.gnu.org/licenses/gpl-3.0.html
@@ -27,7 +28,7 @@ use GlpiPlugin\Advanceddashboard\Filters\ContractFilter;
 use GlpiPlugin\Advanceddashboard\Filters\PriorityFilter;
 use GlpiPlugin\Advanceddashboard\Filters\SupplierFilter;
 
-define('PLUGIN_ADVANCEDDASHBOARD_VERSION', '1.1.0');
+define('PLUGIN_ADVANCEDDASHBOARD_VERSION', '1.2.0');
 define('PLUGIN_ADVANCEDDASHBOARD_MIN_GLPI', '12.0.0');
 define('PLUGIN_ADVANCEDDASHBOARD_MAX_GLPI', '12.0.99');
 
@@ -55,6 +56,16 @@ function plugin_init_advanceddashboard(): void
         PriorityFilter::class,
         SupplierFilter::class,
     ];
+
+    // Bordure des cartes ; « Vue générale » : styles, barre du haut et courbes (public/css, public/js).
+    $PLUGIN_HOOKS[Hooks::ADD_CSS]['advanceddashboard']        = 'css/overview.css';
+    $PLUGIN_HOOKS[Hooks::ADD_JAVASCRIPT]['advanceddashboard'] = 'js/overview.js';
+    if (Session::getLoginUserID() !== false && Ticket::canCreate()) {
+        // Adresse du bouton « Nouveau ticket », lue par overview.js.
+        $PLUGIN_HOOKS[Hooks::ADD_HEADER_TAG]['advanceddashboard'] = [
+            ['tag' => 'meta', 'properties' => ['name' => 'advdash-new-ticket', 'content' => Ticket::getFormURL()]],
+        ];
+    }
 
     // Objectifs (seuils vert / orange / rouge) : réservés aux administrateurs.
     if (Session::haveRight('config', UPDATE)) {

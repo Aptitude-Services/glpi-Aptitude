@@ -31,6 +31,13 @@ final class Cards
     public const TYPE_DONUT   = 'advdashDonut';
     public const TYPE_RING    = 'advdashRing';
 
+    /** Blocs de la « Vue générale ». */
+    public const TYPE_STATS         = 'advdashOvStats';
+    public const TYPE_TODO          = 'advdashOvTodo';
+    public const TYPE_TREND         = 'advdashOvTrend';
+    public const TYPE_CLIENTS       = 'advdashOvClients';
+    public const TYPE_ASSETS        = 'advdashOvAssets';
+
     /** Widgets natifs qui savent aussi afficher une répartition simple. */
     private const NATIVE_SPLIT_TYPES = ['pie', 'donut', 'halfdonut', 'hbar', 'bar'];
 
@@ -96,6 +103,42 @@ final class Cards
                 'image'    => "$pics/ring.svg",
                 'width'    => 6,
                 'height'   => 4,
+            ],
+            self::TYPE_STATS => [
+                'label'    => __('Chiffres clés', 'advanceddashboard'),
+                'function' => OverviewWidget::class . '::stats',
+                'image'    => "$pics/kpi.svg",
+                'width'    => 26,
+                'height'   => 3,
+            ],
+            self::TYPE_TODO => [
+                'label'    => __('Liste d\'actions avec boutons', 'advanceddashboard'),
+                'function' => OverviewWidget::class . '::todo',
+                'image'    => "$pics/panel.svg",
+                'width'    => 13,
+                'height'   => 5,
+            ],
+            self::TYPE_TREND => [
+                'label'    => __('Courbes créés et résolus', 'advanceddashboard'),
+                'function' => OverviewWidget::class . '::trend',
+                'image'    => "$pics/trend.svg",
+                'width'    => 13,
+                'height'   => 5,
+            ],
+            self::TYPE_CLIENTS => [
+                'label'    => __('Tableau des clients avec logo', 'advanceddashboard'),
+                'function' => OverviewWidget::class . '::clients',
+                'image'    => "$pics/table.svg",
+                'limit'    => true,
+                'width'    => 16,
+                'height'   => 5,
+            ],
+            self::TYPE_ASSETS => [
+                'label'    => __('Parc : connectés et opérationnels', 'advanceddashboard'),
+                'function' => OverviewWidget::class . '::assets',
+                'image'    => "$pics/gauge.svg",
+                'width'    => 10,
+                'height'   => 5,
             ],
         ]);
     }
@@ -235,9 +278,17 @@ final class Cards
             'filters'    => $filters,
         ];
 
+        $overview = static fn(string $method) => ['provider' => OverviewProvider::class . "::$method"];
+
         $cards = [
             // Vue générale (administrateurs).
-            'advdash_todo'      => $card(__('À traiter', 'advanceddashboard'), 'todo', [self::TYPE_PANEL]),
+            'advdash_ov_stats'   => $card(__('Chiffres clés', 'advanceddashboard'), 'stats', [self::TYPE_STATS], $overview('stats')),
+            'advdash_todo'       => $card(__('À traiter', 'advanceddashboard'), 'todo', [self::TYPE_TODO, self::TYPE_PANEL]),
+            'advdash_ov_trend'   => $card(__('Tendances & Activité', 'advanceddashboard'), 'trend', [self::TYPE_TREND], $overview('trend')),
+            'advdash_ov_clients' => $card(__('Performances par client', 'advanceddashboard'), 'clients', [self::TYPE_CLIENTS], $overview('clients')),
+            'advdash_ov_assets'  => $card(__('État du parc informatique', 'advanceddashboard'), 'assets', [self::TYPE_ASSETS], $overview('assets') + ['itemtype' => '\\' . Computer::class, 'filters' => []]),
+
+            // Autres cartes générales (ancienne « Vue générale »), à ajouter au choix.
             'advdash_activity'  => $card(__('Activité', 'advanceddashboard'), 'activity', [self::TYPE_PANEL]),
             'advdash_open_by_status' => $card(__('Tickets en cours par statut', 'advanceddashboard'), 'openByStatus', $split, ['args' => ['scope' => 'all']]),
             'advdash_open_by_priority' => $card(__('Tickets en cours par priorité', 'advanceddashboard'), 'openByPriority', $split, ['args' => ['scope' => 'all']]),

@@ -71,7 +71,7 @@ final class GeneralProvider
     private const MIN_SLA_SAMPLE = 5;
 
     /** Types d'équipements du parc, dans l'ordre d'affichage. */
-    private const ASSET_TYPES = [
+    public const ASSET_TYPES = [
         Computer::class         => 'ti ti-device-laptop',
         NetworkEquipment::class => 'ti ti-network',
         Printer::class          => 'ti ti-printer',
@@ -128,6 +128,7 @@ final class GeneralProvider
                 'label' => _n('ticket en retard sur son délai de résolution', 'tickets en retard sur leur délai de résolution', $late, 'advanceddashboard'),
                 'meta'  => __('hors tickets en attente', 'advanceddashboard'),
                 'url'   => self::ticketUrl([self::notOld(), $not_waiting, self::criterion(self::SEARCH_TTR, 'lessthan', Period::sql($now))], $filters),
+                'action_label' => __('Traiter', 'advanceddashboard'),
             ];
         }
         if (($soon = (int) ($row['soon'] ?? 0)) > 0) {
@@ -144,17 +145,20 @@ final class GeneralProvider
                     self::criterion(self::SEARCH_TTR, 'morethan', Period::sql($now)),
                     self::criterion(self::SEARCH_TTR, 'lessthan', Period::sql($horizon)),
                 ], $filters),
+                'action_label' => __('Traiter', 'advanceddashboard'),
             ];
         }
         if (($unassigned = (int) ($row['unassigned'] ?? 0)) > 0) {
             $rows[] = [
                 'tone'  => 'warn',
                 'lead'  => self::int($unassigned),
-                'label' => _n('nouveau ticket non attribué depuis plus de 2 h', 'nouveaux tickets non attribués depuis plus de 2 h', $unassigned, 'advanceddashboard'),
+                'label' => _n('nouveau ticket non attribué depuis > 2 h', 'nouveaux tickets non attribués depuis > 2 h', $unassigned, 'advanceddashboard'),
+                'meta'  => __('en attente d\'attribution', 'advanceddashboard'),
                 'url'   => self::ticketUrl([
                     self::criterion(self::SEARCH_STATUS, 'equals', $incoming),
                     self::criterion(self::SEARCH_OPENING_DATE, 'lessthan', Period::sql($old)),
                 ], $filters),
+                'action_label' => __('Assigner', 'advanceddashboard'),
             ];
         }
 
@@ -1167,25 +1171,26 @@ final class GeneralProvider
         $names = self::entityNames(array_keys($under));
         $worst = (float) reset($under);
         $tone  = Widget::status(Metrics::KIND_PERCENT, 'up', $worst, $target) === 'bad' ? 'bad' : 'warn';
-        $objective = sprintf(__('objectif ≥ %s', 'advanceddashboard'), Widget::format(Metrics::KIND_PERCENT, $target));
+        $objective = sprintf(__('objectif ≥ %s', 'advanceddashboard'), OverviewWidget::percent($target));
 
         if (count($under) === 1) {
             $id = (int) array_key_first($under);
             return [
                 'tone'  => $tone,
-                'label' => sprintf(__('%1$s sous l\'objectif de délai : %2$s', 'advanceddashboard'), $names[$id] ?? (string) $id, Widget::format(Metrics::KIND_PERCENT, $worst)),
+                'label' => sprintf(__('%1$s sous l\'objectif de délai : %2$s', 'advanceddashboard'), $names[$id] ?? (string) $id, OverviewWidget::percent($worst)),
                 'meta'  => $objective . ' · ' . $period->label(),
                 'url'   => self::ticketUrl([
                     self::criterion(self::SEARCH_ENTITY, 'equals', $id),
                     self::criterion(self::SEARCH_SOLVE_DATE, 'morethan', Period::sql($period->begin)),
                     self::criterion(self::SEARCH_SOLVE_DATE, 'lessthan', Period::sql($period->end)),
                 ], $filters),
+                'action_label' => __('Voir', 'advanceddashboard'),
             ];
         }
 
         $list = [];
         foreach (array_slice($under, 0, 3, true) as $id => $rate) {
-            $list[] = ($names[$id] ?? (string) $id) . ' ' . Widget::format(Metrics::KIND_PERCENT, $rate);
+            $list[] = ($names[$id] ?? (string) $id) . ' ' . OverviewWidget::percent($rate);
         }
         return [
             'tone'  => $tone,
@@ -1227,7 +1232,7 @@ final class GeneralProvider
             $meta[] = sprintf(_n('%d à corriger par son auteur', '%d à corriger par leurs auteurs', $to_fix, 'advanceddashboard'), $to_fix);
         }
         if (!empty($row['oldest'])) {
-            $meta[] = sprintf(__('le plus ancien attend %s', 'advanceddashboard'), self::ago((string) $row['oldest'], new DateTimeImmutable()));
+            $meta[] = sprintf(__('le plus ancien attend depuis %s', 'advanceddashboard'), self::humanDelay(max(0, time() - (int) strtotime((string) $row['oldest']))));
         }
 
         return [
@@ -1238,6 +1243,7 @@ final class GeneralProvider
                 : _n('rapport renvoyé pour correction', 'rapports renvoyés pour correction', $to_fix, 'advanceddashboard'),
             'meta'  => implode(' · ', $meta),
             'url'   => Report::getSearchURL(),
+            'action_label' => $submitted > 0 ? __('Valider', 'advanceddashboard') : __('Voir', 'advanceddashboard'),
         ];
     }
 
@@ -1253,7 +1259,7 @@ final class GeneralProvider
         $end   = "DATE_ADD(`$table`.`begin_date`, INTERVAL `$table`.`duration` MONTH)";
 
         $iterator = DBConnection::getReadConnection()->request([
-            'SELECT' => ["$table.name", new QueryExpression($end, 'end_date')],
+            'SELECT' => ["$table.id", "$table.name", "$table.entities_id", new QueryExpression($end, 'end_date')],
             'FROM'   => $table,
             'WHERE'  => array_merge(getEntitiesRestrictCriteria($table, '', '', true), [
                 "$table.is_deleted"  => 0,
@@ -1270,13 +1276,34 @@ final class GeneralProvider
         if ($contracts === []) {
             return null;
         }
-        $first = $contracts[0];
+        $first    = $contracts[0];
+        $days     = (int) $today->diff((new DateTimeImmutable((string) $first['end_date']))->setTime(0, 0))->days;
+        $in_days  = $days === 0
+            ? __('aujourd\'hui', 'advanceddashboard')
+            : sprintf(__('dans %d j', 'advanceddashboard'), $days);
+        $end_date = (string) Html::convDate((string) $first['end_date']);
+
+        if (count($contracts) === 1) {
+            // Le client si le contrat est rangé dans son entité, sinon le nom du contrat.
+            $entities_id = (int) $first['entities_id'];
+            $who = $entities_id > 0 ? (self::entityNames([$entities_id])[$entities_id] ?? '') : '';
+            return [
+                'tone'  => 'warn',
+                'lead'  => self::int(1),
+                'label' => sprintf(__('contrat de %s arrive à échéance', 'advanceddashboard'), $who !== '' ? $who : (string) $first['name']),
+                'meta'  => sprintf(__('échéance le %1$s (%2$s)', 'advanceddashboard'), $end_date, $in_days),
+                'title' => (string) $first['name'],
+                'url'   => Contract::getFormURLWithID((int) $first['id']),
+                'action_label' => __('Renouveler', 'advanceddashboard'),
+            ];
+        }
 
         return [
             'tone'  => 'warn',
             'lead'  => self::int(count($contracts)),
             'label' => _n('contrat arrive à échéance dans les 60 jours', 'contrats arrivent à échéance dans les 60 jours', count($contracts), 'advanceddashboard'),
-            'meta'  => sprintf(__('le premier : %1$s, le %2$s', 'advanceddashboard'), (string) $first['name'], Html::convDate((string) $first['end_date'])),
+            'meta'  => sprintf(__('le premier : %1$s, le %2$s (%3$s)', 'advanceddashboard'), (string) $first['name'], $end_date, $in_days),
+            'action_label' => __('Renouveler', 'advanceddashboard'),
             'url'   => Contract::getSearchURL() . '?' . Toolbox::append_params([
                 'criteria' => [
                     self::criterion(20, 'morethan', $today->format('Y-m-d')),
@@ -1309,6 +1336,7 @@ final class GeneralProvider
                 'label' => _n('notification en échec d\'envoi', 'notifications en échec d\'envoi', $failed, 'advanceddashboard'),
                 'meta'  => __('vérifier la configuration des courriels', 'advanceddashboard'),
                 'url'   => QueuedNotification::getSearchURL(),
+                'action_label' => __('Résoudre', 'advanceddashboard'),
             ];
         }
 
@@ -1326,6 +1354,7 @@ final class GeneralProvider
                 'lead'  => self::int($stuck),
                 'label' => _n('action automatique bloquée depuis plus de 2 h', 'actions automatiques bloquées depuis plus de 2 h', $stuck, 'advanceddashboard'),
                 'url'   => CronTask::getSearchURL(),
+                'action_label' => __('Résoudre', 'advanceddashboard'),
             ];
         }
 
@@ -1478,8 +1507,12 @@ final class GeneralProvider
         return $scope === 'mine' ? [self::criterion(self::SEARCH_ASSIGNED_TECH, 'equals', 'myself')] : [];
     }
 
-    /** @return list<class-string> */
-    private static function viewableAssetTypes(): array
+    /**
+     * @internal partagé avec OverviewProvider
+     *
+     * @return list<class-string>
+     */
+    public static function viewableAssetTypes(): array
     {
         return array_values(array_filter(
             array_keys(self::ASSET_TYPES),
@@ -1488,11 +1521,13 @@ final class GeneralProvider
     }
 
     /**
+     * @internal partagé avec OverviewProvider
+     *
      * @param class-string $itemtype
      *
      * @return array<mixed>
      */
-    private static function assetWhere(string $itemtype): array
+    public static function assetWhere(string $itemtype): array
     {
         $table = $itemtype::getTable();
         return array_merge(getEntitiesRestrictCriteria($table, '', '', (new $itemtype())->maybeRecursive()), [
@@ -1590,11 +1625,13 @@ final class GeneralProvider
     }
 
     /**
+     * @internal partagé avec OverviewProvider
+     *
      * @param array<string, mixed> $params
      *
      * @return array{label: string, apply_filters: array<string, mixed>}
      */
-    private static function params(array $params): array
+    public static function params(array $params): array
     {
         return [
             'label'         => (string) ($params['label'] ?? ''),
@@ -1602,14 +1639,22 @@ final class GeneralProvider
         ];
     }
 
-    /** @return array<string, mixed> */
-    private static function notOld(): array
+    /**
+     * @internal partagé avec OverviewProvider
+     *
+     * @return array<string, mixed>
+     */
+    public static function notOld(): array
     {
         return self::criterion(self::SEARCH_STATUS, 'equals', 'notold');
     }
 
-    /** @return array<string, mixed> */
-    private static function criterion(int $field, string $searchtype, int|string $value): array
+    /**
+     * @internal partagé avec OverviewProvider
+     *
+     * @return array<string, mixed>
+     */
+    public static function criterion(int $field, string $searchtype, int|string $value): array
     {
         return ['link' => 'AND', 'field' => $field, 'searchtype' => $searchtype, 'value' => $value];
     }
@@ -1617,10 +1662,12 @@ final class GeneralProvider
     /**
      * Lien vers la recherche des tickets, filtres du tableau de bord compris (sauf les dates).
      *
+     * @internal partagé avec OverviewProvider
+     *
      * @param list<array<string, mixed>> $criteria
      * @param array<string, mixed>       $filters
      */
-    private static function ticketUrl(array $criteria, array $filters): string
+    public static function ticketUrl(array $criteria, array $filters): string
     {
         unset($filters['dates']);
         $base = GlpiProvider::getSearchFiltersCriteria(Ticket::getTable(), $filters)['criteria'] ?? [];

@@ -1,0 +1,643 @@
+/**
+ * Tableau de bord avancé – bordure de toutes les cartes, et styles de la « Vue générale ».
+ *
+ * « .advdash-board »   : un des tableaux du plugin est affiché (classe posée par overview.js) ;
+ * « .advdash-ov »      : tableau « Vue générale » affiché (classe posée par overview.js) ;
+ * « .advdash-ov-card » : cartes de ce tableau, utilisables aussi dans un autre tableau.
+ *
+ * Les règles « .dashboard .card » de GLPI imposent bordure, marges et couleur :
+ * d'où les sélecteurs « .dashboard .card.advdash-ov-card ».
+ */
+
+/* ------------------------------------------------------------------ */
+/* Bordure des cartes, la même partout (GLPI la met transparente)      */
+/* ------------------------------------------------------------------ */
+
+.dashboard {
+    --advdash-border: #b4c0d0;
+}
+
+[data-glpi-theme-dark="1"] .dashboard,
+.dashboard.theme-dark {
+    --advdash-border: #64748b;
+}
+
+/* Cartes du plugin dans n'importe quel tableau, et toutes les cartes des tableaux du plugin. */
+.dashboard .card:is(.advdash-kpi, .advdash-gauge, .advdash-heatmap, .advdash-table, .advdash-g),
+.dashboard.advdash-board .grid-stack-item-content > .card:not(.advdash-ov-card) {
+    border: 1px solid var(--advdash-border);
+    border-radius: 8px !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* Couleurs                                                            */
+/* ------------------------------------------------------------------ */
+
+.advdash-ov,
+.advdash-ov-card,
+.advdash-ov-calendar {
+    --ov-text: #0f172a;
+    --ov-muted: #586579;
+    --ov-line: #e2e8f0;
+    --ov-surface: #fff;
+    --ov-soft: #f8fafc;
+    --ov-hover: #f1f5f9;
+    --ov-dark: #0f172a;
+    --ov-dark-hover: #1e293b;
+    --ov-dark-text: #fff;
+    --ov-shadow: 0 1px 2px rgb(15 23 42 / 5%);
+    --ov-created: #2563eb;
+    --ov-solved: #16a34a;
+    --ov-good: #15803d;
+    --ov-good-bg: #dcfce7;
+    --ov-good-mark: #16a34a;
+    --ov-warn: #92400e;
+    --ov-warn-bg: #fef3c7;
+    --ov-warn-mark: #d97706;
+    --ov-bad: #b91c1c;
+    --ov-bad-bg: #fee2e2;
+    --ov-bad-mark: #dc2626;
+}
+
+[data-glpi-theme-dark="1"] .advdash-ov,
+[data-glpi-theme-dark="1"] .advdash-ov-card,
+[data-glpi-theme-dark="1"] .advdash-ov-calendar,
+.advdash-ov.theme-dark,
+.theme-dark .advdash-ov-card {
+    --ov-text: #f1f5f9;
+    --ov-muted: #a3b1c6;
+    --ov-line: #334155;
+    --ov-surface: #1e293b;
+    --ov-soft: #263449;
+    --ov-hover: #2c3b52;
+    --ov-dark: #f1f5f9;
+    --ov-dark-hover: #fff;
+    --ov-dark-text: #0f172a;
+    --ov-shadow: none;
+    --ov-created: #3b82f6;
+    --ov-good: #86efac;
+    --ov-good-bg: rgb(22 163 74 / 25%);
+    --ov-warn: #fcd34d;
+    --ov-warn-bg: rgb(217 119 6 / 25%);
+    --ov-bad: #fca5a5;
+    --ov-bad-bg: rgb(220 38 38 / 25%);
+}
+
+/* ------------------------------------------------------------------ */
+/* Page : les cartes sont posées sur le fond, sans cadre autour        */
+/* ------------------------------------------------------------------ */
+
+.tab-content.card:has(> .tab-pane.active > .dashboard.advdash-ov:not(.fullscreen)),
+.card:has(> .dashboard.advdash-ov:not(.fullscreen)) {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+}
+
+.dashboard.advdash-ov .grid-stack > .grid-stack-item > .grid-stack-item-content {
+    inset: 7px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Barre du haut                                                       */
+/* ------------------------------------------------------------------ */
+
+.advdash-ov-new,
+.advdash-ov-date,
+.advdash-ov-more {
+    display: none;
+}
+
+.dashboard.advdash-ov:not(.fullscreen) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding-top: 6px;
+}
+
+.dashboard.advdash-ov:not(.fullscreen) > * {
+    flex: 0 0 100%;
+}
+
+.dashboard.advdash-ov:not(.fullscreen) > .glpi_logo {
+    display: none;
+}
+
+.dashboard.advdash-ov:not(.fullscreen) > .toolbar {
+    position: static;
+    flex: 0 1 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 0 7px;
+}
+
+.dashboard.advdash-ov:not(.fullscreen) > .toolbar:not(.left-toolbar) {
+    margin-inline-start: auto;
+}
+
+.dashboard.advdash-ov .change-dashboard {
+    align-items: center;
+    gap: 10px;
+}
+
+.dashboard.advdash-ov .toolbar select.dashboard_select,
+.advdash-ov .advdash-ov-new,
+.advdash-ov .advdash-ov-date,
+.advdash-ov .advdash-ov-more {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid var(--ov-line);
+    border-radius: 6px;
+    background-color: var(--ov-surface);
+    box-shadow: var(--ov-shadow);
+    color: var(--ov-text);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+/* GLPI fixe la largeur de la liste en JavaScript, pour ses propres marges. */
+.dashboard.advdash-ov .toolbar select.dashboard_select {
+    field-sizing: content;
+    width: auto !important;
+    min-width: 0;
+    padding-inline-end: 34px;
+}
+
+.advdash-ov .toolbar select.dashboard_select:hover,
+.advdash-ov .advdash-ov-date:hover,
+.advdash-ov .advdash-ov-more:hover {
+    background-color: var(--ov-hover);
+}
+
+.advdash-ov .advdash-ov-new {
+    border-color: var(--ov-dark);
+    background: var(--ov-dark);
+    color: var(--ov-dark-text);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.advdash-ov .advdash-ov-new:hover {
+    border-color: var(--ov-dark-hover);
+    background: var(--ov-dark-hover);
+}
+
+.advdash-ov .toolbar .advdash-ov-more {
+    justify-content: center;
+    width: 34px;
+    padding: 0;
+}
+
+.advdash-ov .toolbar :is(.advdash-ov-new, .advdash-ov-date, .advdash-ov-more) i.ti {
+    display: inline-block;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: 16px;
+}
+
+.advdash-ov :is(.advdash-ov-new, .advdash-ov-date, .advdash-ov-more, .dashboard_select):focus-visible {
+    outline: 2px solid var(--ov-created);
+    outline-offset: 2px;
+}
+
+/* Outils de GLPI (actualiser, copier, partager, modifier…) : rangés derrière le bouton « … ». */
+.advdash-ov:not(.advdash-ov-tools, .edit-mode, .filter-mode, .fullscreen) .toolbar:not(.left-toolbar) > :not(.advdash-ov-date, .advdash-ov-more),
+.advdash-ov:not(.advdash-ov-tools, .edit-mode, .filter-mode, .fullscreen) .toolbar .add-dashboard {
+    display: none;
+}
+
+.advdash-ov .toolbar:not(.left-toolbar) .advdash-ov-date { order: 1; }
+.advdash-ov .toolbar:not(.left-toolbar) .advdash-ov-more { order: 2; }
+
+/* Filtres : la période a son bouton ; la barre n'apparaît que s'il y a d'autres filtres. */
+.advdash-ov:not(.edit-mode, .filter-mode) .filters_toolbar:not(:has(fieldset.filter:not([data-filter-id="dates"]))),
+.advdash-ov:not(.edit-mode, .filter-mode) .filters_toolbar fieldset.filter[data-filter-id="dates"] {
+    display: none;
+}
+
+.advdash-ov-calendar .advdash-ov-presets {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px;
+    border-top: 1px solid var(--ov-line);
+}
+
+.advdash-ov-calendar .advdash-ov-presets button {
+    padding: 5px 10px;
+    border: 1px solid var(--ov-line);
+    border-radius: 6px;
+    background: var(--ov-surface);
+    color: var(--ov-text);
+    font-size: 12px;
+}
+
+.advdash-ov-calendar .advdash-ov-presets button:hover {
+    background: var(--ov-hover);
+}
+
+/* ------------------------------------------------------------------ */
+/* Cartes                                                              */
+/* ------------------------------------------------------------------ */
+
+.dashboard .card.advdash-ov-card {
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+    padding: 18px 20px 16px;
+    border: 1px solid var(--advdash-border);
+    border-radius: 8px !important;
+    background: var(--ov-surface);
+    box-shadow: var(--ov-shadow);
+    color: var(--ov-text);
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.dashboard.advdash-fit .card.advdash-ov-card {
+    overflow: hidden;
+}
+
+/* Période changée : anciens chiffres atténués en attendant les nouveaux. */
+.advdash-ov .card.advdash-ov-loading {
+    opacity: .5;
+    transition: opacity .15s;
+}
+
+.dashboard .advdash-ov-card a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.dashboard .advdash-ov-card :is(ul, p, h3) {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.dashboard .advdash-ov-muted {
+    color: var(--ov-muted);
+    font-size: 12px;
+}
+
+.dashboard .advdash-ov-empty {
+    padding: 10px 0 6px !important;
+    color: var(--ov-muted);
+}
+
+.advdash-ov-head {
+    display: flex;
+    flex: none;
+    align-items: flex-start;
+    gap: 9px;
+    padding-bottom: 8px;
+}
+
+.advdash-ov-head > i {
+    margin-top: 2px;
+    color: var(--ov-muted);
+    font-size: 17px;
+    line-height: 1;
+}
+
+.advdash-ov-titles {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.advdash-ov-titles h3 {
+    color: var(--ov-text);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+/* Chiffres clés : la carte GLPI devient transparente, chaque chiffre a sa carte. */
+.dashboard .card.advdash-ov-card-stats {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
+}
+
+.dashboard .advdash-ov-tiles {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+}
+
+@container (max-width: 860px) {
+    .dashboard .advdash-ov-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.dashboard .advdash-ov-tile {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    height: 100%;
+    min-height: 98px;
+    padding: 18px 20px;
+    border: 1px solid var(--advdash-border);
+    border-radius: 8px;
+    background: var(--ov-surface);
+    box-shadow: var(--ov-shadow);
+    transition: border-color .15s;
+}
+
+/* Téléphone : deux par ligne, plus serrés. */
+@container (max-width: 420px) {
+    .dashboard .advdash-ov-tile {
+        min-height: 88px;
+        padding: 14px;
+    }
+}
+
+.dashboard .advdash-ov-tile:hover { border-color: var(--ov-muted); }
+
+.dashboard .advdash-ov-card a:focus-visible {
+    outline: 2px solid var(--ov-created);
+    outline-offset: 2px;
+}
+
+.advdash-ov-tile-text {
+    display: flex;
+    flex-direction: column;
+    align-self: flex-start;
+    gap: 6px;
+    min-width: 0;
+}
+
+.advdash-ov-tile-label { font-weight: 500; }
+
+.advdash-ov-tile-value {
+    font-size: 23px;
+    font-weight: 700;
+    line-height: 1.15;
+    white-space: nowrap;
+}
+
+.advdash-ov-ring {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    --ov-mark: var(--ov-created);
+}
+
+.advdash-ov-ring.advdash-ov-is-good { --ov-mark: var(--ov-good-mark); }
+.advdash-ov-ring.advdash-ov-is-warn { --ov-mark: var(--ov-warn-mark); }
+.advdash-ov-ring.advdash-ov-is-bad { --ov-mark: var(--ov-bad-mark); }
+
+.advdash-ov-ring circle {
+    fill: none;
+    stroke-width: 4;
+}
+
+.advdash-ov-ring-track { stroke: var(--ov-line); }
+.advdash-ov-ring-fill { stroke: var(--ov-mark); }
+
+/* À traiter */
+.advdash-ov-row {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--ov-line);
+}
+
+.advdash-ov-row:last-child {
+    padding-bottom: 2px;
+    border-bottom: 0;
+}
+
+.advdash-ov-row-icon {
+    flex: none;
+    color: var(--ov-muted);
+    font-size: 19px;
+    line-height: 1;
+}
+
+.advdash-ov-bad .advdash-ov-row-icon { color: var(--ov-bad-mark); }
+.advdash-ov-warn .advdash-ov-row-icon { color: var(--ov-warn-mark); }
+
+.advdash-ov-row-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.advdash-ov-row-label {
+    font-size: 13.5px;
+    font-weight: 500;
+}
+
+.dashboard .advdash-ov-card .advdash-ov-button {
+    flex: none;
+    padding: 6px 12px;
+    border: 1px solid var(--ov-line);
+    border-radius: 6px;
+    background: var(--ov-surface);
+    box-shadow: var(--ov-shadow);
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 1.2;
+}
+
+.dashboard .advdash-ov-card .advdash-ov-button:hover { background: var(--ov-hover); }
+
+/* Tendances */
+.dashboard .advdash-ov-legend {
+    display: flex;
+    flex: none;
+    gap: 16px;
+    padding-top: 3px !important;
+    font-size: 12px;
+}
+
+.advdash-ov-legend li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.advdash-ov-dot {
+    flex: none;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+}
+
+.advdash-ov-dot-created { background: var(--ov-created); }
+.advdash-ov-dot-solved { background: var(--ov-solved); }
+
+.advdash-ov-chart {
+    flex: 1 0 170px;
+    min-height: 170px;
+}
+
+.advdash-ov-tooltip {
+    display: grid;
+    grid-template-columns: 9px auto auto;
+    align-items: center;
+    gap: 4px 8px;
+    font-size: 12px;
+}
+
+.advdash-ov-tooltip-date {
+    grid-column: 1 / -1;
+    color: var(--ov-muted);
+}
+
+.advdash-ov-tooltip strong { text-align: end; }
+
+/* Performances par client */
+.advdash-ov-scroll {
+    flex: none;
+    overflow-x: auto;
+}
+
+.dashboard .advdash-ov-table {
+    width: 100%;
+    margin: 0;
+    border-collapse: collapse;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+.dashboard .advdash-ov-table :is(th, td) {
+    padding: 8px;
+    border-bottom: 1px solid var(--ov-line);
+    font-weight: 400;
+    text-align: start;
+    white-space: nowrap;
+}
+
+.dashboard .advdash-ov-table thead th {
+    background: var(--ov-soft);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.dashboard .advdash-ov-table :is(th, td):last-child { text-align: end; }
+
+.advdash-ov-client {
+    display: inline-flex;
+    vertical-align: middle;
+    align-items: center;
+    gap: 9px;
+}
+
+.dashboard .advdash-ov-card .advdash-ov-client:hover { text-decoration: underline; }
+
+.advdash-ov-logo {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 20px;
+    border-radius: 4px;
+    color: var(--ov-muted);
+    font-size: 17px;
+}
+
+.advdash-ov-logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+/* Logo blanc, fait pour le menu sombre : invisible sur la carte sans ce fond (voir overview.js). */
+.advdash-ov-logo.is-light {
+    padding: 2px;
+    background: #2f3f64;
+}
+
+.advdash-ov-pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--ov-soft);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.advdash-ov-rate { font-weight: 500; }
+.advdash-ov-pill.advdash-ov-is-good { background: var(--ov-good-bg); }
+.advdash-ov-pill.advdash-ov-is-warn { background: var(--ov-warn-bg); }
+.advdash-ov-pill.advdash-ov-is-bad { background: var(--ov-bad-bg); }
+.advdash-ov-table .advdash-ov-is-good { color: var(--ov-good); }
+.advdash-ov-table .advdash-ov-is-warn { color: var(--ov-warn); }
+.advdash-ov-table .advdash-ov-is-bad { color: var(--ov-bad); }
+
+/* État du parc */
+.advdash-ov-assets li {
+    display: flex;
+    gap: 11px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--ov-line);
+}
+
+.advdash-ov-assets li:last-child {
+    padding-bottom: 2px;
+    border-bottom: 0;
+}
+
+.advdash-ov-asset-icon {
+    flex: none;
+    margin-top: 1px;
+    color: var(--ov-muted);
+    font-size: 19px;
+    line-height: 1;
+}
+
+.advdash-ov-asset {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+.advdash-ov-asset-label {
+    align-self: flex-start;
+    font-size: 13.5px;
+    font-weight: 500;
+}
+
+.dashboard .advdash-ov-card .advdash-ov-asset-label:hover { text-decoration: underline; }
+
+.advdash-ov-bar {
+    display: block;
+    overflow: hidden;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--ov-line);
+}
+
+.advdash-ov-bar span {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--ov-created);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dashboard .advdash-ov-tile,
+    .advdash-ov .card.advdash-ov-loading { transition: none; }
+}

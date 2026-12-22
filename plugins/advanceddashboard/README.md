@@ -43,8 +43,10 @@ Les cartes et les lignes des classements renvoient vers la recherche des tickets
 ### Nouveaux types de widgets
 
 Indicateur avec tendance, jauge (zones vert / orange / rouge), carte de chaleur, classement, et pour
-les tableaux par profil : **panneau** (liste d'actions, chiffres, onglets, parc), **anneau avec légende**
+les tableaux par profil : **chiffres clés**, **liste d'actions avec boutons**, **courbes créés et résolus**,
+**tableau des clients avec logo**, **parc : connectés et opérationnels**, **panneau** (liste d'actions, chiffres, onglets, parc), **anneau avec légende**
 (répartition, survol de la légende) et **anneau de pourcentage** (repère de l'objectif, état en clair).
+Toutes les cartes du plugin, et toutes celles de ses tableaux, ont la même bordure visible, en thème clair et sombre.
 L'état (urgent, à surveiller, OK) est toujours donné par une icône et un texte, jamais par la couleur seule.
 
 ### Nouveaux filtres
@@ -60,11 +62,13 @@ Il figure aussi dans « Réinitialiser » pour retrouver sa disposition d'origin
 
 ### Tableaux par profil
 
-Créés à l'installation (et à la mise à jour 1.1.0 s'ils manquent), jamais écrasés ensuite :
+Créés à l'installation (et à la mise à jour s'ils manquent), jamais écrasés ensuite. Une exception :
+la **mise à jour 1.2.0 remplace une fois** la disposition de la « Vue générale » par la nouvelle, y compris
+les cartes que vous y aviez ajoutées ou déplacées. Vos réglages faits après sont gardés.
 
 | Tableau | Pour | Cartes |
 |---|---|---|
-| **Vue générale** | Super-Admin, Admin, Supervisor | À traiter, Activité, tickets en cours par statut, tickets créés par catégorie, état du parc, activité par client, parc |
+| **Vue générale** | Super-Admin, Admin, Supervisor | Chiffres clés (en cours, créés, délai moyen, respect des SLA), À traiter, Tendances & Activité, Performances par client, État du parc informatique |
 | **Ma journée** | Technician, Hotliner, profils « Ingénieur… » | Mes tickets (onglets à traiter / en retard / en attente / non attribués de mes groupes), Aujourd'hui (tâches planifiées), mes tickets par priorité et par statut, mes délais respectés, parc, mes rapports |
 | **Mes demandes et mon parc** | profils dont le nom contient « client » (interface standard) | Mes demandes (avec « Répondre »), parc, statut, catégories, délais, rapports d'intervention (PDF) |
 
@@ -73,6 +77,22 @@ Chaque tableau est partagé avec les profils de l'interface standard dont le nom
 tableaux partagés avec lui ; les préférences des utilisateurs ne sont pas modifiées (chacun choisit
 son tableau par défaut dans ses préférences). Les clients de l'interface simplifiée gardent l'accueil
 du plugin custombranding : GLPI n'y affiche pas de tableau de bord.
+
+#### Vue générale
+
+- **Barre du haut** : choix du tableau, « Nouveau ticket » (si le profil peut en créer), période. Le bouton
+  de période règle le filtre natif « Date de création » (30 derniers jours par défaut ; raccourcis 7 jours,
+  30 jours, 3 mois, 12 mois). Les outils de GLPI (actualiser, mode nuit, copier, partager, modifier,
+  plein écran) sont derrière le bouton « … ».
+- **Tendances & Activité** : tickets créés et résolus par jour, par semaine au-delà de 2 mois, par mois
+  au-delà d'un an.
+- **Performances par client** : une ligne par entité, avec son logo s'il est défini dans le plugin
+  custombranding. Couleurs selon les objectifs ci-dessous.
+- **État du parc informatique** : par type de matériel. « Connecté » : inventaire ou contact de l'agent
+  de moins de 48 h (non affiché si aucun matériel du type n'est inventorié). « Opérationnel » : aucun
+  incident en cours lié au matériel.
+- Les anciennes cartes (Activité, répartitions par statut, catégorie, priorité, Parc) restent disponibles
+  dans « Ajouter un widget ».
 
 « À traiter » regroupe : tickets en retard ou qui dépasseront leur délai dans l'heure, nouveaux tickets
 non attribués depuis plus de 2 h, clients sous l'objectif de délai (au moins 5 tickets résolus sur la

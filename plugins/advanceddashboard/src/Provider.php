@@ -318,6 +318,7 @@ final class Provider
                     self::searchCriterion(self::SEARCH_ENTITY, 'equals', $id),
                 ], $params['apply_filters']),
                 'sort'  => [(int) $row['open'], (int) $row['created']],
+                'id'    => $id,
             ];
         }
 
@@ -548,9 +549,11 @@ final class Provider
     /**
      * Colonnes communes aux classements : en cours, résolus sur la période, durée cumulée, SLA.
      *
+     * @internal partagé avec OverviewProvider
+     *
      * @return list<QueryExpression>
      */
-    private static function rankingAggregates(Period $period): array
+    public static function rankingAggregates(Period $period): array
     {
         $t      = Ticket::getTable();
         $begin  = DBmysql::quoteValue(Period::sql($period->begin));
@@ -570,9 +573,11 @@ final class Provider
     /**
      * Tickets utiles aux classements : en cours, résolus sur la période et (clients) créés sur la période.
      *
+     * @internal partagé avec OverviewProvider
+     *
      * @return array<string, mixed>
      */
-    private static function rankingScope(Period $period, bool $with_created): array
+    public static function rankingScope(Period $period, bool $with_created): array
     {
         $t     = Ticket::getTable();
         $begin = Period::sql($period->begin);
@@ -590,7 +595,7 @@ final class Provider
 
     /**
      * @param array{label: string, apply_filters: array<string, mixed>} $params
-     * @param list<array{cells: list<mixed>, url: string, sort: list<int>}> $rows
+     * @param list<array{cells: list<mixed>, url: string, sort: list<int>, id?: int}> $rows
      *
      * @return array<string, mixed>
      */
@@ -623,7 +628,7 @@ final class Provider
             'period_label' => $period->label(),
             'data'         => [
                 'columns' => $columns,
-                'rows'    => array_map(static fn(array $row) => ['cells' => $row['cells'], 'url' => $row['url']], $rows),
+                'rows'    => array_map(static fn(array $row) => ['cells' => $row['cells'], 'url' => $row['url'], 'id' => $row['id'] ?? null], $rows),
             ],
         ];
     }

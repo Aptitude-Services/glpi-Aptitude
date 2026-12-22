@@ -11,6 +11,7 @@
 
 namespace GlpiPlugin\Advanceddashboard;
 
+use Config as GlpiConfig;
 use Glpi\Dashboard\Dashboard;
 use Glpi\Dashboard\Item;
 use Glpi\Dashboard\Right;
@@ -33,6 +34,10 @@ final class ProfileDashboards
     public const KEY_GENERAL = 'advdash-general';
     public const KEY_MYDAY   = 'advdash-myday';
     public const KEY_CLIENT  = 'advdash-client';
+
+    /** Version de la disposition de la « Vue générale », gardée dans la configuration du plugin. */
+    public const GENERAL_LAYOUT_KEY = 'general_layout';
+    private const GENERAL_LAYOUT    = 2;
 
     /** @return list<string> */
     public static function getKeys(): array
@@ -99,16 +104,13 @@ final class ProfileDashboards
 
         switch ($key) {
             case self::KEY_GENERAL:
+                $add('advdash_ov_stats', 0, 0, 26, 3, Cards::TYPE_STATS);
                 // Ce qui demande une action, puis l'activité de la période.
-                $add('advdash_todo', 0, 0, 14, 6, Cards::TYPE_PANEL);
-                $add('advdash_activity', 14, 0, 12, 6, Cards::TYPE_PANEL);
-                // Répartitions.
-                $add('advdash_open_by_status', 0, 6, 9, 5, Cards::TYPE_DONUT);
-                $add('advdash_created_by_category', 9, 6, 9, 5, Cards::TYPE_DONUT);
-                $add('advdash_assets_by_state', 18, 6, 8, 5, Cards::TYPE_DONUT);
+                $add('advdash_todo', 0, 3, 13, 5, Cards::TYPE_TODO);
+                $add('advdash_ov_trend', 13, 3, 13, 5, Cards::TYPE_TREND);
                 // Clients et parc.
-                $add('advdash_ranking_clients', 0, 11, 14, 6, Cards::TYPE_TABLE);
-                $add('advdash_parc', 14, 11, 12, 6, Cards::TYPE_PANEL);
+                $add('advdash_ov_clients', 0, 8, 16, 5, Cards::TYPE_CLIENTS);
+                $add('advdash_ov_assets', 16, 8, 10, 5, Cards::TYPE_ASSETS);
                 break;
 
             case self::KEY_MYDAY:
@@ -176,7 +178,10 @@ final class ProfileDashboards
         return null;
     }
 
-    /** Crée les tableaux manquants (jamais écrasés : ils ont pu être personnalisés). */
+    /**
+     * Crée les tableaux manquants. Les tableaux existants ne sont pas touchés (ils ont pu être
+     * personnalisés), sauf la « Vue générale », refaite une seule fois en version 1.2.0.
+     */
     public static function install(): void
     {
         global $DB;
@@ -203,7 +208,31 @@ final class ProfileDashboards
             if ($profiles[$key] !== []) {
                 Right::addForDashboard($id, ['profiles_id' => $profiles[$key]]);
             }
+            if ($key === self::KEY_GENERAL) {
+                self::storeGeneralLayout();
+            }
         }
+
+        self::updateGeneralLayout();
+    }
+
+    /** Nouvelle disposition de la « Vue générale » : une fois, les réglages faits ensuite sont gardés. */
+    private static function updateGeneralLayout(): void
+    {
+        $stored = GlpiConfig::getConfigurationValues(Config::CONTEXT, [self::GENERAL_LAYOUT_KEY]);
+        if ((int) ($stored[self::GENERAL_LAYOUT_KEY] ?? 1) >= self::GENERAL_LAYOUT) {
+            return;
+        }
+        $dashboard = new Dashboard(self::KEY_GENERAL);
+        if ($dashboard->getFromDB(self::KEY_GENERAL)) {
+            $dashboard->saveItems(self::getItems(self::KEY_GENERAL));
+        }
+        self::storeGeneralLayout();
+    }
+
+    private static function storeGeneralLayout(): void
+    {
+        GlpiConfig::setConfigurationValues(Config::CONTEXT, [self::GENERAL_LAYOUT_KEY => self::GENERAL_LAYOUT]);
     }
 
     public static function uninstall(): void

@@ -681,13 +681,14 @@ HTML;
                     if (!window.advdashFit) {
                         const keys = {$js_keys};
                         const UNIT = 8; // px : pas de la grille pendant l'affichage ajusté
-                        const cards = '.advdash-g, .advdash-table';
+                        const cards = '.advdash-g, .advdash-table, .advdash-ov-card';
                         const timers = new WeakMap();
                         const states = new WeakMap(); // .dashboard => disposition d'origine
                         const grids = new WeakSet();
                         const px = (value) => parseFloat(value) || 0;
                         const boardOf = (dash) => Object.values(window.GLPI?.Dashboard?.dashboards || {}).find((d) => d.elem_dom === dash);
                         // Hauteur du contenu d'une carte (ses blocs ne s'étirent pas en mode ajusté).
+                        // « data-fit-height » : bloc qui s'étire (courbe), compté à cette hauteur.
                         const natural = (card) => {
                             const cs = getComputedStyle(card);
                             const blocks = [...card.children].filter((el) => {
@@ -696,9 +697,31 @@ HTML;
                             });
                             return blocks.reduce((sum, el) => {
                                 const s = getComputedStyle(el);
-                                return sum + el.offsetHeight + px(s.marginTop) + px(s.marginBottom);
+                                return sum + (px(el.dataset.fitHeight) || el.offsetHeight) + px(s.marginTop) + px(s.marginBottom);
                             }, px(cs.paddingTop) + px(cs.paddingBottom) + px(cs.borderTopWidth) + px(cs.borderBottomWidth)
                                 + Math.max(0, blocks.length - 1) * px(cs.rowGap));
+                        };
+                        const byPlace = (a, b) => a.y - b.y || a.x - b.x;
+                        // Place d'une carte dans la disposition enregistrée, lue avant tout ajustement. Fenêtre
+                        // étroite : GLPI est passé à une colonne, la grille garde l'ancienne disposition à part.
+                        const placeOf = (grid, node) => {
+                            const wide = grid.getColumn() === 1
+                                ? (grid.engine._layouts || []).findLast((list) => list)?.find((n) => n._id === node._id)
+                                : null;
+                            const { x, y, w } = wide || node;
+                            return { x, y, w, h: node.h };
+                        };
+                        // Place les cartes ([carte, place]). Elles sont d'abord mises plus bas, une par une : aucune
+                        // n'en recouvre une autre en chemin, ce que la grille gère mal (cartes poussées ailleurs).
+                        const arrange = (grid, targets) => {
+                            const moved = targets.some(([item, place]) => ['x', 'y', 'w', 'h'].some((key) => item.gridstackNode[key] !== place[key]));
+                            if (!moved) {
+                                return;
+                            }
+                            [...targets]
+                                .sort(([a], [b]) => b.gridstackNode.y - a.gridstackNode.y)
+                                .forEach(([item], i) => grid.update(item, { y: 5000 + 1000 * (targets.length - i) }));
+                            targets.forEach(([item, place]) => grid.update(item, place));
                         };
                         // Remet la grille de GLPI et la disposition enregistrée.
                         const restore = (dash) => {
@@ -711,11 +734,18 @@ HTML;
                             if (!grid?.engine) {
                                 return;
                             }
-                            grid.batchUpdate();
-                            grid.getGridItems()
+                            const single = grid.getColumn() === 1;
+                            let y = 0;
+                            const targets = grid.getGridItems()
                                 .filter((item) => state.layout.has(item) && item.gridstackNode)
-                                .sort((a, b) => state.layout.get(a).y - state.layout.get(b).y)
-                                .forEach((item) => grid.update(item, state.layout.get(item)));
+                                .sort((a, b) => byPlace(state.layout.get(a), state.layout.get(b)))
+                                .map((item) => {
+                                    const place = state.layout.get(item);
+                                    y += place.h;
+                                    return [item, single ? { x: 0, y: y - place.h, w: 1, h: place.h } : place];
+                                });
+                            grid.batchUpdate();
+                            arrange(grid, targets);
                             grid.cellHeight(grid.getColumn() === 1 ? 60 : state.cell);
                             grid.opts.minRow = state.minRow;
                             grid.opts.maxRow = state.maxRow;
@@ -757,7 +787,10 @@ HTML;
                                 dash.classList.add('advdash-fit');
                             }
                             // Mesures, avant tout changement de la grille.
-                            const margin = px(grid.opts.marginTop) + px(grid.opts.marginBottom);
+                            // Espace réel autour des cartes : la « Vue générale » a le sien (overview.css).
+                            const gap = (item) => item.offsetHeight - (item.querySelector('.grid-stack-item-content')?.offsetHeight ?? item.offsetHeight);
+                            const single = grid.getColumn() === 1;
+                            const places = [];
                             const rows = new Map();
                             const tail = [];
                             grid.getGridItems().forEach((item) => {
@@ -766,39 +799,43 @@ HTML;
                                     return;
                                 }
                                 if (!state.layout.has(item)) {
-                                    state.layout.set(item, { y: node.y, h: node.h });
+                                    state.layout.set(item, placeOf(grid, node));
                                 }
                                 if (!item.getAttribute('gs-id')) {
                                     tail.push(item); // élément caché qui fixe la hauteur de la grille de GLPI
                                     return;
                                 }
-                                rows.set(node.y, [...(rows.get(node.y) || []), item]);
+                                places.push([item, state.layout.get(item)]);
                             });
-                            const plan = [...rows.keys()].sort((a, b) => a - b).map((key) => {
-                                const items = rows.get(key);
+                            // Une rangée par ligne de la disposition enregistrée ; une seule colonne : une par carte.
+                            // La position actuelle ne compte pas : elle est faussée quand la fenêtre change de largeur.
+                            places.sort((a, b) => byPlace(a[1], b[1])).forEach(([item, place], i) => {
+                                const key = single ? i : place.y;
+                                rows.set(key, [...(rows.get(key) || []), item]);
+                            });
+                            const plan = [...rows.values()].map((items) => {
                                 const height = Math.max(UNIT, ...items.map((item) => {
                                     const card = item.querySelector(cards);
                                     // Carte native ou encore en chargement : même hauteur qu'avant.
-                                    return card ? natural(card) + margin : item.offsetHeight;
+                                    return card ? natural(card) + gap(item) : item.offsetHeight;
                                 }));
                                 return [items, Math.ceil(height / UNIT)];
                             });
-                            const total = plan.reduce((sum, [, h]) => sum + h, 0);
                             grid.batchUpdate();
                             grid.cellHeight(UNIT);
                             grid.opts.minRow = 0;
                             grid.opts.maxRow = 0;
                             grid.engine.maxRow = 0;
-                            tail.forEach((item) => grid.update(item, { y: total, h: 1 }));
                             let y = 0;
-                            plan.forEach(([items, h]) => {
-                                items.forEach((item) => {
-                                    if (item.gridstackNode.y !== y || item.gridstackNode.h !== h) {
-                                        grid.update(item, { y, h });
-                                    }
-                                });
+                            const targets = plan.flatMap(([items, h]) => {
                                 y += h;
+                                return items.map((item) => {
+                                    const { x, w } = single ? { x: 0, w: 1 } : state.layout.get(item);
+                                    return [item, { x, y: y - h, w, h }];
+                                });
                             });
+                            tail.forEach((item) => targets.push([item, { x: 0, y, w: item.gridstackNode.w, h: 1 }]));
+                            arrange(grid, targets);
                             grid.batchUpdate(false);
                         };
                         const schedule = (dash) => {
