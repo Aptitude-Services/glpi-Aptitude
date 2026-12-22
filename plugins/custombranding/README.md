@@ -511,6 +511,7 @@ montre qu'il existe des entités. Les comptes Aptitude ne sont pas concernés.
   les préférences ou écrits dans l'adresse. GLPI n'ayant pas de point d'accroche pour cela, le
   cache d'options de recherche (`SearchOption::$search_options_cache`) est modifié par
   réflexion : **à revérifier à chaque mise à jour de GLPI**.
+  Pour les utilisateurs, la colonne « Profils (Entité) » est remplacée par « Profils ».
 - **Fiche utilisateur, préférences, Habilitations** : « Entité », « Entité par défaut » et
   « Récursif » sont cachés (`public/css/entityprivacy.css`) et vidés de leur libellé et de leurs
   noms. Côté serveur, « Récursif » vaut toujours « non » à la création, et la valeur existante

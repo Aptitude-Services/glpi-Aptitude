@@ -69,14 +69,24 @@ class PluginCustombrandingEntityprivacy
     // Recherche
     // ---------------------------------------------------------------------------------------
 
+    /** Option « Profils (Entité) » des utilisateurs : sa colonne écrit « profil - entité ». */
+    private const USER_PROFILE_OPTION = 20;
+
+    /** Option « Profils » qui la remplace, sans l'entité. */
+    private const USER_PROFILE_ONLY_OPTION = 7320;
+
     /**
-     * @param array $options options de recherche : identifiant => définition
+     * @param string $itemtype
+     * @param array  $options options de recherche : identifiant => définition
      *
      * @return int[] options qui montrent une entité ou la récursivité
      */
-    private static function entityOptions(array $options): array
+    private static function entityOptions(string $itemtype, array $options): array
     {
         $ids = [];
+        if ($itemtype === User::class && isset($options[self::USER_PROFILE_OPTION])) {
+            $ids[] = self::USER_PROFILE_OPTION;
+        }
         foreach ($options as $id => $option) {
             if (
                 is_numeric($id)
@@ -104,7 +114,7 @@ class PluginCustombrandingEntityprivacy
             return;
         }
 
-        $ids = self::entityOptions((new $itemtype())->searchOptions());
+        $ids = self::entityOptions($itemtype, (new $itemtype())->searchOptions());
         if ($ids === []) {
             return;
         }
@@ -115,6 +125,37 @@ class PluginCustombrandingEntityprivacy
         }
         $excluded[$itemtype] = array_values(array_unique(array_merge($excluded[$itemtype] ?? [], $ids)));
         $_SESSION['glpiactiveprofile']['excluded_searchoptions'] = $excluded;
+    }
+
+    /**
+     * Options ajoutées : le profil d'un utilisateur, sans son entité.
+     *
+     * @param mixed $itemtype
+     *
+     * @return array
+     */
+    public static function addedOptions($itemtype): array
+    {
+        if ($itemtype !== User::class || !self::isActive()) {
+            return [];
+        }
+        return [
+            [
+                'id'            => self::USER_PROFILE_ONLY_OPTION,
+                'table'         => 'glpi_profiles',
+                'field'         => 'name',
+                'name'          => Profile::getTypeName(Session::getPluralNumber()),
+                'forcegroupby'  => true,
+                'massiveaction' => false,
+                'datatype'      => 'dropdown',
+                'joinparams'    => [
+                    'beforejoin' => [
+                        'table'      => 'glpi_profiles_users',
+                        'joinparams' => ['jointype' => 'child'],
+                    ],
+                ],
+            ],
+        ];
     }
 
     /**
@@ -145,7 +186,7 @@ class PluginCustombrandingEntityprivacy
             }
             $value = $cache->getValue();
             foreach (['_1', '_0'] as $suffix) {
-                foreach (self::entityOptions($value[$itemtype . $suffix] ?? []) as $id) {
+                foreach (self::entityOptions($itemtype, $value[$itemtype . $suffix] ?? []) as $id) {
                     unset($value[$itemtype . $suffix][$id]);
                 }
             }

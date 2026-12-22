@@ -296,8 +296,9 @@ function plugin_custombranding_add_default_where($params)
 }
 
 /**
- * Appelée par GLPI quand il construit les critères de recherche d'un type. Aucun critère
- * ajouté : ceux d'entité sont exclus pour un compte client (PluginCustombrandingEntityprivacy).
+ * Appelée par GLPI quand il construit les critères de recherche d'un type. Pour un compte
+ * client (PluginCustombrandingEntityprivacy) : critères d'entité exclus, et « Profils (Entité) »
+ * des utilisateurs remplacé par « Profils ».
  *
  * @param string $itemtype
  *
@@ -305,8 +306,9 @@ function plugin_custombranding_add_default_where($params)
  */
 function plugin_custombranding_getAddSearchOptionsNew($itemtype)
 {
-    if (PluginCustombrandingToolbox::isGlpi12OrLater()) {
-        PluginCustombrandingEntityprivacy::excludeOptions($itemtype);
+    if (!PluginCustombrandingToolbox::isGlpi12OrLater()) {
+        return [];
     }
-    return [];
+    PluginCustombrandingEntityprivacy::excludeOptions($itemtype);
+    return PluginCustombrandingEntityprivacy::addedOptions($itemtype);
 }
