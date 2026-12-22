@@ -87,7 +87,11 @@ class PluginCustombrandingMenu
             return $menu;
         }
 
+        // Compte client (GLPI 12) : « Configuration » et « Entités » toujours retirés.
         $hidden = self::getHidden();
+        foreach (PluginCustombrandingClientpages::getHiddenMenu() as $sector => $entries) {
+            $hidden[$sector] = ($hidden[$sector] ?? []) + $entries;
+        }
         self::filterSession($hidden);
 
         return self::hideInMenu(self::restore($menu), $hidden);

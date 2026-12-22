@@ -253,6 +253,8 @@ function plugin_init_custombranding()
  *  - l'admin client ne gère que les utilisateurs de ses entités, et n'attribue que les
  *    profils User et Admin ;
  *  - un compte client ne voit que les utilisateurs et les contrats de ses entités ;
+ *  - l'admin client n'a ni « Configuration » ni « Entités », menu et adresses
+ *    (PluginCustombrandingClientpages) ;
  *  - sa formule (« Assistance 24x7 » ou « 8x5 », plugin formule) dans l'en-tête.
  *
  * Le « Titre » d'un utilisateur renommé « Fonction » est une traduction locale écrite à
@@ -313,7 +315,7 @@ function plugin_custombranding_init_client_space(array &$hooks, callable $js)
     // Marque blanche : un compte client d'une seule entité ne voit nulle part les entités.
     PluginCustombrandingEntityprivacy::applyToSession();
     $hooks['pre_item_list']['custombranding']  = ['PluginCustombrandingEntityprivacy', 'preItemList'];
-    $hooks['post_init']['custombranding']      = ['PluginCustombrandingEntityprivacy', 'postInit'];
+    $hooks['post_init']['custombranding']      = 'plugin_custombranding_post_init';
     $hooks['item_get_datas']['custombranding'] = PluginCustombrandingEntityprivacy::notificationHooks();
     if (PluginCustombrandingEntityprivacy::isActive()) {
         $hooks['add_css']['custombranding'][] = $css('entityprivacy.css');

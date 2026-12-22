@@ -523,6 +523,21 @@ montre qu'il existe des entités. Les comptes Aptitude ne sont pas concernés.
 Un compte client habilité sur **plusieurs** entités (ou sur une entité et ses sous-entités)
 garde l'affichage habituel : sans sélecteur, il ne pourrait plus passer de l'une à l'autre.
 
+### L'admin client n'a ni Configuration ni Entités
+
+L'admin d'une entité cliente garde le profil Admin (`inc/clientpages.class.php`), sans :
+
+- **le menu Configuration**, et les intitulés (lieux, catégories, types de contrat…) ;
+- **le menu Entités**, et les pages d'administration qui citent des entités ou d'autres
+  comptes : Règles, Profils, Inventaire, Journaux.
+
+Ces entrées disparaissent du menu et de « Chercher dans le menu ». Leurs adresses, onglets,
+listes et exports sont refusés (erreur 403), avant tout calcul de la page. Les droits du profil
+ne changent pas : GLPI les compare à ceux du profil qu'un admin attribue.
+
+Le bouton « + » d'une liste déroulante (créer une fonction, un lieu) reste permis, selon les
+droits du profil.
+
 ## Architecture
 
 ```

@@ -218,6 +218,18 @@ function plugin_custombranding_item_purge_entity($item)
 }
 
 /**
+ * Hook « post_init » (espace client, GLPI 12) : tous les plugins sont prêts, la page n'est pas
+ * encore calculée.
+ *
+ * @return void
+ */
+function plugin_custombranding_post_init()
+{
+    PluginCustombrandingClientpages::register();
+    PluginCustombrandingEntityprivacy::postInit();
+}
+
+/**
  * Hook « pre_show_item » (espace client, GLPI 12) : avant l'onglet principal d'une fiche.
  *
  * @param mixed $params ['item' => objet affiché, 'options' => options de la fiche]
