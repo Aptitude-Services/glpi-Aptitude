@@ -38,6 +38,12 @@
             {{ fields.dropdownField('Group', input ~ '[groups_id]', info['groups_id'], __('Équipe N3', 'formule')) }}
          </div>
       </div>
+      {{ fields.sliderField(input ~ '[notify_client]', info['notify_client'], __('Prévenir aussi le client avant la fin', 'formule'), {
+         'helper': __("Alertes 5 mois, 3 mois et 1 mois avant la fin, puis le dernier jour. Notre équipe les reçoit toujours. Cochée, cette case les envoie aussi aux administrateurs du client.", 'formule')
+      }) }}
+      {% if alerts is not empty %}
+         {{ fields.htmlField('', alerts, __('Alertes de fin', 'formule')) }}
+      {% endif %}
       <script>
          (function () {
             const block  = document.getElementById('formule-contract-{{ rand }}');

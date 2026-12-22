@@ -29,6 +29,26 @@ La 0.2.0 (onglets à interrupteurs, ajout de critères, catalogue initial) n'a p
 | Fiche d'un SLA : onglets horizontaux « Objectifs SLA » puis « Historique » ; onglets natifs « Niveau de service », « SLA », « OLA » et « Tous » masqués (le formulaire de création reste natif) | `public/css/slm.css`, `public/js/slm.js`, chargés sur les pages des SLA seulement (`plugin_formule_slm_page()` dans `setup.php`) |
 | Activité d'un contrat, à part de la formule : **Support N2** (solution d'un autre éditeur : éditeur, référence du contrat éditeur, contact d'escalade, fin chez l'éditeur) ou **Support N3** (notre solution : produit, version, équipe N3). Obligatoire à la création ; les contrats existants et les copies sont « À qualifier » jusqu'au choix. Un compte client voit « Support N2 » ou « Support N3 », rien d'autre | Bas de la fiche contrat, colonnes et filtres de la liste (`src/ContractInfo.php`, options 31512 à 31520) |
 | Statut d'un contrat calculé, jamais saisi : **Actif** (dernier jour inclus ; toujours en tacite reconduction, avec la fin de la période en cours), **Expiré**, **À venir**, **À compléter** (date de début ou durée manquante). Calculé à chaque lecture : juste sans tâche planifiée ni ouverture du contrat. Le statut natif de GLPI n'est plus enregistré (valeurs existantes gardées en base) et sa colonne est remplacée | `src/ContractStatus.php` (même règle en PHP et en SQL), colonne et filtre 31511 |
+| Alertes 5 mois, 3 mois, 1 mois avant la fin d'un contrat, puis le dernier jour : quatre notifications, chacune active ou non. À notre équipe ; aux administrateurs du client aussi si la case du contrat est cochée | `src/ContractAlert.php`, `src/NotificationTargetContractAlert.php`, tâche `contractalert` |
+
+### Alertes de fin de contrat
+
+Il faut les notifications de GLPI actives (*Configuration > Notifications*), une adresse d'administrateur et la tâche
+planifiée de GLPI (cron, *Configuration > Actions automatiques > contractalert*, chaque jour).
+
+- **Activer ou désactiver une échéance** : *Configuration > Notifications*, « Contrat – 5 mois avant la fin », etc. Texte et
+  destinataires s'y règlent aussi. Sans la case « Prévenir aussi le client », aucun compte client ne reçoit rien, même membre
+  d'un profil ou d'un groupe destinataire.
+- **Une seule fois** : une ligne par contrat, dernier jour et échéance (`glpi_plugin_formule_contractalerts`), marquée avant l'envoi.
+- **Rattrapage** : une échéance non envoyée (tâche arrêtée, notifications coupées, aucun destinataire) reste en attente 60 jours.
+  Si plusieurs sont en retard pour un contrat, seule la plus proche de la fin part.
+- **Contrat déjà proche de sa fin** : les échéances passées quand il est enregistré ne partent pas.
+- **Dates modifiées** : échéances recalculées aussitôt. En tacite reconduction, chaque période a les siennes.
+- L'état de chaque échéance s'affiche sur la fiche du contrat, pour notre équipe.
+
+Les alarmes de contrat de GLPI (*Entités > Notifications > Alarmes sur les contrats*) sont indépendantes : les laisser
+désactivées pour ne pas recevoir deux fois l'information. En tacite reconduction, GLPI affiche sa propre « date de
+reconduction » d'après la durée ; le plugin suit la périodicité de renouvellement si elle est renseignée.
 
 La description de la formule (couverture, clients visés…) reste dans le champ natif
 « Commentaires » du type de contrat. Ce qui est **inclus** se coche dans l'onglet « Formule ».

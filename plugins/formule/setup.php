@@ -20,6 +20,7 @@
  */
 
 use Glpi\Plugin\Hooks;
+use GlpiPlugin\Formule\ContractAlert;
 use GlpiPlugin\Formule\ContractInfo;
 use GlpiPlugin\Formule\ContractOffer;
 use GlpiPlugin\Formule\Coverage;
@@ -55,6 +56,8 @@ function plugin_init_formule(): void
     $PLUGIN_HOOKS[Hooks::REDEFINE_MENUS]['formule'] = 'plugin_formule_redefine_menus';
     Plugin::registerClass(ContractOffer::class, ['addtabon' => ['Contract']]);
     Plugin::registerClass(ContractInfo::class);
+    // Alertes de fin de contrat : ses modèles se règlent dans Configuration > Notifications.
+    Plugin::registerClass(ContractAlert::class, ['notificationtemplates_types' => true]);
     Plugin::registerClass(LicenseAlert::class);
 
     // Onglet « Objectifs SLA » sur le SLA GLPI (SLM), colonne « Couverture » de la liste.

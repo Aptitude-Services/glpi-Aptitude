@@ -104,6 +104,7 @@ class ContractInfo extends CommonDBChild
     {
         $defaults = [
             'activity'            => self::ACTIVITY_NONE,
+            'notify_client'       => 0,
             'manufacturers_id'    => 0,
             'publisher_reference' => '',
             'escalation_contact'  => '',
@@ -151,6 +152,7 @@ class ContractInfo extends CommonDBChild
             'activities'     => self::getActivities(),
             'activity_badge' => self::activityBadge((string) $info['activity']),
             'status'         => self::statusSummary($contract->fields),
+            'alerts'         => ClientAccount::isClient() ? '' : ContractAlert::summary($contract->fields),
         ]);
     }
 
@@ -292,6 +294,9 @@ class ContractInfo extends CommonDBChild
                 $input[$field] = max(0, (int) $input[$field]);
             }
         }
+        if (isset($input['notify_client'])) {
+            $input['notify_client'] = empty($input['notify_client']) ? 0 : 1;
+        }
         if (array_key_exists('publisher_end_date', $input)) {
             $date = (string) $input['publisher_end_date'];
             $input['publisher_end_date'] = preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1 ? $date : 'NULL';
@@ -373,6 +378,7 @@ class ContractInfo extends CommonDBChild
                 31516 => ['publisher_end_date', __('Fin chez l\'éditeur', 'formule'), 'date'],
                 31517 => ['product', __('Produit', 'formule'), 'string'],
                 31518 => ['product_version', __('Version', 'formule'), 'string'],
+                31520 => ['notify_client', __('Alertes de fin envoyées au client', 'formule'), 'bool'],
             ] as $id => [$field, $name, $datatype]
         ) {
             $tab[] = [

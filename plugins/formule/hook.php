@@ -13,6 +13,7 @@
  */
 
 use Glpi\Cache\CacheManager;
+use GlpiPlugin\Formule\ContractAlert;
 use GlpiPlugin\Formule\ContractInfo;
 use GlpiPlugin\Formule\ContractOffer;
 use GlpiPlugin\Formule\Coverage;
@@ -21,6 +22,7 @@ use GlpiPlugin\Formule\CriterionCategory;
 use GlpiPlugin\Formule\ItemContract;
 use GlpiPlugin\Formule\Formula;
 use GlpiPlugin\Formule\LicenseAlert;
+use GlpiPlugin\Formule\NotificationTargetContractAlert;
 use GlpiPlugin\Formule\SlaObjective;
 use GlpiPlugin\Formule\SlmCoverage;
 
@@ -112,6 +114,7 @@ function plugin_formule_tables(): array
             `id` int {SIGN} NOT NULL AUTO_INCREMENT,
             `contracts_id` int {SIGN} NOT NULL DEFAULT '0',
             `activity` varchar(10) NOT NULL DEFAULT 'none',
+            `notify_client` tinyint NOT NULL DEFAULT '0',
             `manufacturers_id` int {SIGN} NOT NULL DEFAULT '0',
             `publisher_reference` varchar(255) DEFAULT NULL,
             `escalation_contact` varchar(255) DEFAULT NULL,
@@ -126,6 +129,19 @@ function plugin_formule_tables(): array
             KEY `activity` (`activity`),
             KEY `manufacturers_id` (`manufacturers_id`),
             KEY `groups_id` (`groups_id`)",
+
+        // Alertes de fin de contrat : une ligne par contrat, dernier jour et échéance.
+        'glpi_plugin_formule_contractalerts' => "
+            `id` int {SIGN} NOT NULL AUTO_INCREMENT,
+            `contracts_id` int {SIGN} NOT NULL DEFAULT '0',
+            `end_date` date NOT NULL,
+            `months` tinyint NOT NULL DEFAULT '0',
+            `date_due` date NOT NULL,
+            `state` varchar(10) NOT NULL DEFAULT 'pending',
+            `date_sent` timestamp NULL DEFAULT NULL,
+            PRIMARY KEY (`id`),
+            UNIQUE KEY `unicity` (`contracts_id`, `end_date`, `months`),
+            KEY `state_due` (`state`, `date_due`)",
 
         // Compteur journalier des références APT<n>-<JJMM>/COM/<AAAA>.
         'glpi_plugin_formule_referencecounters' => "
@@ -240,7 +256,102 @@ function plugin_formule_install(): bool
         'mode'    => CronTask::MODE_EXTERNAL,
     ]);
 
+    CronTask::register(ContractAlert::class, 'contractalert', DAY_TIMESTAMP, [
+        'comment' => 'Alertes avant la fin des contrats',
+        'mode'    => CronTask::MODE_EXTERNAL,
+    ]);
+    plugin_formule_install_notifications();
+    ContractAlert::scheduleAll();
+
     return true;
+}
+
+/**
+ * Alertes de fin de contrat : une notification par échéance, actives, avec un modèle commun. Une
+ * notification déjà présente n'est pas modifiée.
+ */
+function plugin_formule_install_notifications(): void
+{
+    /** @var \DBmysql $DB */
+    global $DB;
+
+    $itemtype = ContractAlert::class;
+    $now      = date('Y-m-d H:i:s');
+    $template = $DB->request(['SELECT' => 'id', 'FROM' => 'glpi_notificationtemplates', 'WHERE' => ['itemtype' => $itemtype], 'LIMIT' => 1])->current();
+    $templates_id = (int) ($template['id'] ?? 0);
+    if ($templates_id === 0) {
+        $html = '<p>Bonjour,</p><p>##contratalerte.message##</p>'
+            . '<p>##lang.contratalerte.reference## : ##contratalerte.reference##<br>'
+            . '##IFcontratalerte.client####lang.contratalerte.client## : ##contratalerte.client##<br>##ENDIFcontratalerte.client##'
+            . '##IFcontratalerte.type####lang.contratalerte.type## : ##contratalerte.type##<br>##ENDIFcontratalerte.type##'
+            . '##IFcontratalerte.activity####lang.contratalerte.activity## : ##contratalerte.activity##<br>##ENDIFcontratalerte.activity##'
+            . '##lang.contratalerte.enddate## : ##contratalerte.enddate##</p>'
+            . '<p><a href="##contratalerte.url##">Ouvrir le contrat</a></p>';
+        $DB->insert('glpi_notificationtemplates', [
+            'name'          => 'Contrat – alerte de fin',
+            'itemtype'      => $itemtype,
+            'date_creation' => $now,
+            'date_mod'      => $now,
+        ]);
+        $templates_id = (int) $DB->insertId();
+        $DB->insert('glpi_notificationtemplatetranslations', [
+            'notificationtemplates_id' => $templates_id,
+            'language'                 => '',
+            'subject'                  => '##contratalerte.action## – ##contratalerte.name##',
+            'content_text'             => trim(html_entity_decode(strip_tags(str_replace(['</p>', '<br>'], ["\n\n", "\n"], $html)))),
+            'content_html'             => $html,
+        ]);
+    }
+
+    foreach (ContractAlert::MONTHS as $months) {
+        $event = ContractAlert::eventName($months);
+        if (countElementsInTable('glpi_notifications', ['itemtype' => $itemtype, 'event' => $event]) > 0) {
+            continue;
+        }
+        $DB->insert('glpi_notifications', [
+            'name'          => $months === 0 ? 'Contrat – dernier jour' : "Contrat – $months mois avant la fin",
+            'entities_id'   => 0,
+            'itemtype'      => $itemtype,
+            'event'         => $event,
+            'is_recursive'  => 1,
+            'is_active'     => 1,
+            'date_creation' => $now,
+            'date_mod'      => $now,
+        ]);
+        $notifications_id = (int) $DB->insertId();
+        foreach (['mailing', 'ajax'] as $mode) {
+            $DB->insert('glpi_notifications_notificationtemplates', [
+                'notifications_id'         => $notifications_id,
+                'mode'                     => $mode,
+                'notificationtemplates_id' => $templates_id,
+            ]);
+        }
+        foreach ([Notification::GLOBAL_ADMINISTRATOR, NotificationTargetContractAlert::CLIENT_ADMINS] as $target) {
+            $DB->insert('glpi_notificationtargets', [
+                'notifications_id' => $notifications_id,
+                'type'             => Notification::USER_TYPE,
+                'items_id'         => $target,
+            ]);
+        }
+    }
+}
+
+function plugin_formule_uninstall_notifications(): void
+{
+    /** @var \DBmysql $DB */
+    global $DB;
+
+    $where = ['itemtype' => ContractAlert::class];
+    foreach ($DB->request(['SELECT' => 'id', 'FROM' => 'glpi_notifications', 'WHERE' => $where]) as $row) {
+        $DB->delete('glpi_notificationtargets', ['notifications_id' => $row['id']]);
+        $DB->delete('glpi_notifications_notificationtemplates', ['notifications_id' => $row['id']]);
+    }
+    foreach ($DB->request(['SELECT' => 'id', 'FROM' => 'glpi_notificationtemplates', 'WHERE' => $where]) as $row) {
+        $DB->delete('glpi_notificationtemplatetranslations', ['notificationtemplates_id' => $row['id']]);
+    }
+    foreach (['glpi_notifications', 'glpi_notificationtemplates', 'glpi_queuednotifications'] as $table) {
+        $DB->delete($table, $where);
+    }
 }
 
 /**
@@ -758,6 +869,7 @@ function plugin_formule_uninstall(): bool
 
     // SLA, SLA GLPI (TTO/TTR) et calendriers restent : ce sont des objets GLPI natifs.
     plugin_formule_uninstall_labels();
+    plugin_formule_uninstall_notifications();
     $DB->delete('glpi_displaypreferences', ['itemtype' => 'SLM', 'num' => SlmCoverage::SEARCH_OPTION]);
     $DB->delete('glpi_displaypreferences', ['itemtype' => 'Contract', ['num' => ['>', 31500]], ['num' => ['<', 31600]]]);
     $DB->delete('glpi_configs', ['context' => 'plugin:formule', 'name' => ['LIKE', 'contract\\_column\\_%']]);
@@ -878,16 +990,19 @@ function plugin_formule_contract_add(Contract $contract): void
 {
     ContractOffer::initForContract($contract);
     ContractInfo::afterAddContract($contract);
+    ContractAlert::schedule($contract->fields);
 }
 
 function plugin_formule_contract_update(Contract $contract): void
 {
     ContractOffer::afterUpdateContract($contract);
+    ContractAlert::schedule($contract->fields);
 }
 
 function plugin_formule_contract_purge(Contract $contract): void
 {
     ContractInfo::purgeContract($contract);
+    ContractAlert::purgeContract($contract);
 }
 
 /**
