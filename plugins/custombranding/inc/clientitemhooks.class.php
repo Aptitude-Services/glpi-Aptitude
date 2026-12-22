@@ -16,8 +16,9 @@ if (!defined('GLPI_ROOT')) {
 /**
  * Table de hooks « type d'objet => fonction » avec une fonction par défaut.
  *
- * GLPI cherche la fonction d'un hook d'objet (pre_item_add, pre_item_update) par type exact,
- * sans joker. La règle sur « Récursif » vaut pour tous les types : elle passe par le défaut.
+ * GLPI cherche la fonction d'un hook d'objet (pre_item_add, pre_item_update, item_can) par
+ * type exact, sans joker. Une règle pour tous les types (« Récursif », historique par l'API)
+ * passe par le défaut.
  * La fonction propre à un type est appelée ensuite, si la création n'a pas été refusée.
  */
 class PluginCustombrandingClientitemhooks implements ArrayAccess

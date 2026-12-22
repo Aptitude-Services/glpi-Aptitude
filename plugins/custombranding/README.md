@@ -527,7 +527,8 @@ Pour tout compte client, admin ou utilisateur, quels que soient ses droits
 - **budget** qui paie un contrat : onglets de dépenses vides ;
 - **adresses directes** (`contractcost.form.php`, `contract_supplier.form.php`…) : erreur 403 ;
 - **API** : lecture, ajout, modification et suppression refusés, liste vide ; dans l'API v2, ni
-  `costs` dans un contrat, ni objet `ContractCost`.
+  `costs` dans un contrat, ni objet `ContractCost`. L'historique n'est pas fourni par l'API à un
+  compte client, quel que soit l'objet ; à l'écran, il reste visible, filtré ligne à ligne.
 
 ### Un client d'une seule entité ne voit pas les entités
 

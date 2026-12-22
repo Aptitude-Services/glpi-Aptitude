@@ -278,7 +278,8 @@ function plugin_custombranding_init_client_space(array &$hooks, callable $js)
     // Admin client : les utilisateurs de ses entités, et seulement eux, avec les profils
     // User et Admin ; les contrats de ses entités, en lecture seule, sans y rattacher ni en
     // détacher un matériel ou un document (PluginCustombrandingContractlinks).
-    $hooks['item_can']['custombranding'] = [
+    // Pour tous les types : pas d'historique par l'API.
+    $hooks['item_can']['custombranding'] = new PluginCustombrandingClientitemhooks(['PluginCustombrandingContractprivacy', 'closeApiHistory'], [
         'User'          => ['PluginCustombrandingUserscope', 'itemCan'],
         'Contract'      => ['PluginCustombrandingContractscope', 'itemCan'],
         'Contract_Item' => ['PluginCustombrandingContractlinks', 'itemCan'],
@@ -286,7 +287,7 @@ function plugin_custombranding_init_client_space(array &$hooks, callable $js)
         // Coûts et fournisseurs d'un contrat : réservés à notre équipe.
         'ContractCost'      => ['PluginCustombrandingContractprivacy', 'itemCan'],
         'Contract_Supplier' => ['PluginCustombrandingContractprivacy', 'itemCan'],
-    ];
+    ]);
     $hooks['redefine_api_schemas']['custombranding'] = ['PluginCustombrandingContractprivacy', 'redefineApiSchemas'];
     $hooks['pre_item_add']['custombranding'] = new PluginCustombrandingClientitemhooks(['PluginCustombrandingEntityprivacy', 'preAdd'], [
         'User'          => ['PluginCustombrandingUserscope', 'preAddUser'],

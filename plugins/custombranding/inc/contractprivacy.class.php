@@ -149,10 +149,54 @@ class PluginCustombrandingContractprivacy
     {
         [$itemtype, $criteria] = $params;
 
-        if (in_array($itemtype, self::CLOSED_TYPES, true) && PluginCustombrandingClientaccount::isClient()) {
+        if (
+            (in_array($itemtype, self::CLOSED_TYPES, true) && PluginCustombrandingClientaccount::isClient())
+            || ($itemtype === 'Log' && self::isClientApi())
+        ) {
             $criteria[] = [getTableForItemType($itemtype) . '.id' => 0];
         }
         return [$itemtype, $criteria];
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Historique par l'API
+    // ---------------------------------------------------------------------------------------
+
+    /**
+     * @return bool appel de l'API par un compte client
+     */
+    private static function isClientApi(): bool
+    {
+        return PluginCustombrandingClientaccount::isClient() && !isCommandLine() && isAPI();
+    }
+
+    /**
+     * @return bool appel de l'API qui lit ; « getMultipleItems » lit quelle que soit la méthode
+     */
+    private static function isReadCall(): bool
+    {
+        return !in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELETE'], true)
+            || stripos(rawurldecode($_SERVER['REQUEST_URI'] ?? ''), 'getMultipleItems') !== false;
+    }
+
+    /**
+     * Hook « item_can », pour tous les types : par l'API, un compte client n'a pas l'historique.
+     * À l'écran, ses lignes sont filtrées une à une (PluginCustombrandingIdprivacy) ; l'API les
+     * donne brutes, avec les noms des entités et des fournisseurs. GLPI vérifie le droit sur
+     * l'objet avant celui sur l'historique : le droit est retiré ici, le temps de l'appel.
+     *
+     * Jamais dans un appel qui écrit : GLPI compare les droits de la session à ceux d'un profil
+     * avant de l'attribuer, un admin client ne pourrait plus créer d'autre admin.
+     *
+     * @param CommonDBTM $item
+     *
+     * @return void
+     */
+    public static function closeApiHistory($item): void
+    {
+        if (!empty($_SESSION['glpiactiveprofile']['logs']) && self::isClientApi() && self::isReadCall()) {
+            $_SESSION['glpiactiveprofile']['logs'] = 0;
+        }
     }
 
     // ---------------------------------------------------------------------------------------
