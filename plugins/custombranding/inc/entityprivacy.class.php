@@ -20,6 +20,7 @@ if (!defined('GLPI_ROOT')) {
  *  - session : GLPI se croit en « entité unique » et retire de lui-même colonnes, badges et
  *    champs « Entité » et « Sous-entités » ; noms de l'entité active vidés ;
  *  - recherche, listes, exports, API : critères et colonnes d'entité retirés ;
+ *  - listes déroulantes : choix proposés directement, sans le titre de leur entité ;
  *  - « Récursif » : toujours « non » à la création, valeur existante gardée à la modification ;
  *    « Entité par défaut » d'un utilisateur : valeur existante gardée ;
  *  - onglet Habilitations d'un utilisateur : sans l'entité ;
@@ -180,7 +181,7 @@ class PluginCustombrandingEntityprivacy
 
     /**
      * Hook « post_init » : rechargement d'une liste, exports et recherche globale, qui ne
-     * passent pas par « pre_item_list ».
+     * passent pas par « pre_item_list » ; choix d'une liste déroulante.
      *
      * @return void
      */
@@ -189,6 +190,54 @@ class PluginCustombrandingEntityprivacy
         foreach (PluginCustombrandingSearchoptions::getListedTypes() ?? [] as $itemtype) {
             self::removeOptions($itemtype);
         }
+
+        $path = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+        if (preg_match(self::GROUPED_LISTS, $path) === 1 && self::isActive()) {
+            ob_start([self::class, 'removeEntityGroups']);
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Listes déroulantes
+    // ---------------------------------------------------------------------------------------
+
+    /** Listes dont GLPI groupe les choix par entité : objets, connexions, acteurs d'un ticket. */
+    private const GROUPED_LISTS = '#/ajax/(?:getDropdownValue|getDropdownConnect|actors)\.php$#';
+
+    /**
+     * Les choix groupés sous « Entité racine > Client » sont proposés directement, dans le même
+     * ordre. Les autres groupes gardent leur titre.
+     *
+     * @param string $json réponse d'une de ces listes
+     *
+     * @return string la même, sans groupe d'entité
+     */
+    public static function removeEntityGroups(string $json): string
+    {
+        $data = json_decode($json, true);
+        if (!is_array($data) || !is_array($data['results'] ?? null)) {
+            return $json;
+        }
+
+        $results = [];
+        foreach ($data['results'] as $result) {
+            // Seul le titre d'une entité est un groupe sans identifiant, de type « Entity » ou
+            // sans type (liste des connexions).
+            if (
+                is_array($result)
+                && is_array($result['children'] ?? null)
+                && !isset($result['id'])
+                && ($result['itemtype'] ?? Entity::class) === Entity::class
+            ) {
+                array_push($results, ...array_values($result['children']));
+            } else {
+                $results[] = $result;
+            }
+        }
+        $data['results'] = $results;
+
+        $encoded = json_encode($data);
+        return $encoded === false ? $json : $encoded;
     }
 
     // ---------------------------------------------------------------------------------------

@@ -640,6 +640,8 @@ montre qu'il existe des entités. Les comptes Aptitude ne sont pas concernés.
   cache d'options de recherche (`SearchOption::$search_options_cache`) est modifié par
   réflexion : **à revérifier à chaque mise à jour de GLPI**.
   Pour les utilisateurs, la colonne « Profils (Entité) » est remplacée par « Profils ».
+- **Listes déroulantes** (équipement d'un formulaire de ticket, lieu, groupe, acteurs…) : GLPI
+  range les choix sous le nom de leur entité ; ils sont proposés directement, sans ce titre.
 - **Fiche utilisateur, préférences, Habilitations** : « Entité », « Entité par défaut » et
   « Récursif » sont cachés (`public/css/entityprivacy.css`) et vidés de leur libellé et de leurs
   noms. Côté serveur, « Récursif » vaut toujours « non » à la création, et la valeur existante
@@ -1011,6 +1013,8 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
     l'offre* aussi ; l'onglet *Contrats* d'un de ses ordinateurs n'a pas de formulaire
     d'ajout. En français, la fiche utilisateur affiche « Fonction », et le numéro d'un contrat
     « Référence de contrat ».
+    Dans un formulaire de ticket, la liste *Équipement* donne directement les équipements, sans
+    « Entité racine > Client » au-dessus ; un compte Aptitude garde ce titre.
     **Même formulaire de ticket** : en admin client puis en utilisateur, « Nouveau ticket » ouvre
     la même page ; en admin client, le « + » de la liste des tickets et l'onglet *Tickets* d'un
     ordinateur y mènent aussi. Recommencer avec le catalogue désactivé pour l'entité, puis avec
