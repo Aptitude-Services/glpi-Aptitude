@@ -739,10 +739,6 @@ msgid "Ticket progress"
 msgstr ""
 
 #: inc/ticketprogress.class.php
-msgid "Confirm the resolution"
-msgstr ""
-
-#: inc/ticketprogress.class.php
 msgid "To be confirmed"
 msgstr ""
 

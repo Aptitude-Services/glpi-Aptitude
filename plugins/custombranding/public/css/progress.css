@@ -125,18 +125,6 @@
     font-weight: 600;
 }
 
-/* Ticket résolu : bouton vers l'encart « Approbation de la solution ». */
-.ec-progress__action {
-    margin-top: 16px;
-    text-align: center;
-}
-
-/* L'encart, un court instant après le clic (public/js/progress.js). */
-.ec-approval-target {
-    outline: 3px solid #3a5693;
-    outline-offset: 2px;
-}
-
 /* Ligne « étape en cours », seulement quand la frise est resserrée. */
 .ec-progress__detail {
     display: none;

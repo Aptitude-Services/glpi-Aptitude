@@ -56,8 +56,7 @@ class PluginCustombrandingTicketprogress
      * @return array{
      *     steps: list<array{key: string, label: string, icon: string, kind: string, sub: string}>,
      *     detail: string,
-     *     waiting: bool,
-     *     confirm: bool
+     *     waiting: bool
      * }
      */
     public static function compute(Ticket $ticket): array
@@ -152,15 +151,12 @@ class PluginCustombrandingTicketprogress
             }
         }
 
-        return ['steps' => $result, 'detail' => $detail, 'waiting' => $waiting, 'confirm' => self::canConfirm($ticket)];
+        return ['steps' => $result, 'detail' => $detail, 'waiting' => $waiting];
     }
 
     /**
      * HTML de la frise. Sous 560 px de large, elle se resserre : les précisions
      * disparaissent sous les étapes et l'étape en cours est décrite en dessous.
-     *
-     * Ticket résolu : un bouton mène à l'encart « Approbation de la solution » de GLPI, placé
-     * au bout de la discussion (public/js/progress.js).
      *
      * @param Ticket $ticket
      *
@@ -196,13 +192,6 @@ class PluginCustombrandingTicketprogress
         $html .= '</ol>';
         if ($data['detail'] !== '') {
             $html .= '<p class="ec-progress__detail" aria-hidden="true">' . PluginCustombrandingToolbox::e($data['detail']) . '</p>';
-        }
-        if ($data['confirm']) {
-            $html .= '<div class="ec-progress__action">'
-                . '<button type="button" class="btn btn-primary" data-ec-confirm>'
-                . '<i class="ti ti-check" aria-hidden="true"></i>'
-                . '<span>' . PluginCustombrandingToolbox::e(__('Confirm the resolution', 'custombranding')) . '</span>'
-                . '</button></div>';
         }
 
         return $html . '</div></div>';

@@ -422,12 +422,11 @@ côté client »).
 - Une étape faite porte une coche et sa date (ouverture, validation acceptée, prise en
   compte, résolution, clôture). L'année n'apparaît que si ce n'est pas l'année en cours ;
   le jour et le mois suivent la préférence *Format des dates* de l'utilisateur.
-- **Bouton « Confirmer la résolution »** : sur un ticket résolu, il mène à l'encart
-  *Approbation de la solution* de GLPI (Refuser / Approuver), placé au bout de la discussion.
-  Il n'apparaît que si GLPI affiche cet encart : compte demandeur du ticket (ou membre d'un
-  groupe demandeur) et profil qui permet *Résolu → Clos* (*Profils > [profil] > Cycles de
-  vie*). Un profil créé en interface simplifiée part sans cette case : la cocher, sinon ni
-  bouton ni encart. Script `public/js/progress.js`.
+- **Confirmer la résolution** : le client répond dans l'encart *Approbation de la solution* de
+  GLPI (Refuser / Approuver), placé au bout de la discussion ; la frise n'ajoute pas de bouton.
+  GLPI n'affiche cet encart qu'au compte demandeur du ticket (ou membre d'un groupe demandeur)
+  dont le profil permet *Résolu → Clos* (*Profils > [profil] > Cycles de vie*). Un profil créé
+  en interface simplifiée part sans cette case : la cocher, sinon ni encart ni « À confirmer ».
 - L'étape Validation n'apparaît que si une validation a été demandée. Un ticket attribué
   alors que la validation attend encore garde cette étape en orange.
 - **Qui la voit** : l'interface simplifiée (self-service), et les comptes clients en
