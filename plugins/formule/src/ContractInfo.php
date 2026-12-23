@@ -153,6 +153,9 @@ class ContractInfo extends CommonDBChild
             'activity_badge' => self::activityBadge((string) $info['activity']),
             'status'         => self::statusSummary($contract->fields),
             'alerts'         => ClientAccount::isClient() ? '' : ContractAlert::summary($contract->fields),
+            'alert_delays'   => ContractAlertSetting::describe(ContractAlertSetting::getForEntity(
+                (int) ($contract->fields['entities_id'] ?? $_SESSION['glpiactive_entity'] ?? 0)
+            )),
         ]);
     }
 

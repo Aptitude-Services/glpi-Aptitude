@@ -21,6 +21,7 @@
 
 use Glpi\Plugin\Hooks;
 use GlpiPlugin\Formule\ContractAlert;
+use GlpiPlugin\Formule\ContractAlertSetting;
 use GlpiPlugin\Formule\ContractInfo;
 use GlpiPlugin\Formule\ContractOffer;
 use GlpiPlugin\Formule\Coverage;
@@ -29,7 +30,7 @@ use GlpiPlugin\Formule\LicenseAlert;
 use GlpiPlugin\Formule\SlaObjective;
 use GlpiPlugin\Formule\SlmCoverage;
 
-define('PLUGIN_FORMULE_VERSION', '0.6.0');
+define('PLUGIN_FORMULE_VERSION', '0.7.0');
 define('PLUGIN_FORMULE_MIN_GLPI', '11.0.0');
 define('PLUGIN_FORMULE_MAX_GLPI', '12.0.99');
 
@@ -58,6 +59,8 @@ function plugin_init_formule(): void
     Plugin::registerClass(ContractInfo::class);
     // Alertes de fin de contrat : ses modèles se règlent dans Configuration > Notifications.
     Plugin::registerClass(ContractAlert::class, ['notificationtemplates_types' => true]);
+    // Onglet « Échéances des contrats » de l'entité, pour le super-administrateur.
+    Plugin::registerClass(ContractAlertSetting::class, ['addtabon' => ['Entity']]);
     Plugin::registerClass(LicenseAlert::class);
 
     // Onglet « Objectifs SLA » sur le SLA GLPI (SLM), colonne « Couverture » de la liste.
@@ -93,6 +96,7 @@ function plugin_init_formule(): void
     // SLA ou formule supprimés : réglages et règles générées retirés.
     $PLUGIN_HOOKS[Hooks::ITEM_PURGE]['formule'] = [
         'Contract'     => 'plugin_formule_contract_purge',
+        'Entity'       => 'plugin_formule_entity_purge',
         'SLM'          => 'plugin_formule_slm_purge',
         'ContractType' => 'plugin_formule_contracttype_purge',
     ];

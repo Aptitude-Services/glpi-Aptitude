@@ -210,7 +210,7 @@ class ContractOffer extends CommonDBTM
      * de l'interface standard qui peut modifier les profils, c'est-à-dire le profil Super-Admin,
      * même renommé.
      */
-    private static function isSuperAdmin(): bool
+    public static function isSuperAdmin(): bool
     {
         return Session::getCurrentInterface() === 'central' && Session::haveRight('profile', UPDATE);
     }

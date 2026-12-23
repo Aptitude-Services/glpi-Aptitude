@@ -19,7 +19,8 @@ use Notification_NotificationTemplate;
 use NotificationEvent;
 
 /**
- * Alertes avant la fin d'un contrat : 5 mois, 3 mois et 1 mois avant, puis le dernier jour.
+ * Alertes avant la fin d'un contrat, aux échéances réglées pour son entité (ContractAlertSetting) :
+ * 5 mois, 3 mois et 1 mois avant, puis le dernier jour, à défaut de réglage.
  *
  * Chaque échéance est une ligne de glpi_plugin_formule_contractalerts, créée dès l'enregistrement
  * du contrat (et chaque jour pour les contrats qui n'en ont pas). La tâche quotidienne envoie les
@@ -30,6 +31,9 @@ use NotificationEvent;
  *  - une échéance déjà passée quand le contrat est enregistré ne part pas ;
  *  - quand les dates du contrat changent, les échéances en attente de l'ancienne fin sont retirées
  *    et celles de la nouvelle fin sont créées ;
+ *  - quand les échéances de l'entité changent, celles en attente qui n'en font plus partie sont
+ *    retirées et les nouvelles créées. Une nouvelle échéance déjà passée ne part (rattrapage) que
+ *    si le contrat n'a encore franchi aucune échéance de la période ;
  *  - en tacite reconduction, chaque période a ses échéances.
  *
  * Chaque échéance a sa notification (Configuration > Notifications), qu'on active ou désactive :
@@ -37,8 +41,8 @@ use NotificationEvent;
  */
 class ContractAlert extends CommonDBChild
 {
-    /** Mois avant le dernier jour. */
-    public const MONTHS = [5, 3, 1, 0];
+    /** Mois avant le dernier jour, sans réglage d'entité. */
+    public const DEFAULT_MONTHS = [5, 3, 1, 0];
 
     public const PENDING  = 'pending';
     public const SENT     = 'sent';
@@ -74,12 +78,48 @@ class ContractAlert extends CommonDBChild
             : sprintf(__('Fin de contrat dans %d mois', 'formule'), $months);
     }
 
+    /**
+     * Échéances qui ont une notification, en plus de celles d'origine.
+     *
+     * @return list<int> du plus grand au plus petit
+     */
+    public static function getKnownMonths(): array
+    {
+        /** @var \DBmysql $DB */
+        global $DB;
+
+        $months = self::DEFAULT_MONTHS;
+        foreach (
+            $DB->request([
+                'SELECT'   => 'event',
+                'DISTINCT' => true,
+                'FROM'     => 'glpi_notifications',
+                'WHERE'    => ['itemtype' => self::class],
+            ]) as $row
+        ) {
+            if (preg_match('/^end_(\d+)$/', (string) $row['event'], $match) === 1) {
+                $months[] = (int) $match[1];
+            }
+        }
+        $months = array_unique($months);
+        rsort($months);
+        return $months;
+    }
+
+    public static function hasActiveNotification(int $months): bool
+    {
+        return countElementsInTable(
+            'glpi_notifications',
+            ['itemtype' => self::class, 'event' => self::eventName($months), 'is_active' => 1]
+        ) > 0;
+    }
+
     // ---------------------------------------------------------------------
     // Échéances
     // ---------------------------------------------------------------------
 
     /**
-     * Met les échéances d'un contrat en accord avec ses dates.
+     * Met les échéances d'un contrat en accord avec ses dates et le réglage de son entité.
      *
      * @param array<string, mixed> $contract champs du contrat
      * @param string|null          $today    AAAA-MM-JJ, aujourd'hui par défaut
@@ -94,20 +134,32 @@ class ContractAlert extends CommonDBChild
         }
         $today ??= date('Y-m-d');
         $contracts_id = (int) $contract['id'];
+        $wanted       = ContractAlertSetting::getForEntity((int) $contract['entities_id']);
+        $last         = ContractStatus::lastDay($contract, $today);
         $known        = [];
+        $states       = [];
         foreach ($DB->request(['FROM' => self::getTable(), 'WHERE' => ['contracts_id' => $contracts_id]]) as $row) {
-            if ($row['state'] === self::PENDING && !ContractStatus::isLastDay($contract, (string) $row['end_date'])) {
+            if ($row['end_date'] === $last) {
+                $states[] = $row['state'];
+            }
+            if (
+                $row['state'] === self::PENDING
+                && (!in_array((int) $row['months'], $wanted, true) || !ContractStatus::isLastDay($contract, (string) $row['end_date']))
+            ) {
                 $DB->delete(self::getTable(), ['id' => $row['id']]);
                 continue;
             }
             $known[$row['end_date'] . '/' . $row['months']] = true;
         }
 
-        $last = ContractStatus::lastDay($contract, $today);
         if ($last === null) {
             return;
         }
-        foreach (self::MONTHS as $months) {
+        // Contrat déjà suivi, dont aucune échéance n'est passée : une échéance ajoutée au réglage de
+        // l'entité part même si sa date vient de passer, sinon le contrat n'aurait pas d'alerte.
+        $catch_up = $states !== [] && array_unique($states) === [self::PENDING];
+        $oldest   = $catch_up ? self::oldestDue($today) : $today;
+        foreach ($wanted as $months) {
             if (isset($known[$last . '/' . $months])) {
                 continue;
             }
@@ -117,22 +169,33 @@ class ContractAlert extends CommonDBChild
                 'end_date'     => $last,
                 'months'       => $months,
                 'date_due'     => $due,
-                'state'        => $due < $today ? self::SKIPPED : self::PENDING,
+                'state'        => $due < $oldest ? self::SKIPPED : self::PENDING,
             ]);
         }
     }
 
-    /** Tous les contrats : ceux d'avant la mise à jour, et la période suivante en tacite reconduction. */
-    public static function scheduleAll(?string $today = null): void
+    /** Date de la plus ancienne échéance encore envoyée en rattrapage. */
+    private static function oldestDue(string $today): string
+    {
+        return date('Y-m-d', (int) strtotime($today . ' -' . self::MAX_DELAY_DAYS . ' days'));
+    }
+
+    /**
+     * Tous les contrats : ceux d'avant la mise à jour, la période suivante en tacite reconduction,
+     * et ceux dont l'entité, ou son réglage, a changé.
+     *
+     * @param list<int>|null $entities contrats de ces entités seulement
+     */
+    public static function scheduleAll(?string $today = null, ?array $entities = null): void
     {
         /** @var \DBmysql $DB */
         global $DB;
 
         foreach (
             $DB->request([
-                'SELECT' => ['id', 'begin_date', 'duration', 'renewal', 'periodicity', 'is_template'],
+                'SELECT' => ['id', 'entities_id', 'begin_date', 'duration', 'renewal', 'periodicity', 'is_template'],
                 'FROM'   => Contract::getTable(),
-                'WHERE'  => ['is_deleted' => 0, 'is_template' => 0],
+                'WHERE'  => ['is_deleted' => 0, 'is_template' => 0] + ($entities === null ? [] : ['entities_id' => $entities]),
             ]) as $contract
         ) {
             self::schedule($contract, $today);
@@ -153,7 +216,7 @@ class ContractAlert extends CommonDBChild
 
     public static function cronInfo($name)
     {
-        return ['description' => __('Alertes avant la fin des contrats : 5 mois, 3 mois, 1 mois, dernier jour', 'formule')];
+        return ['description' => __('Alertes avant la fin des contrats, aux échéances réglées par entité', 'formule')];
     }
 
     public static function cronContractalert(?CronTask $task = null): int
@@ -203,7 +266,7 @@ class ContractAlert extends CommonDBChild
             $by_contract[(int) $row['contracts_id']][] = $row;
         }
 
-        $oldest = date('Y-m-d', (int) strtotime($today . ' -' . self::MAX_DELAY_DAYS . ' days'));
+        $oldest = self::oldestDue($today);
         $sent   = 0;
         foreach ($by_contract as $rows) {
             foreach ($rows as $position => $row) {
@@ -228,8 +291,7 @@ class ContractAlert extends CommonDBChild
         $id     = (int) $row['id'];
         $months = (int) $row['months'];
         $event  = self::eventName($months);
-        $active = ['itemtype' => self::class, 'event' => $event, 'is_active' => 1];
-        if (countElementsInTable('glpi_notifications', $active) === 0) {
+        if (!self::hasActiveNotification($months)) {
             self::changeState($id, self::DISABLED);
             return false;
         }
@@ -292,6 +354,11 @@ class ContractAlert extends CommonDBChild
             return '';
         }
 
+        $wanted = ContractAlertSetting::getForEntity((int) $contract['entities_id']);
+        if ($wanted === []) {
+            return '<div class="text-muted">' . __s('Aucune alerte : réglage de l\'entité.', 'formule') . '</div>';
+        }
+
         $html = '';
         foreach (
             $DB->request([
@@ -300,6 +367,10 @@ class ContractAlert extends CommonDBChild
                 'ORDER' => ['months DESC'],
             ]) as $row
         ) {
+            // Échéance retirée du réglage de l'entité : seule une alerte partie reste affichée.
+            if ($row['state'] !== self::SENT && !in_array((int) $row['months'], $wanted, true)) {
+                continue;
+            }
             [$class, $state] = match ($row['state']) {
                 self::SENT     => ['bg-green-lt', __('envoyée', 'formule')],
                 self::PENDING  => ['bg-blue-lt', __('à venir', 'formule')],

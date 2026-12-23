@@ -14,6 +14,7 @@
 
 use Glpi\Cache\CacheManager;
 use GlpiPlugin\Formule\ContractAlert;
+use GlpiPlugin\Formule\ContractAlertSetting;
 use GlpiPlugin\Formule\ContractInfo;
 use GlpiPlugin\Formule\ContractOffer;
 use GlpiPlugin\Formule\Coverage;
@@ -143,6 +144,16 @@ function plugin_formule_tables(): array
             UNIQUE KEY `unicity` (`contracts_id`, `end_date`, `months`),
             KEY `state_due` (`state`, `date_due`)",
 
+        // Échéances des alertes de fin de contrat propres à une entité : mois avant la fin, séparés
+        // par des virgules (0 = dernier jour, vide = aucune alerte).
+        'glpi_plugin_formule_contractalertsettings' => "
+            `id` int {SIGN} NOT NULL AUTO_INCREMENT,
+            `entities_id` int {SIGN} NOT NULL DEFAULT '0',
+            `months` varchar(100) NOT NULL DEFAULT '',
+            `date_mod` timestamp NULL DEFAULT NULL,
+            PRIMARY KEY (`id`),
+            UNIQUE KEY `entities_id` (`entities_id`)",
+
         // Compteur journalier des références APT<n>-<JJMM>/COM/<AAAA>.
         'glpi_plugin_formule_referencecounters' => "
             `day` date NOT NULL,
@@ -260,7 +271,7 @@ function plugin_formule_install(): bool
         'comment' => 'Alertes avant la fin des contrats',
         'mode'    => CronTask::MODE_EXTERNAL,
     ]);
-    plugin_formule_install_notifications();
+    plugin_formule_install_notifications(ContractAlert::DEFAULT_MONTHS);
     ContractAlert::scheduleAll();
 
     return true;
@@ -268,9 +279,12 @@ function plugin_formule_install(): bool
 
 /**
  * Alertes de fin de contrat : une notification par échéance, actives, avec un modèle commun. Une
- * notification déjà présente n'est pas modifiée.
+ * notification déjà présente n'est pas modifiée. Une nouvelle reprend les modèles et destinataires
+ * d'une notification d'échéance existante, donc ce qui a été réglé dans Configuration > Notifications.
+ *
+ * @param list<int> $months_list mois avant la fin, 0 = dernier jour
  */
-function plugin_formule_install_notifications(): void
+function plugin_formule_install_notifications(array $months_list): void
 {
     /** @var \DBmysql $DB */
     global $DB;
@@ -303,11 +317,18 @@ function plugin_formule_install_notifications(): void
         ]);
     }
 
-    foreach (ContractAlert::MONTHS as $months) {
+    foreach ($months_list as $months) {
         $event = ContractAlert::eventName($months);
         if (countElementsInTable('glpi_notifications', ['itemtype' => $itemtype, 'event' => $event]) > 0) {
             continue;
         }
+        $model = $DB->request([
+            'SELECT' => 'id',
+            'FROM'   => 'glpi_notifications',
+            'WHERE'  => ['itemtype' => $itemtype],
+            'ORDER'  => ['is_active DESC', 'id ASC'],
+            'LIMIT'  => 1,
+        ])->current();
         $DB->insert('glpi_notifications', [
             'name'          => $months === 0 ? 'Contrat – dernier jour' : "Contrat – $months mois avant la fin",
             'entities_id'   => 0,
@@ -319,6 +340,15 @@ function plugin_formule_install_notifications(): void
             'date_mod'      => $now,
         ]);
         $notifications_id = (int) $DB->insertId();
+        if ($model !== null) {
+            foreach (['glpi_notifications_notificationtemplates', 'glpi_notificationtargets'] as $table) {
+                foreach ($DB->request(['FROM' => $table, 'WHERE' => ['notifications_id' => $model['id']]]) as $row) {
+                    unset($row['id']);
+                    $DB->insert($table, ['notifications_id' => $notifications_id] + $row);
+                }
+            }
+            continue;
+        }
         foreach (['mailing', 'ajax'] as $mode) {
             $DB->insert('glpi_notifications_notificationtemplates', [
                 'notifications_id'         => $notifications_id,
@@ -1003,6 +1033,11 @@ function plugin_formule_contract_purge(Contract $contract): void
 {
     ContractInfo::purgeContract($contract);
     ContractAlert::purgeContract($contract);
+}
+
+function plugin_formule_entity_purge(Entity $entity): void
+{
+    ContractAlertSetting::purgeEntity($entity);
 }
 
 /**

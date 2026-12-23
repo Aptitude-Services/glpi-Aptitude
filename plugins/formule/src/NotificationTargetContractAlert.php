@@ -18,7 +18,8 @@ use NotificationTarget;
 use User;
 
 /**
- * Notifications avant la fin d'un contrat : un événement, donc une notification, par échéance.
+ * Notifications avant la fin d'un contrat : un événement, donc une notification, par échéance. Celle
+ * d'une nouvelle échéance est créée quand elle est choisie pour une entité (ContractAlertSetting).
  *
  * Destinataires d'origine : l'administrateur de GLPI (notre équipe) et, si la case « Prévenir aussi
  * le client » du contrat est cochée, les administrateurs du client. Sans cette case, aucun compte
@@ -37,7 +38,7 @@ class NotificationTargetContractAlert extends NotificationTarget
     public function getEvents()
     {
         $events = [];
-        foreach (ContractAlert::MONTHS as $months) {
+        foreach (ContractAlert::getKnownMonths() as $months) {
             $events[ContractAlert::eventName($months)] = ContractAlert::getLabel($months);
         }
         return $events;
