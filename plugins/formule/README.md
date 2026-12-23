@@ -29,6 +29,7 @@ La 0.2.0 (onglets à interrupteurs, ajout de critères, catalogue initial) n'a p
 | Fiche d'un SLA : onglets horizontaux « Objectifs SLA » puis « Historique » ; onglets natifs « Niveau de service », « SLA », « OLA » et « Tous » masqués (le formulaire de création reste natif) | `public/css/slm.css`, `public/js/slm.js`, chargés sur les pages des SLA seulement (`plugin_formule_slm_page()` dans `setup.php`) |
 | Activité d'un contrat, à part de la formule : **Support N2** (solution d'un autre éditeur : éditeur, référence du contrat éditeur, contact d'escalade, fin chez l'éditeur) ou **Support N3** (notre solution : produit, version, équipe N3). Obligatoire à la création ; les contrats existants et les copies sont « À qualifier » jusqu'au choix. Un compte client voit « Support N2 » ou « Support N3 », rien d'autre | Bas de la fiche contrat, colonnes et filtres de la liste (`src/ContractInfo.php`, options 31512 à 31520) |
 | Statut d'un contrat calculé, jamais saisi : **Actif** (dernier jour inclus ; toujours en tacite reconduction, avec la fin de la période en cours), **Expiré**, **À venir**, **À compléter** (date de début ou durée manquante). Calculé à chaque lecture : juste sans tâche planifiée ni ouverture du contrat. Le statut natif de GLPI n'est plus enregistré (valeurs existantes gardées en base) et sa colonne est remplacée | `src/ContractStatus.php` (même règle en PHP et en SQL), colonne et filtre 31511 |
+| Liste des contrats sans la colonne « Coût - Coût total » de GLPI, retirée de toutes les vues à l'installation, une seule fois (la remettre dans GLPI est respecté) | `plugin_formule_remove_contract_cost_column()` dans `hook.php` |
 | Alertes avant la fin d'un contrat, puis le dernier jour (5, 3 et 1 mois avant par défaut) : une notification par échéance, active ou non. À notre équipe ; aux administrateurs du client aussi si la case du contrat est cochée | `src/ContractAlert.php`, `src/NotificationTargetContractAlert.php`, tâche `contractalert` |
 | Échéances de ces alertes réglées par entité, super-administrateur seulement (profil qui peut modifier les profils) | Onglet « Échéances des contrats » de l'entité (`src/ContractAlertSetting.php`, enregistré par `front/contractalertsetting.form.php`) |
 
@@ -84,6 +85,11 @@ Grille de départ de chaque SLA (celle de l'application, identique pour les 5 fo
 | P4 | 4 h | 8 h | 24 h |
 
 Pas encore dans GLPI : forfait de tickets, mode de facturation, engagement contractuel.
+
+### Mise à jour 0.7.0 → 0.7.1
+
+`plugin:install` puis `plugin:activate` (la mise à jour désactive le plugin). La colonne « Coût - Coût total » quitte la
+liste des contrats, vues personnelles comprises. Les coûts enregistrés ne changent pas.
 
 ### Mise à jour 0.5.0 → 0.6.0
 

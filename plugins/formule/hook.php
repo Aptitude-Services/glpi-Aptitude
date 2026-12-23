@@ -255,6 +255,7 @@ function plugin_formule_install(): bool
     plugin_formule_replace_contract_status_column();
     plugin_formule_install_contract_column(ContractInfo::SEARCH_STATUS);
     plugin_formule_install_contract_column(ContractInfo::SEARCH_ACTIVITY);
+    plugin_formule_remove_contract_cost_column();
 
     // Paramètres (Configuration > Plugins > Formules de contrat : à venir).
     Config::setConfigurationValues('plugin:formule', [
@@ -876,6 +877,24 @@ function plugin_formule_replace_contract_status_column(): void
             $DB->update('glpi_displaypreferences', ['num' => ContractInfo::SEARCH_STATUS], ['id' => $row['id']]);
         }
     }
+}
+
+/**
+ * Vues de la liste des contrats, personnelles comprises : colonne « Coût - Coût total » (option 11,
+ * affichée par défaut par GLPI) retirée, une seule fois : la remettre dans GLPI est respecté à la
+ * mise à jour suivante. Les coûts enregistrés et le critère de recherche ne changent pas.
+ */
+function plugin_formule_remove_contract_cost_column(): void
+{
+    /** @var \DBmysql $DB */
+    global $DB;
+
+    $marker = 'contract_column_11_removed';
+    if ((string) Config::getConfigurationValue('plugin:formule', $marker) === '1') {
+        return;
+    }
+    $DB->delete('glpi_displaypreferences', ['itemtype' => 'Contract', 'num' => 11]);
+    Config::setConfigurationValues('plugin:formule', [$marker => '1']);
 }
 
 /**
