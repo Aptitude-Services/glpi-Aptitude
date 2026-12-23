@@ -145,6 +145,10 @@ class ContractInfo extends CommonDBChild
 
         TemplateRenderer::getInstance()->display('@formule/contract_info.html.twig', [
             'is_client'      => ClientAccount::isClient(),
+            // Date de fin, qui calcule la durée : seulement là où la durée se modifie.
+            'can_edit'       => !ClientAccount::isClient() && ($contracts_id <= 0 || $contract->can($contracts_id, UPDATE)),
+            // Fin de la durée saisie, sans les reconductions tacites : période en cours au premier jour.
+            'end_date'       => ContractStatus::lastDay($contract->fields, substr((string) ($contract->fields['begin_date'] ?? ''), 0, 10)),
             'is_new'         => $contracts_id <= 0 || (int) ($params['options']['withtemplate'] ?? 0) === 2,
             'is_template'    => !empty($contract->fields['is_template']),
             'input'          => self::INPUT,
@@ -169,7 +173,7 @@ class ContractInfo extends CommonDBChild
         $status = ContractStatus::of($contract);
         $last   = ContractStatus::lastDay($contract);
         $text   = match (true) {
-            $last === null                             => __('Renseignez la date de début et la durée du contrat.', 'formule'),
+            $last === null                             => __('Renseignez la date de début, puis la durée ou la date de fin.', 'formule'),
             ContractStatus::isTacit($contract)         => sprintf(__('Tacite reconduction, période en cours jusqu\'au %s inclus', 'formule'), Html::convDate($last)),
             $status === ContractStatus::EXPIRED        => sprintf(__('Terminé le %s', 'formule'), Html::convDate($last)),
             $status === ContractStatus::UPCOMING       => sprintf(__('Du %1$s au %2$s inclus', 'formule'), Html::convDate($contract['begin_date']), Html::convDate($last)),

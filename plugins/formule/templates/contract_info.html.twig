@@ -5,6 +5,9 @@
 {% import 'components/form/fields_macros.html.twig' as fields %}
 {% set rand = random() %}
 
+{% if can_edit %}
+   {{ include('@formule/contract_end_date.html.twig', {'end_date': end_date}, with_context = false) }}
+{% endif %}
 <div class="row mx-n2" id="formule-contract-{{ rand }}">
    {{ fields.largeTitle(__('Suivi du contrat', 'formule'), 'ti ti-progress-check') }}
    {% if not is_template %}

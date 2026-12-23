@@ -448,6 +448,12 @@ fournisseur ou d'un matériel, et les balises de notification. La colonne de la 
 son nom. Même mécanisme que « Fonction » ; la colonne ajoutée à la liste des matériels passe par
 `inc/contractlabels.class.php`.
 
+### « Durée initiale du contrat » et « Alertes par mail »
+
+En français, **Durée du contrat** et **Période d'alerte**, dans la fiche et les listes de contrats (depuis la
+1.4.1). « Alertes par mail » change aussi dans la recherche des informations financières des matériels, où
+GLPI emploie le même texte. Même mécanisme que « Fonction ».
+
 ### L'admin client gère les utilisateurs de ses entités
 
 Un admin client (compte client dont le profil a les droits sur les utilisateurs) crée,
@@ -825,7 +831,7 @@ custombranding/
 Remplacer le dossier du plugin, puis cliquer sur **Mettre à jour** dans *Configuration >
 Plugins*. Les images (`files/_plugins/custombranding`) et les réglages sont conservés.
 La mise à jour (GLPI 12) réécrit aussi les traductions locales (« Fonction »,
-« Référence de contrat »). GLPI garde les traductions en cache : lancer `cache:clear`.
+« Référence de contrat », « Durée du contrat », « Période d'alerte »). GLPI garde les traductions en cache : lancer `cache:clear`.
 
 ### Désinstallation
 

@@ -27,6 +27,9 @@ if (!defined('GLPI_ROOT')) {
  * - « phone\004Number » : le libellé du champ « num » d'un contrat (fiche, liste, recherche,
  *   exports, contrats d'un ticket ou d'un fournisseur, balises de notification). Malgré son
  *   contexte, GLPI ne l'emploie que pour les contrats. La colonne de la base garde son nom.
+ * - « Initial contract period » et « Email alarms » : la durée et les alertes d'un contrat,
+ *   « Durée du contrat » et « Période d'alerte ». GLPI emploie aussi le second dans la recherche
+ *   des informations financières d'un matériel.
  */
 class PluginCustombrandingUserlabels
 {
@@ -56,6 +59,8 @@ class PluginCustombrandingUserlabels
                 "phone\004Number" => 'Référence de contrat',
                 "person\004Title" => 'Fonction',
                 'User title'      => ["Fonction d'utilisateur", "Fonctions d'utilisateur", "Fonctions d'utilisateur"],
+                'Initial contract period' => 'Durée du contrat',
+                'Email alarms'            => "Période d'alerte",
             ];
 
             PHP;

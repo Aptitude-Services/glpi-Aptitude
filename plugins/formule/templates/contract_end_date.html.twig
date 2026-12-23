@@ -1,0 +1,142 @@
+{#
+ # Plugin Formule : « Date de fin » de la fiche contrat, placée après la durée (src/ContractInfo.php).
+ #
+ # Champ d'aide à la saisie, jamais enregistré : GLPI garde la date de début et la durée en mois,
+ # dont dépendent le statut, les alertes et la liste. Dernier jour = début + durée − 1 jour, comme
+ # dans ContractStatus. La durée étant en mois entiers, une date de fin choisie est ramenée au
+ # dernier jour du nombre de mois le plus proche, et un message le dit.
+ #}
+{% import 'components/form/fields_macros.html.twig' as fields %}
+{% set rand = random() %}
+{% set max_months = 120 %}{# maximum de la liste « durée » de GLPI #}
+
+{{ fields.dateField('_formule_end_date', end_date, __('Date de fin', 'formule'), {
+   'id': 'formule-end-date-' ~ rand,
+   'clearable': true,
+   'add_field_html': '<div class="form-text" id="formule-end-message-' ~ rand ~ '" role="status"></div>'
+}) }}
+<script>
+   $(() => {
+      const picker  = document.getElementById('formule-end-date-{{ rand }}');
+      const message = document.getElementById('formule-end-message-{{ rand }}');
+      const field   = picker.closest('.form-field');
+      const form    = picker.closest('form');
+      const begin    = form ? form.querySelector('input[name="begin_date"]') : null;
+      const duration = form ? form.querySelector('select[name="duration"]') : null;
+      if (!begin || !duration) {
+         field.remove();
+         return;
+      }
+
+      const end   = picker.querySelector('input[name="_formule_end_date"]');
+      const max   = {{ max_months }};
+      const texts = {
+         month:  '{{ _n('%s month', '%s months', 1)|e('js') }}',
+         months: '{{ _n('%s month', '%s months', 2)|e('js') }}',
+         begin:  '{{ __('Renseignez la date de début : la durée sera calculée.', 'formule')|e('js') }}',
+         order:  '{{ __('La date de fin doit suivre la date de début.', 'formule')|e('js') }}',
+         round:  '{{ __('La durée se compte en mois entiers : %1$s, jusqu\'au %2$s inclus.', 'formule')|e('js') }}',
+         max:    '{{ __('Durée maximale : %1$s, jusqu\'au %2$s inclus.', 'formule')|e('js') }}',
+      };
+
+      // La date de fin suit la durée dans le formulaire ; elle remplace la flèche « → date » de GLPI.
+      const duration_field = duration.closest('.form-field');
+      duration_field.after(field);
+      const arrow = duration_field.querySelector('.ti-arrow-right');
+      if (arrow) {
+         arrow.parentElement.remove();
+      }
+
+      /** Dernier jour (AAAA-MM-JJ) de « months » mois à partir de « from » : même règle que ContractStatus. */
+      const lastDay = (from, months) => {
+         const [year, month, day] = from.split('-').map(Number);
+         const total  = year * 12 + month - 1 + months;
+         const y      = Math.floor(total / 12);
+         const m      = total % 12;
+         const length = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+         return new Date(Date.UTC(y, m, Math.min(day, length) - 1)).toISOString().slice(0, 10);
+      };
+      const closestMonths = (from, to) => {
+         const gap = (months) => Math.abs(Date.parse(lastDay(from, months)) - Date.parse(to));
+         let best = 1;
+         for (let months = 2; months <= max; months++) {
+            if (gap(months) < gap(best)) {
+               best = months;
+            }
+         }
+         return best;
+      };
+      const label = (months) => (months > 1 ? texts.months : texts.month).replace('%s', months);
+      const say   = (text) => { message.textContent = text; };
+
+      const setEnd = (date) => picker._flatpickr.setDate(date, false);
+      let updating = false;
+      const setDuration = (months) => {
+         const value = String(months);
+         // Liste chargée par Ajax : la valeur choisie n'y est pas encore.
+         if (![...duration.options].some((option) => option.value === value)) {
+            duration.add(new Option(months > 0 ? label(months) : '{{ constant('Dropdown::EMPTY_VALUE')|e('js') }}', value));
+         }
+         updating = true;
+         $(duration).val(value).trigger('change');
+         updating = false;
+      };
+
+      const fromDuration = () => {
+         const months = Number(duration.value) || 0;
+         setEnd(begin.value !== '' && months > 0 ? lastDay(begin.value, months) : '');
+      };
+      const fromEnd = () => {
+         const wanted = end.value;
+         say('');
+         if (wanted === '') {
+            setDuration(0);
+         } else if (begin.value === '') {
+            say(texts.begin);
+         } else if (wanted < begin.value) {
+            fromDuration();
+            say(texts.order);
+         } else {
+            const months = closestMonths(begin.value, wanted);
+            const last   = lastDay(begin.value, months);
+            setDuration(months);
+            setEnd(last);
+            if (last !== wanted) {
+               const text = months === max && wanted > last ? texts.max : texts.round;
+               say(text.replace('%1$s', label(months)).replace('%2$s', picker._flatpickr.altInput.value));
+            }
+         }
+         known_end = end.value;
+      };
+
+      // Le calendrier signale un changement à chaque fermeture, même sans changement.
+      let known_begin = begin.value;
+      let known_end   = end.value;
+      $(end).on('change', () => {
+         if (end.value !== known_end) {
+            fromEnd();
+         }
+      });
+      $(begin).on('change', () => {
+         if (begin.value === known_begin) {
+            return;
+         }
+         const end_first = known_begin === '' && end.value !== '';
+         known_begin = begin.value;
+         if (end_first) {
+            fromEnd();
+         } else {
+            say('');
+            fromDuration();
+            known_end = end.value;
+         }
+      });
+      $(duration).on('change', () => {
+         if (!updating && begin.value !== '') {
+            say('');
+            fromDuration();
+            known_end = end.value;
+         }
+      });
+   });
+</script>
