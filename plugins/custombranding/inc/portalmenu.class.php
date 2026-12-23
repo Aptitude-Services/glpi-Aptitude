@@ -20,8 +20,9 @@ if (!defined('GLPI_ROOT')) {
  * Ce menu est construit après le masquage de la carte « Menu » (PluginCustombrandingMenu), qui
  * ne vise que les rubriques de l'interface standard : ses entrées ont donc leur propre réglage.
  *
- * Ce n'est qu'un filtre d'affichage : les droits ne changent pas, la page reste accessible par
- * son adresse, et un formulaire masqué reste proposé par le bouton « Nouveau ticket ».
+ * Un formulaire ou le catalogue de services masqué disparaît aussi du bouton « Nouveau ticket »
+ * (PluginCustombrandingPortal::getNewTicketLinks()). Ce n'est qu'un filtre d'affichage : les
+ * droits ne changent pas, la page reste accessible par son adresse.
  * « Tableau de bord » et « Mes tickets » ne sont pas masquables.
  *
  * Stockage : clé « portal_menu_hidden » de la configuration = liste JSON de clés

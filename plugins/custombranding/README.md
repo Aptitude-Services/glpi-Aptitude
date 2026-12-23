@@ -249,10 +249,10 @@ récemment ; au-delà, un message renvoie vers la recherche avancée.
 - Menu : hook `redefine_menus` (libellés, formulaires des tuiles).
 - *Entrées masquées du menu* (`inc/portalmenu.class.php`) : une case par formulaire des
   tuiles (de toutes les entités), plus *Catalogue de services*, *Réservations* et *FAQ*. Les
-  entrées cochées disparaissent du menu des utilisateurs Self-Service et des admins clients.
-  *Tableau de bord* et *Mes tickets* restent toujours affichés. Les droits ne changent pas :
-  la page reste accessible par son adresse, et un formulaire masqué reste proposé par
-  « Nouveau ticket » (pour l'en retirer, supprimer sa tuile ou désactiver le formulaire).
+  entrées cochées disparaissent du menu des utilisateurs Self-Service et des admins clients,
+  ainsi que du bouton « Nouveau ticket » (formulaires et catalogue) ; s'il ne reste aucune
+  entrée, le bouton n'est pas affiché. *Tableau de bord* et *Mes tickets* restent toujours
+  affichés. Les droits ne changent pas : la page reste accessible par son adresse.
 - Feuille de style : `resources/portal.css`, insérée dans `front/branding.css.php` pour un
   utilisateur connecté sur l'interface simplifiée.
 - Script : `resources/portal.js`, servi par `front/portal.js.php` avec ses textes traduits.
