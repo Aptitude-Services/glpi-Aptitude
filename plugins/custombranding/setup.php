@@ -365,10 +365,11 @@ function plugin_custombranding_init_client_space(array &$hooks, callable $js)
     // Admin client : présentation du portail dans l'interface standard.
     PluginCustombrandingPortal::applyLayoutToSession();
 
-    // Style de la frise, sur la seule page d'un ticket.
+    // Style de la frise et bouton « Confirmer la résolution », sur la seule page d'un ticket.
     $path = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
     if (preg_match('#/front/ticket\.form\.php$#', $path) === 1) {
-        $hooks['add_css']['custombranding'][] = $css('progress.css');
+        $hooks['add_css']['custombranding'][]        = $css('progress.css');
+        $hooks['add_javascript']['custombranding'][] = $js('progress.js');
     }
 
     // Compte client : champs de la fiche contrat grisés (contrat en lecture seule, voir plus haut).

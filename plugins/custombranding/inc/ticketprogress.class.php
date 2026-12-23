@@ -56,7 +56,8 @@ class PluginCustombrandingTicketprogress
      * @return array{
      *     steps: list<array{key: string, label: string, icon: string, kind: string, sub: string}>,
      *     detail: string,
-     *     waiting: bool
+     *     waiting: bool,
+     *     confirm: bool
      * }
      */
     public static function compute(Ticket $ticket): array
@@ -151,12 +152,15 @@ class PluginCustombrandingTicketprogress
             }
         }
 
-        return ['steps' => $result, 'detail' => $detail, 'waiting' => $waiting];
+        return ['steps' => $result, 'detail' => $detail, 'waiting' => $waiting, 'confirm' => self::canConfirm($ticket)];
     }
 
     /**
      * HTML de la frise. Sous 560 px de large, elle se resserre : les précisions
      * disparaissent sous les étapes et l'étape en cours est décrite en dessous.
+     *
+     * Ticket résolu : un bouton mène à l'encart « Approbation de la solution » de GLPI, placé
+     * au bout de la discussion (public/js/progress.js).
      *
      * @param Ticket $ticket
      *
@@ -193,8 +197,30 @@ class PluginCustombrandingTicketprogress
         if ($data['detail'] !== '') {
             $html .= '<p class="ec-progress__detail" aria-hidden="true">' . PluginCustombrandingToolbox::e($data['detail']) . '</p>';
         }
+        if ($data['confirm']) {
+            $html .= '<div class="ec-progress__action">'
+                . '<button type="button" class="btn btn-primary" data-ec-confirm>'
+                . '<i class="ti ti-check" aria-hidden="true"></i>'
+                . '<span>' . PluginCustombrandingToolbox::e(__('Confirm the resolution', 'custombranding')) . '</span>'
+                . '</button></div>';
+        }
 
         return $html . '</div></div>';
+    }
+
+    /**
+     * Mêmes conditions que l'encart de GLPI (approbation_form.html.twig) : ticket résolu,
+     * compte demandeur, passage de Résolu à Clos permis par le profil (onglet Cycles de vie).
+     *
+     * @param Ticket $ticket
+     *
+     * @return bool l'utilisateur peut approuver ou refuser la solution
+     */
+    private static function canConfirm(Ticket $ticket): bool
+    {
+        return $ticket->isSolved()
+            && $ticket->canApprove()
+            && Ticket::isAllowedStatus((int) $ticket->fields['status'], CommonITILObject::CLOSED);
     }
 
     /**
@@ -250,11 +276,14 @@ class PluginCustombrandingTicketprogress
                     : __('A technician is on it', 'custombranding');
 
             case 'resolu':
-                $text  = __('To be confirmed', 'custombranding');
+                // « À confirmer » : seulement pour qui a l'encart d'approbation.
+                $text  = self::canConfirm($ticket) ? __('To be confirmed', 'custombranding') : '';
                 $close = self::getAutoCloseDate($ticket);
-                return $close !== null
-                    ? $text . ' · ' . sprintf(__('automatic closure on %s', 'custombranding'), $close)
-                    : $text;
+                if ($close === null) {
+                    return $text;
+                }
+                $closing = sprintf(__('automatic closure on %s', 'custombranding'), $close);
+                return $text !== '' ? $text . ' · ' . $closing : Toolbox::ucfirst($closing);
         }
 
         return '';

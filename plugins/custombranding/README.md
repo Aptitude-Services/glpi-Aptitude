@@ -408,12 +408,18 @@ côté client »).
 | En cours (attribué) | Pris en charge | « Par le support Aptitude » (nom de l'application, carte *Nom de l'application* ; à défaut « Un technicien s'en occupe ») |
 | En cours (planifié) | Pris en charge | « Intervention le 15/12 à 14:00 » : début de la prochaine tâche planifiée que l'utilisateur peut voir ; sinon « Intervention planifiée » |
 | En attente | Pris en charge, en orange avec une pause | Motif d'attente choisi par le technicien ; sans motif, « En attente » |
-| Résolu | Résolu | « À confirmer », suivi de « clôture auto le 22/12 » si l'entité ferme les tickets résolus au bout de N jours et que ce jour n'est pas passé |
+| Résolu | Résolu | « À confirmer » si l'utilisateur peut approuver la solution, suivi de « clôture auto le 22/12 » si l'entité ferme les tickets résolus au bout de N jours et que ce jour n'est pas passé |
 | Clos | toutes faites | — |
 
 - Une étape faite porte une coche et sa date (ouverture, validation acceptée, prise en
   compte, résolution, clôture). L'année n'apparaît que si ce n'est pas l'année en cours ;
   le jour et le mois suivent la préférence *Format des dates* de l'utilisateur.
+- **Bouton « Confirmer la résolution »** : sur un ticket résolu, il mène à l'encart
+  *Approbation de la solution* de GLPI (Refuser / Approuver), placé au bout de la discussion.
+  Il n'apparaît que si GLPI affiche cet encart : compte demandeur du ticket (ou membre d'un
+  groupe demandeur) et profil qui permet *Résolu → Clos* (*Profils > [profil] > Cycles de
+  vie*). Un profil créé en interface simplifiée part sans cette case : la cocher, sinon ni
+  bouton ni encart. Script `public/js/progress.js`.
 - L'étape Validation n'apparaît que si une validation a été demandée. Un ticket attribué
   alors que la validation attend encore garde cette étape en orange.
 - **Qui la voit** : l'interface simplifiée (self-service), et les comptes clients en

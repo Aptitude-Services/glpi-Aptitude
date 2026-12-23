@@ -739,6 +739,10 @@ msgid "Ticket progress"
 msgstr ""
 
 #: inc/ticketprogress.class.php
+msgid "Confirm the resolution"
+msgstr ""
+
+#: inc/ticketprogress.class.php
 msgid "To be confirmed"
 msgstr ""
 
@@ -779,12 +783,12 @@ msgstr ""
 msgid "User form tabs"
 msgstr ""
 
-#: inc/ticketprogress.class.php
-msgid "Waiting for approval"
-msgstr ""
-
 #: inc/computerfields.class.php
 msgid "Users and managers"
+msgstr ""
+
+#: inc/ticketprogress.class.php
+msgid "Waiting for approval"
 msgstr ""
 
 #: inc/ticketprogress.class.php

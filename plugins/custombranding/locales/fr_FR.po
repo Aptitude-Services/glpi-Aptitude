@@ -739,6 +739,10 @@ msgid "Ticket progress"
 msgstr "Avancement du ticket"
 
 #: inc/ticketprogress.class.php
+msgid "Confirm the resolution"
+msgstr "Confirmer la résolution"
+
+#: inc/ticketprogress.class.php
 msgid "To be confirmed"
 msgstr "À confirmer"
 
@@ -779,13 +783,13 @@ msgstr "Champs de la fiche utilisateur"
 msgid "User form tabs"
 msgstr "Onglets de la fiche utilisateur"
 
-#: inc/ticketprogress.class.php
-msgid "Waiting for approval"
-msgstr "En attente de validation"
-
 #: inc/computerfields.class.php
 msgid "Users and managers"
 msgstr "Utilisateurs et responsables"
+
+#: inc/ticketprogress.class.php
+msgid "Waiting for approval"
+msgstr "En attente de validation"
 
 #: inc/ticketprogress.class.php
 msgid "Waiting to be taken into account"
