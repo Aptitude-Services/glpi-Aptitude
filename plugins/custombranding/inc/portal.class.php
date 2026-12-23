@@ -273,7 +273,8 @@ class PluginCustombrandingPortal
      * Tuiles de l'accueil visibles par le compte. GLPI ne permet de régler des tuiles que sur un
      * profil de l'interface simplifiée : un admin client recevrait celles de l'entité même quand
      * le profil User a les siennes, donc d'autres formulaires. Il reçoit celles du profil User ;
-     * le contrôle d'accès de chaque formulaire reste vérifié pour son propre compte.
+     * le contrôle d'accès de chaque formulaire reste vérifié pour son propre compte. Si aucune ne
+     * lui est ouverte (formulaire réservé au profil User), il garde celles de l'entité.
      *
      * @param \Glpi\Helpdesk\Tile\TilesManager $manager
      * @param \Glpi\Session\SessionInfo         $session_info
@@ -285,10 +286,11 @@ class PluginCustombrandingPortal
         if (self::isClientAdmin()) {
             $profile = Profile::getById(PluginCustombrandingProfilechoice::getUserProfileId());
             $tiles   = $profile instanceof Profile && $profile->acceptTiles() ? $manager->getTilesForItem($profile) : [];
+            $tiles   = array_filter($tiles, static function ($tile) use ($session_info): bool {
+                return $tile->isAvailable($session_info);
+            });
             if ($tiles !== []) {
-                return array_filter($tiles, static function ($tile) use ($session_info): bool {
-                    return $tile->isAvailable($session_info);
-                });
+                return $tiles;
             }
         }
         return $manager->getVisibleTilesForSession($session_info);
@@ -380,7 +382,12 @@ class PluginCustombrandingPortal
 
         // Les entrées masquées sont un réglage de la présentation moderne.
         $shown = self::isEnabled() ? array_diff_key($links, PluginCustombrandingPortalmenu::getHidden()) : $links;
-        return $shown === [] ? $links : $shown;
+        if ($shown !== []) {
+            return $shown;
+        }
+        // Tout est masqué : les formulaires du compte ; le catalogue masqué seulement à défaut.
+        $forms = array_diff_key($links, ['create_ticket' => true]);
+        return $forms === [] ? $links : $forms;
     }
 
     /**

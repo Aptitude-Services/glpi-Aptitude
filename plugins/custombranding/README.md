@@ -280,8 +280,9 @@ récemment ; au-delà, un message renvoie vers la recherche avancée.
   tuiles (de toutes les entités), plus *Catalogue de services*, *Réservations* et *FAQ*. Les
   entrées cochées disparaissent du menu des utilisateurs Self-Service et des admins clients,
   ainsi que du bouton « Nouveau ticket » (formulaires et catalogue). Exception : si tout ce
-  qu'un compte peut ouvrir est masqué, le bouton garde ces entrées, pour que ce compte puisse
-  toujours créer un ticket. Le bouton n'est absent que si aucun formulaire n'est ouvert au
+  qu'un compte peut ouvrir est masqué, le bouton garde ses formulaires (le catalogue seulement
+  s'il n'a pas de formulaire), pour que ce compte puisse toujours créer un ticket. Le bouton
+  n'est absent que si aucun formulaire n'est ouvert au
   compte (contrôle d'accès du formulaire, tuiles du profil ou de l'entité) et que le catalogue
   est désactivé. *Tableau de bord* et *Mes tickets* restent toujours affichés. Les droits ne
   changent pas : la page reste accessible par son adresse.
@@ -679,7 +680,8 @@ ou de l'onglet *Tickets* d'un matériel ou d'un utilisateur :
 Si le **profil User** a ses propres tuiles d'accueil, l'admin client reçoit les mêmes : GLPI ne
 permet pas d'en régler sur un profil de l'interface standard, et lui donnerait celles de
 l'entité. Le **contrôle d'accès** de chaque formulaire s'applique toujours : un formulaire
-réservé au profil User reste fermé au profil Admin, il faut l'y ajouter.
+réservé au profil User reste fermé au profil Admin, il faut l'y ajouter. En attendant, l'admin
+client garde les formulaires de l'entité.
 
 Depuis l'onglet *Tickets* d'un matériel, celui-ci n'est pas repris : il se choisit dans le
 formulaire, comme pour un utilisateur.
