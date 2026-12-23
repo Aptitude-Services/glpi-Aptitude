@@ -36,7 +36,10 @@ class ContractAlertSetting extends CommonGLPI
     private const TABLE = 'glpi_plugin_formule_contractalertsettings';
 
     /** Échéances possibles par entité, en plus du dernier jour. */
-    private const MAX_ENTRIES = 6;
+    private const MAX_ENTRIES = 12;
+
+    /** Cases affichées au départ ; le bouton « + » en ajoute, jusqu'à MAX_ENTRIES. */
+    private const SHOWN_ENTRIES = 4;
 
     private const MAX_MONTHS = 60;
 
@@ -192,7 +195,8 @@ class ContractAlertSetting extends CommonGLPI
             'inherits'      => !$is_root && self::getSource($entities_id) !== $entities_id,
             'parent_name'   => $parent_name,
             'parent_delays' => $is_root ? '' : self::describe(self::getForEntity($parent_id)),
-            'months'        => array_pad(array_values(array_filter($months)), self::MAX_ENTRIES, ''),
+            'months'        => array_pad(array_values(array_filter($months)), self::SHOWN_ENTRIES, ''),
+            'max_entries'   => self::MAX_ENTRIES,
             'max_months'    => self::MAX_MONTHS,
             'last_day'      => in_array(0, $months, true),
             'warnings'      => self::getWarnings($months),

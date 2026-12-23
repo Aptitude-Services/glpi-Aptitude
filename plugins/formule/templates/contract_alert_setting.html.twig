@@ -30,13 +30,18 @@
             {# Largeur fixe, et non une colonne de la grille : la case garde la place de deux chiffres et des flèches. #}
             <div class="d-flex flex-wrap gap-2">
                {% for value in months %}
-                  <div class="input-group flex-nowrap w-auto">
+                  <div class="input-group flex-nowrap w-auto" data-formule-month>
                      <input type="number" class="form-control flex-grow-0" style="width: 6.5rem; min-width: 6.5rem;"
                             name="months[]" value="{{ value }}" min="1" max="{{ max_months }}" step="1"
                             aria-label="{{ __('Échéance %d, en mois avant la fin', 'formule')|format(loop.index) }}">
                      <span class="input-group-text">{{ __('mois', 'formule') }}</span>
                   </div>
                {% endfor %}
+               {% set add_label = __('Ajouter une échéance', 'formule') %}
+               <button type="button" class="btn btn-icon btn-outline-secondary d-none" data-formule-add
+                       title="{{ add_label }}" aria-label="{{ add_label }}">
+                  <i class="ti ti-plus" aria-hidden="true"></i>
+               </button>
             </div>
             <div class="form-hint mt-1">{{ __('Une case vide n\'est pas utilisée.', 'formule') }}</div>
             <label class="form-check form-switch mt-3 mb-0">
@@ -63,5 +68,20 @@
       inherit?.addEventListener('change', () => {
          form.querySelector('fieldset').disabled = inherit.checked;
       });
+
+      // Bouton « + » : une case de plus, jusqu'au nombre accepté à l'enregistrement.
+      const add    = form.querySelector('[data-formule-add]');
+      const rows   = () => form.querySelectorAll('[data-formule-month]');
+      const toggle = () => add.classList.toggle('d-none', rows().length >= {{ max_entries }});
+      add.addEventListener('click', () => {
+         const row   = rows()[0].cloneNode(true);
+         const input = row.querySelector('input');
+         input.value = '';
+         input.setAttribute('aria-label', input.getAttribute('aria-label').replace(/\d+/, rows().length + 1));
+         add.before(row);
+         toggle();
+         input.focus();
+      });
+      toggle();
    })();
 </script>

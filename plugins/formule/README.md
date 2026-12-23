@@ -39,8 +39,8 @@ La 0.2.0 (onglets à interrupteurs, ajout de critères, catalogue initial) n'a p
 Il faut les notifications de GLPI actives (*Configuration > Notifications*), une adresse d'administrateur et la tâche
 planifiée de GLPI (cron, *Configuration > Actions automatiques > contractalert*, chaque jour).
 
-- **Choisir les échéances** : *Administration > Entités*, une entité, onglet *Échéances des contrats*. Jusqu'à 6 échéances, de 1 à
-  60 mois avant la fin, et le dernier jour. Sans réglage propre, une entité suit son entité parente ; l'entité racine sert donc
+- **Choisir les échéances** : *Administration > Entités*, une entité, onglet *Échéances des contrats*. Quatre cases, et un bouton « + »
+  pour en ajouter (12 échéances au plus), de 1 à 60 mois avant la fin, et le dernier jour. Sans réglage propre, une entité suit son entité parente ; l'entité racine sert donc
   de réglage général. Tout vider = aucune alerte pour cette entité. Chaque changement est noté dans l'historique de l'entité.
 - **Effet d'un changement** : immédiat sur les contrats concernés. Les alertes à venir sont recalculées, celles déjà parties ne
   repartent pas. Un contrat déjà entré dans une nouvelle échéance (60 jours au plus) est signalé au prochain passage de la tâche,
