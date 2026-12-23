@@ -186,6 +186,28 @@ que pour la fiche utilisateur (mêmes classes de base `formfields.class.php` et
   `contract_tabs_hidden` (ex. `["ContractCost$1","Notepad$1"]`) ; script
   `front/contracttabs.js.php` sur la seule fiche contrat.
 
+### Fiche ordinateur : champs masqués
+
+Carte *Champs de la fiche ordinateur* : même fonctionnement que pour les fiches utilisateur et
+contrat (même classe de base `formfields.class.php`), pour tous les profils : création,
+modification, gabarits et lecture seule.
+
+- Champs proposés, rangés en *Général* (statut, lieu, commentaires), *Matériel* (type, fabricant,
+  modèle, numéros de série et d'inventaire), *Utilisateurs et responsables* (utilisateur, groupe,
+  usager, usager numéro, technicien et groupe responsables) et *Réseau et inventaire* (réseau, UUID,
+  source de mise à jour). Jamais proposé : le nom.
+- Réglage d'origine (choix du 2026-12-23) : *Type*, *Groupe*, *Technicien responsable*, *Groupe
+  responsable*, *Réseau*, *UUID* et *Source de mise à jour*.
+- *Type* est la sous-catégorie de l'ordinateur (portable, serveur, machine virtuelle…). Le plugin
+  perimetre s'en sert pour reconnaître les serveurs : masqué, il n'est plus rempli que par
+  l'inventaire, un gabarit, un import ou une action groupée.
+- *Utilisateur* est un compte GLPI ; *Usager* est un texte libre, rempli par l'inventaire avec le
+  nom de la session ouverte sur le poste.
+- Seule la fiche change : les colonnes des listes et la recherche gardent ces champs. Les autres
+  matériels (réseau, imprimantes, téléphones…) ne sont pas concernés.
+- Stockage : clé `computer_fields_hidden` (ex. `["uuid","networks_id"]`), `[]` = aucun champ
+  masqué, vide = réglage d'origine.
+
 ### Intitulés masqués
 
 Carte *Intitulés* du formulaire : les groupes de la page *Configuration > Intitulés*
@@ -716,6 +738,7 @@ custombranding/
 │   ├── toolbox.class.php      Compatibilité GLPI 10/11, URL, échappement, couleurs, cache HTTP
 │   ├── formfields.class.php   Champs masqués d'une fiche : base commune (configuration, style)
 │   ├── formtabs.class.php     Onglets retirés d'une fiche : base commune (configuration, style, script, hooks)
+│   ├── computerfields.class.php Champs masqués de la fiche ordinateur
 │   ├── contractfields.class.php Champs masqués de la fiche contrat
 │   ├── contracttabs.class.php Onglets retirés de la fiche contrat
 │   ├── userfields.class.php   Champs masqués de la fiche utilisateur
@@ -938,6 +961,11 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
     *Statut*, ni *Lieu*, ni *Numéro comptable*, ni *Heures d'intervention*, ni les onglets *Coûts*, *Fournisseurs*,
     *Liens*, *Notes* et *Base de connaissances* ; l'adresse directe d'un de ces onglets
     renvoie un contenu vide. Décocher *Notes*, enregistrer : l'onglet revient.
+20 ter. **Fiche ordinateur** (GLPI 11/12) : sans réglage enregistré, *Parc > Ordinateurs >
+    Ajouter* ne montre ni *Type*, ni *Groupe*, ni *Technicien responsable*, ni *Groupe
+    responsable*, ni *Réseau*, ni *UUID*, ni *Source de mise à jour*. Modifier le nom d'un
+    ordinateur qui a un type et un groupe, enregistrer : ils sont conservés. Décocher *Type*,
+    enregistrer : il revient. Un matériel réseau garde tous ses champs.
 21. **Espace client** (GLPI 12) : avec un contrat GOLD en cours sur l'entité d'un client,
     en simulant un utilisateur de cette entité : « Assistance 24x7 » à gauche de la cloche ;
     en simulant son admin (interface standard) : à gauche du menu utilisateur ; compte
@@ -979,7 +1007,7 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
   conserver l'icône native de GLPI.
 - Intitulés masqués : filtre d'affichage par script sur la page *Intitulés* ; sans
   JavaScript, toute la liste reste affichée.
-- Fiches utilisateur et contrat (champs et onglets) : GLPI 11/12 uniquement (cartes grisées en GLPI 10).
+- Fiches utilisateur, contrat (champs et onglets) et ordinateur (champs) : GLPI 11/12 uniquement (cartes grisées en GLPI 10).
   Les champs masqués et les titres d'onglets reposent sur `:has()` ; un navigateur plus
   ancien les affiche, mais le contenu d'un onglet retiré n'est jamais envoyé.
 - Champs masqués : ils restent dans la page et sont renvoyés tels quels (enregistrer une

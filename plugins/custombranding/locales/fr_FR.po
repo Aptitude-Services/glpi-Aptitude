@@ -190,6 +190,10 @@ msgstr "Menu replié, 40 × 40 px."
 msgid "Colours"
 msgstr "Couleurs"
 
+#: inc/computerfields.class.php
+msgid "Computer form fields"
+msgstr "Champs de la fiche ordinateur"
+
 #: inc/config.class.php:286
 msgid "Configuration partially saved."
 msgstr "Configuration partiellement enregistrée."
@@ -237,6 +241,10 @@ msgstr "Couleur désactivée : palette de l’utilisateur."
 #: inc/portalmenu.class.php
 msgid "Entries hidden from the menu"
 msgstr "Entrées masquées du menu"
+
+#: inc/computerfields.class.php
+msgid "Equipment"
+msgstr "Matériel"
 
 #: inc/image.class.php:135
 msgid "Expanded menu, 100 × 55 px."
@@ -470,6 +478,10 @@ msgstr "Mes tickets"
 #: inc/config.class.php:484
 msgid "Name shown instead of GLPI"
 msgstr "Nom affiché à la place de GLPI"
+
+#: inc/computerfields.class.php
+msgid "Network and inventory"
+msgstr "Réseau et inventaire"
 
 #: inc/portal.class.php:916
 msgid "New ticket"
@@ -770,6 +782,10 @@ msgstr "Onglets de la fiche utilisateur"
 #: inc/ticketprogress.class.php
 msgid "Waiting for approval"
 msgstr "En attente de validation"
+
+#: inc/computerfields.class.php
+msgid "Users and managers"
+msgstr "Utilisateurs et responsables"
 
 #: inc/ticketprogress.class.php
 msgid "Waiting to be taken into account"

@@ -86,6 +86,7 @@ class PluginCustombrandingStylesheet
                 PluginCustombrandingUsertabs::getCssRules(),
                 PluginCustombrandingContractfields::getCssRules(),
                 PluginCustombrandingContracttabs::getCssRules(),
+                PluginCustombrandingComputerfields::getCssRules(),
             ],
             static function ($block) {
                 return $block !== '';

@@ -190,6 +190,10 @@ msgstr ""
 msgid "Colours"
 msgstr ""
 
+#: inc/computerfields.class.php
+msgid "Computer form fields"
+msgstr ""
+
 #: inc/config.class.php:286
 msgid "Configuration partially saved."
 msgstr ""
@@ -236,6 +240,10 @@ msgstr ""
 
 #: inc/portalmenu.class.php
 msgid "Entries hidden from the menu"
+msgstr ""
+
+#: inc/computerfields.class.php
+msgid "Equipment"
 msgstr ""
 
 #: inc/image.class.php:135
@@ -469,6 +477,10 @@ msgstr ""
 
 #: inc/config.class.php:484
 msgid "Name shown instead of GLPI"
+msgstr ""
+
+#: inc/computerfields.class.php
+msgid "Network and inventory"
 msgstr ""
 
 #: inc/portal.class.php:916
@@ -769,6 +781,10 @@ msgstr ""
 
 #: inc/ticketprogress.class.php
 msgid "Waiting for approval"
+msgstr ""
+
+#: inc/computerfields.class.php
+msgid "Users and managers"
 msgstr ""
 
 #: inc/ticketprogress.class.php
