@@ -248,6 +248,7 @@ function plugin_custombranding_post_init()
     PluginCustombrandingUservisibility::postInit();
     PluginCustombrandingContractlabels::postInit();
     PluginCustombrandingContractprivacy::postInit();
+    PluginCustombrandingContracttypes::postInit();
     PluginCustombrandingEntityprofiles::postInit();
     PluginCustombrandingEntitytitles::postInit();
 }
@@ -309,8 +310,9 @@ function plugin_custombranding_post_show_item($params)
 
 /**
  * Hook « pre_show_tab » : avant le contenu d'un onglet. Fiches utilisateur et contrat : le
- * contenu d'un onglet retiré est mis de côté (voir PluginCustombrandingFormtabs). Espace client : profils
- * proposés dans l'onglet Habilitations (voir PluginCustombrandingProfilechoice).
+ * contenu d'un onglet retiré est mis de côté (voir PluginCustombrandingFormtabs). Contrat : types masqués
+ * du menu retirés de l'onglet « Éléments affectés » (voir PluginCustombrandingContracttypes). Espace
+ * client : profils proposés dans l'onglet Habilitations (voir PluginCustombrandingProfilechoice).
  *
  * @param mixed $params ['item' => objet affiché, 'options' => options de l'onglet]
  *
@@ -326,6 +328,7 @@ function plugin_custombranding_pre_show_tab($params)
     }
     PluginCustombrandingUsertabs::preShowTab($params);
     PluginCustombrandingContracttabs::preShowTab($params);
+    PluginCustombrandingContracttypes::preShowTab($params);
     // Espace client : onglets « Contrats » d'un matériel et « Documents » d'un contrat en lecture
     // seule. Capture ouverte en dernier, refermée en premier (post_show_tab) : un onglet retiré
     // ci-dessus reste retiré.
@@ -349,6 +352,7 @@ function plugin_custombranding_post_show_tab($params)
         PluginCustombrandingContractlinks::postShowTab($params);
         PluginCustombrandingContractprivacy::postShowTab($params);
     }
+    PluginCustombrandingContracttypes::postShowTab($params);
     PluginCustombrandingUsertabs::postShowTab($params);
     PluginCustombrandingContracttabs::postShowTab($params);
     if (PluginCustombrandingToolbox::isGlpi12OrLater()) {

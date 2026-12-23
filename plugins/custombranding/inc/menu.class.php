@@ -30,6 +30,9 @@ if (!defined('GLPI_ROOT')) {
  * Les intitulés masqués de la page « Configuration > Intitulés » (PluginCustombrandingDropdowns)
  * sont aussi retirés de « Chercher dans le menu » ici, au même moment.
  *
+ * Un type masqué n'est plus proposé non plus pour rattacher un élément à un contrat
+ * (PluginCustombrandingContracttypes).
+ *
  * GLPI garde le menu en session ($_SESSION['glpimenu']) et le passe au hook « redefine_menus »
  * avant chaque affichage. La recherche « Chercher dans le menu » lit directement la session :
  * les entrées masquées y sont vidées (tableau vide, clé conservée), et leurs valeurs d'origine
@@ -59,6 +62,15 @@ class PluginCustombrandingMenu
     /** Secteur et entrée du menu qui mènent à la page « Intitulés ». */
     private const DROPDOWNS_SECTOR = 'config';
     private const DROPDOWNS_ENTRY  = 'commondropdown';
+
+    /** Types sans entrée à eux : celle du menu où GLPI les range. */
+    private const PARENT_ENTRIES = [
+        'DCRoom'           => 'datacenter',
+        'DatabaseInstance' => 'database',
+    ];
+
+    /** Entrée des composants (« Item_Device… ») qui n'ont pas la leur. */
+    private const DEVICES_ENTRY = 'commondevice';
 
     /** Repère posé dans un secteur de $_SESSION['glpimenu'] : valeurs d'origine des champs modifiés. */
     private const ORIGINAL = '_custombranding_original';
@@ -127,6 +139,47 @@ class PluginCustombrandingMenu
             return [];
         }
         return self::normalize(json_decode($raw, true));
+    }
+
+    /**
+     * Types dont l'entrée n'est pas masquée du menu. Un type sans entrée dans le menu est gardé.
+     * Si tous sont masqués, la liste est rendue entière : elle ne doit pas rester vide.
+     *
+     * @param array<int, string> $types
+     *
+     * @return array<int, string>
+     */
+    public static function visibleTypes(array $types): array
+    {
+        $hidden = self::getHidden();
+        if (count($hidden) === 0) {
+            return $types;
+        }
+
+        // Clé d'entrée => visible dans au moins un secteur.
+        $entries = [];
+        foreach (self::getMenuTypes() as $sector => $menu_types) {
+            foreach ($menu_types as $type) {
+                if (is_string($type) && $type !== '') {
+                    $key           = strtolower($type);
+                    $entries[$key] = ($entries[$key] ?? false)
+                        || (!isset($hidden[$sector][self::SECTOR]) && !isset($hidden[$sector][$key]));
+                }
+            }
+        }
+
+        $visible = [];
+        foreach ($types as $type) {
+            $key = strtolower($type);
+            if (!isset($entries[$key])) {
+                $key = self::PARENT_ENTRIES[$type]
+                    ?? (is_subclass_of($type, Item_Devices::class) ? self::DEVICES_ENTRY : $key);
+            }
+            if ($entries[$key] ?? true) {
+                $visible[] = $type;
+            }
+        }
+        return count($visible) > 0 ? $visible : $types;
     }
 
     /**

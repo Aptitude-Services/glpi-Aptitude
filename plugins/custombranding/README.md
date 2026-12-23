@@ -78,7 +78,14 @@ sont repliées mais gardées : en réaffichant la section, on retrouve ses entr�
 une par une. Les entrées cochées disparaissent, pour tous les profils :
 
 - du menu latéral ; un secteur dont toutes les entrées sont masquées disparaît aussi ;
-- de la recherche « Chercher dans le menu ».
+- de la recherche « Chercher dans le menu » ;
+- des types proposés pour rattacher un élément à un contrat : onglet *Éléments affectés* du
+  contrat et action groupée *Ajouter un élément* de la liste des contrats
+  (`inc/contracttypes.class.php`). *Salle serveur* suit l'entrée *Data centers*,
+  *Instance de base de données* suit *Bases de données*, et les composants suivent
+  *Composants* (secteur *Configuration*). Les éléments déjà rattachés restent affichés et
+  peuvent être retirés. *Utilisateur*, ajouté par GLPI, reste toujours proposé. Si tous les
+  types étaient masqués, la liste resterait entière.
 
 Ce n'est pas un réglage de droits : une page masquée reste accessible par son adresse et
 par les liens des autres pages, avec ses boutons « Ajouter », « Modèles »… en haut de page
@@ -747,6 +754,7 @@ custombranding/
 │   ├── computerfields.class.php Champs masqués de la fiche ordinateur
 │   ├── contractfields.class.php Champs masqués de la fiche contrat
 │   ├── contracttabs.class.php Onglets retirés de la fiche contrat
+│   ├── contracttypes.class.php Contrat : types masqués du menu absents du choix d'un élément
 │   ├── userfields.class.php   Champs masqués de la fiche utilisateur
 │   ├── userlabels.class.php   Traduction locale « Titre » → « Fonction », « Numéro » → « Référence de contrat »
 │   ├── userscope.class.php    Espace client : l'admin gère les utilisateurs de ses entités
@@ -972,6 +980,10 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
     responsable*, ni *Réseau*, ni *UUID*, ni *Source de mise à jour*. Modifier le nom d'un
     ordinateur qui a un type et un groupe, enregistrer : ils sont conservés. Décocher *Type*,
     enregistrer : il revient. Un matériel réseau garde tous ses champs.
+20 quater. **Types d'un contrat** : masquer *Baies* et *Composants* dans la carte *Menu*, puis
+    ouvrir l'onglet *Éléments affectés* d'un contrat : *Baie* et les composants ne sont plus
+    proposés, une baie déjà rattachée reste dans la liste. Même résultat dans *Actions >
+    Ajouter un élément* depuis la liste des contrats. Réafficher *Baies* : le type revient.
 21. **Espace client** (GLPI 12) : avec un contrat GOLD en cours sur l'entité d'un client,
     en simulant un utilisateur de cette entité : « Assistance 24x7 » à gauche de la cloche ;
     en simulant son admin (interface standard) : à gauche du menu utilisateur ; compte
