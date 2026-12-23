@@ -22,7 +22,8 @@ if (!defined('GLPI_ROOT')) {
  *    adresses sont refusées (erreur 403) ;
  *  - « Profils » n'est ouvert qu'à l'admin d'une entité, pour les profils de son entité
  *    (PluginCustombrandingEntityprofiles) ;
- *  - « Nouveau ticket » ouvre le même catalogue de formulaires que pour un utilisateur ;
+ *  - « Nouveau ticket » ouvre les mêmes formulaires que pour un utilisateur, d'où qu'il parte
+ *    (PluginCustombrandingPortal::getNewTicketUrl()) ;
  *  - son accueil est celui du portail (PluginCustombrandingPortal), si l'option est active.
  *
  * GLPI trouve la page demandée avant l'événement « kernel.controller » : c'est là que le plugin
@@ -128,16 +129,13 @@ class PluginCustombrandingClientpages
             return;
         }
 
-        if (
-            $path === '/front/ticket.form.php'
-            && $request->isMethod('GET')
-            && (int) ($input['id'] ?? 0) <= 0
-            && self::hasServiceCatalog()
-        ) {
-            $url = $request->getBasePath() . '/ServiceCatalog';
-            $event->setController(static function () use ($url) {
-                return new \Symfony\Component\HttpFoundation\RedirectResponse($url);
-            });
+        if ($path === '/front/ticket.form.php' && self::opensNewTicket($request->getMethod(), $input)) {
+            $url = PluginCustombrandingPortal::getNewTicketUrl();
+            if ($url !== null) {
+                $event->setController(static function () use ($url) {
+                    return new \Symfony\Component\HttpFoundation\RedirectResponse($url);
+                });
+            }
             return;
         }
 
@@ -161,6 +159,22 @@ class PluginCustombrandingClientpages
                 }
             });
         }
+    }
+
+    /**
+     * Formulaire de création d'un ticket demandé à GLPI : adresse sans ticket, ou bouton « Nouveau
+     * ticket pour cet élément » de l'onglet « Tickets » d'un matériel ou d'un utilisateur, qui
+     * envoie un formulaire. L'enregistrement d'un ticket (« add ») n'est pas concerné.
+     *
+     * @param string $method GET, POST…
+     * @param array  $input  paramètres de l'adresse et du formulaire
+     *
+     * @return bool
+     */
+    private static function opensNewTicket(string $method, array $input): bool
+    {
+        return (int) ($input['id'] ?? 0) <= 0
+            && ($method === 'GET' || (isset($input['_add_fromitem']) && !isset($input['add'])));
     }
 
     /**
@@ -269,14 +283,5 @@ class PluginCustombrandingClientpages
             unset($hidden['admin']['profile']);
         }
         return $hidden;
-    }
-
-    /**
-     * @return bool le catalogue de services est ouvert pour l'entité du compte
-     */
-    private static function hasServiceCatalog(): bool
-    {
-        $entity = Entity::getById((int) Session::getActiveEntity());
-        return $entity instanceof Entity && $entity->isServiceCatalogEnabled();
     }
 }

@@ -667,9 +667,22 @@ droits du profil.
 
 ### Même formulaire de ticket pour l'admin client
 
-« Nouveau ticket » ouvre pour l'admin client le catalogue de services et ses formulaires, comme
-pour un utilisateur, à la place du formulaire de l'interface standard. Si le catalogue est
-désactivé pour l'entité, le formulaire de GLPI reste affiché.
+L'admin client ouvre les mêmes formulaires qu'un utilisateur, jamais le grand formulaire de
+l'interface standard, qu'il parte du bouton « Nouveau ticket », du « + » de la liste des tickets
+ou de l'onglet *Tickets* d'un matériel ou d'un utilisateur :
+
+- un seul formulaire proposé par le bouton : il s'ouvre directement ;
+- plusieurs : le catalogue de services, ou le premier formulaire si le catalogue est désactivé
+  pour l'entité ou masqué (les autres sont dans la colonne de menu) ;
+- aucun formulaire ouvert au compte, ni catalogue : le formulaire de GLPI reste affiché.
+
+Si le **profil User** a ses propres tuiles d'accueil, l'admin client reçoit les mêmes : GLPI ne
+permet pas d'en régler sur un profil de l'interface standard, et lui donnerait celles de
+l'entité. Le **contrôle d'accès** de chaque formulaire s'applique toujours : un formulaire
+réservé au profil User reste fermé au profil Admin, il faut l'y ajouter.
+
+Depuis l'onglet *Tickets* d'un matériel, celui-ci n'est pas repris : il se choisit dans le
+formulaire, comme pour un utilisateur.
 
 ### L'admin client a la présentation du portail
 
@@ -996,6 +1009,10 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
     l'offre* aussi ; l'onglet *Contrats* d'un de ses ordinateurs n'a pas de formulaire
     d'ajout. En français, la fiche utilisateur affiche « Fonction », et le numéro d'un contrat
     « Référence de contrat ».
+    **Même formulaire de ticket** : en admin client puis en utilisateur, « Nouveau ticket » ouvre
+    la même page ; en admin client, le « + » de la liste des tickets et l'onglet *Tickets* d'un
+    ordinateur y mènent aussi. Recommencer avec le catalogue désactivé pour l'entité, puis avec
+    une tuile de formulaire ajoutée au profil User.
 
 ## Limites connues
 

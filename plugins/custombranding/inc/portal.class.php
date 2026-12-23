@@ -260,13 +260,38 @@ class PluginCustombrandingPortal
             return self::$tile_links;
         }
 
-        foreach ($manager::getInstance()->getVisibleTilesForSession($session_info) as $tile) {
+        foreach (self::getTiles($manager::getInstance(), $session_info) as $tile) {
             $link = self::describeTile($tile);
             if ($link !== null) {
                 self::$tile_links[] = $link;
             }
         }
         return self::$tile_links;
+    }
+
+    /**
+     * Tuiles de l'accueil visibles par le compte. GLPI ne permet de régler des tuiles que sur un
+     * profil de l'interface simplifiée : un admin client recevrait celles de l'entité même quand
+     * le profil User a les siennes, donc d'autres formulaires. Il reçoit celles du profil User ;
+     * le contrôle d'accès de chaque formulaire reste vérifié pour son propre compte.
+     *
+     * @param \Glpi\Helpdesk\Tile\TilesManager $manager
+     * @param \Glpi\Session\SessionInfo         $session_info
+     *
+     * @return array
+     */
+    private static function getTiles($manager, $session_info): array
+    {
+        if (self::isClientAdmin()) {
+            $profile = Profile::getById(PluginCustombrandingProfilechoice::getUserProfileId());
+            $tiles   = $profile instanceof Profile && $profile->acceptTiles() ? $manager->getTilesForItem($profile) : [];
+            if ($tiles !== []) {
+                return array_filter($tiles, static function ($tile) use ($session_info): bool {
+                    return $tile->isAvailable($session_info);
+                });
+            }
+        }
+        return $manager->getVisibleTilesForSession($session_info);
     }
 
     /**
@@ -312,6 +337,28 @@ class PluginCustombrandingPortal
      */
     public static function getNewTicketLinks(): array
     {
+        return array_values(self::getNewTicketEntries());
+    }
+
+    /**
+     * Page ouverte à la place du formulaire de création de GLPI : le seul formulaire du bouton
+     * « Nouveau ticket », sinon le catalogue, sinon le premier formulaire (les autres restent dans
+     * la colonne de menu).
+     *
+     * @return string|null null si rien n'est ouvert au compte : le formulaire de GLPI reste affiché
+     */
+    public static function getNewTicketUrl(): ?string
+    {
+        $entries = self::getNewTicketEntries();
+        $entry   = count($entries) > 1 && isset($entries['create_ticket']) ? $entries['create_ticket'] : reset($entries);
+        return $entry === false ? null : $entry['url'];
+    }
+
+    /**
+     * @return array<string, array{title: string, url: string, icon: string}> voir getNewTicketLinks()
+     */
+    private static function getNewTicketEntries(): array
+    {
         /** @var array $CFG_GLPI */
         global $CFG_GLPI;
 
@@ -331,8 +378,9 @@ class PluginCustombrandingPortal
             ];
         }
 
-        $shown = array_diff_key($links, PluginCustombrandingPortalmenu::getHidden());
-        return array_values($shown === [] ? $links : $shown);
+        // Les entrées masquées sont un réglage de la présentation moderne.
+        $shown = self::isEnabled() ? array_diff_key($links, PluginCustombrandingPortalmenu::getHidden()) : $links;
+        return $shown === [] ? $links : $shown;
     }
 
     /**

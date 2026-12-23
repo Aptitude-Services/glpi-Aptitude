@@ -85,6 +85,21 @@ class PluginCustombrandingProfilechoice
     }
 
     /**
+     * Profil d'un utilisateur client : « User », sinon le profil par défaut de GLPI.
+     *
+     * @return int
+     */
+    public static function getUserProfileId(): int
+    {
+        foreach (self::allowed() as $id => $name) {
+            if (mb_strtolower(trim($name)) === mb_strtolower(self::ALLOWED_NAMES[0])) {
+                return $id;
+            }
+        }
+        return (int) Profile::getDefault();
+    }
+
+    /**
      * Profil que recevra un utilisateur créé : celui choisi dans le formulaire, sinon le
      * profil par défaut (même règle que GLPI dans User::post_addItem).
      *
