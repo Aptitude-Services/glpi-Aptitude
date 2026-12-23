@@ -27,14 +27,14 @@
 
          <fieldset {{ inherits ? 'disabled' : '' }}>
             <legend class="form-label">{{ __('Mois avant la fin du contrat', 'formule') }}</legend>
-            <div class="row g-2">
+            {# Largeur fixe, et non une colonne de la grille : la case garde la place de deux chiffres et des flèches. #}
+            <div class="d-flex flex-wrap gap-2">
                {% for value in months %}
-                  <div class="col-6 col-md-4 col-xl-2">
-                     <div class="input-group">
-                        <input type="number" class="form-control" name="months[]" value="{{ value }}" min="1" max="{{ max_months }}" step="1"
-                               aria-label="{{ __('Échéance %d, en mois avant la fin', 'formule')|format(loop.index) }}">
-                        <span class="input-group-text">{{ __('mois', 'formule') }}</span>
-                     </div>
+                  <div class="input-group flex-nowrap w-auto">
+                     <input type="number" class="form-control flex-grow-0" style="width: 6.5rem; min-width: 6.5rem;"
+                            name="months[]" value="{{ value }}" min="1" max="{{ max_months }}" step="1"
+                            aria-label="{{ __('Échéance %d, en mois avant la fin', 'formule')|format(loop.index) }}">
+                     <span class="input-group-text">{{ __('mois', 'formule') }}</span>
                   </div>
                {% endfor %}
             </div>
