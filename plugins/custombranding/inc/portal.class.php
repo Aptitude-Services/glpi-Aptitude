@@ -303,8 +303,10 @@ class PluginCustombrandingPortal
 
     /**
      * Entrées du bouton « Nouveau ticket » : formulaires des tuiles, puis catalogue de services
-     * s'il est activé pour l'entité. Une entrée masquée du menu l'est aussi ici ; s'il n'en reste
-     * aucune, le bouton n'est pas affiché.
+     * s'il est activé pour l'entité. Une entrée masquée du menu l'est aussi ici, sauf s'il n'en
+     * reste aucune : le masquage vaut pour tous les clients, alors que les formulaires ouverts
+     * dépendent du compte ; il ne doit pas retirer à un compte son seul moyen de créer un ticket.
+     * Sans aucun formulaire ouvert au compte, ni catalogue, le bouton n'est pas affiché.
      *
      * @return array<int, array{title: string, url: string, icon: string}>
      */
@@ -313,26 +315,24 @@ class PluginCustombrandingPortal
         /** @var array $CFG_GLPI */
         global $CFG_GLPI;
 
-        $hidden = PluginCustombrandingPortalmenu::getHidden();
-        $links  = [];
+        $links = [];
         foreach (self::getTileLinks() as $link) {
-            if ($link['kind'] === 'form' && !isset($hidden[$link['key']])) {
-                $links[] = ['title' => $link['title'], 'url' => $link['url'], 'icon' => $link['icon']];
+            if ($link['kind'] === 'form') {
+                $links[$link['key']] = ['title' => $link['title'], 'url' => $link['url'], 'icon' => $link['icon']];
             }
         }
 
-        if (isset($hidden['create_ticket'])) {
-            return $links;
-        }
         $entity = Entity::getById(Session::getActiveEntity());
         if ($entity instanceof Entity && method_exists($entity, 'isServiceCatalogEnabled') && $entity->isServiceCatalogEnabled()) {
-            $links[] = [
+            $links['create_ticket'] = [
                 'title' => __('Service catalog'),
                 'url'   => rtrim((string) $CFG_GLPI['root_doc'], '/') . '/ServiceCatalog',
                 'icon'  => 'ti ti-apps',
             ];
         }
-        return $links;
+
+        $shown = array_diff_key($links, PluginCustombrandingPortalmenu::getHidden());
+        return array_values($shown === [] ? $links : $shown);
     }
 
     /**

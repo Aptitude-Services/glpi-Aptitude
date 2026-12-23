@@ -20,7 +20,8 @@ if (!defined('GLPI_ROOT')) {
  * Ce menu est construit après le masquage de la carte « Menu » (PluginCustombrandingMenu), qui
  * ne vise que les rubriques de l'interface standard : ses entrées ont donc leur propre réglage.
  *
- * Un formulaire ou le catalogue de services masqué disparaît aussi du bouton « Nouveau ticket »
+ * Un formulaire ou le catalogue de services masqué disparaît aussi du bouton « Nouveau ticket »,
+ * sauf pour un compte à qui il ne resterait rien pour créer un ticket
  * (PluginCustombrandingPortal::getNewTicketLinks()). Ce n'est qu'un filtre d'affichage : les
  * droits ne changent pas, la page reste accessible par son adresse.
  * « Tableau de bord » et « Mes tickets » ne sont pas masquables.

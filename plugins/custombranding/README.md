@@ -250,9 +250,12 @@ récemment ; au-delà, un message renvoie vers la recherche avancée.
 - *Entrées masquées du menu* (`inc/portalmenu.class.php`) : une case par formulaire des
   tuiles (de toutes les entités), plus *Catalogue de services*, *Réservations* et *FAQ*. Les
   entrées cochées disparaissent du menu des utilisateurs Self-Service et des admins clients,
-  ainsi que du bouton « Nouveau ticket » (formulaires et catalogue) ; s'il ne reste aucune
-  entrée, le bouton n'est pas affiché. *Tableau de bord* et *Mes tickets* restent toujours
-  affichés. Les droits ne changent pas : la page reste accessible par son adresse.
+  ainsi que du bouton « Nouveau ticket » (formulaires et catalogue). Exception : si tout ce
+  qu'un compte peut ouvrir est masqué, le bouton garde ces entrées, pour que ce compte puisse
+  toujours créer un ticket. Le bouton n'est absent que si aucun formulaire n'est ouvert au
+  compte (contrôle d'accès du formulaire, tuiles du profil ou de l'entité) et que le catalogue
+  est désactivé. *Tableau de bord* et *Mes tickets* restent toujours affichés. Les droits ne
+  changent pas : la page reste accessible par son adresse.
 - Feuille de style : `resources/portal.css`, insérée dans `front/branding.css.php` pour un
   utilisateur connecté sur l'interface simplifiée.
 - Script : `resources/portal.js`, servi par `front/portal.js.php` avec ses textes traduits.
