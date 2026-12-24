@@ -16,6 +16,7 @@ use Contract;
 use Glpi\Application\View\TemplateRenderer;
 use Log;
 use NotificationEvent;
+use Profile_User;
 use Session;
 use Ticket;
 use Ticket_Contract;
@@ -256,7 +257,39 @@ final class ContractEngineer
         if ($contracts_id > 0 && ($selected === [] || self::getActiveForContracts([$contracts_id]) === [])) {
             return __('Aucun ingénieur responsable actif : les tickets de ce contrat ne sont assignés à personne, et un ingénieur limité à ses tickets ne les voit pas.', 'formule');
         }
+        $closed = self::getWithoutAccess($contracts_id, $selected);
+        if ($closed !== []) {
+            return sprintf(
+                __('Pas d\'accès à ce client : %s. Être responsable ne donne aucun droit : dans l\'onglet Habilitations de l\'utilisateur, ajoutez son profil sur ce client, ou sur l\'entité racine avec « Récursif » à Oui.', 'formule'),
+                implode(', ', array_map(static fn(int $id): string => getUserName($id), $closed))
+            );
+        }
         return self::getNotificationWarning();
+    }
+
+    /**
+     * Responsables dont aucun profil qui traite des tickets n'est habilité sur l'entité du contrat.
+     *
+     * @param list<int> $users_ids
+     *
+     * @return list<int>
+     */
+    private static function getWithoutAccess(int $contracts_id, array $users_ids): array
+    {
+        $contract = Contract::getById($contracts_id);
+        if (!$contract instanceof Contract) {
+            return [];
+        }
+        $entities_id = (int) $contract->fields['entities_id'];
+
+        return array_values(array_filter(
+            $users_ids,
+            static fn(int $id): bool => !in_array(
+                $entities_id,
+                array_map('intval', Profile_User::getUserEntitiesForRight($id, Ticket::$rightname, Ticket::OWN)),
+                true
+            )
+        ));
     }
 
     /**
