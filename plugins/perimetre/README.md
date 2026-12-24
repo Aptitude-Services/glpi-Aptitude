@@ -1,0 +1,86 @@
+# Périmètre client (plugin GLPI)
+
+Adapte le formulaire de création de ticket à chaque client : il ne propose que les
+familles d'équipements utilisées chez lui ou couvertes par son contrat.
+
+État : **1.0.0**, testé sur une pile locale (GLPI 12.0.3-dev) : réglage par entité, question
+dans le formulaire, ticket créé avec l'équipement rattaché.
+
+## Ce que voit le client
+
+Dans « Signaler un incident » / « Demander un service », la question **Équipement concerné** :
+
+1. des boutons par famille : *Poste de travail, Serveur, Matériel réseau, Imprimante, Téléphone*,
+   seulement celles cochées pour son entité **et** dont il a au moins un équipement dans GLPI ;
+   s'il n'y en a qu'une, elle est déjà choisie ;
+2. la liste de **ses** équipements de cette famille (recherche possible), avec le lieu.
+
+L'équipement choisi est rattaché au ticket (section « Éléments »), ce qui permet aussi au plugin
+**formule** de retrouver le contrat qui le couvre, et ses ingénieurs responsables.
+
+Un ticket concerne toujours un équipement : il n'y a pas de choix « Autre ». Un client sans aucun
+équipement proposé voit un message qui l'invite à contacter son interlocuteur, et ne peut pas
+envoyer le formulaire (question obligatoire). Son parc doit donc être dans GLPI.
+
+Pourquoi des familles plutôt que les types GLPI : serveurs, machines virtuelles, postes fixes
+et portables sont tous des « Ordinateurs ». Retirer « Ordinateur » retirerait les serveurs.
+
+## Où se règle quoi
+
+| Réglage | Où |
+|---|---|
+| Familles proposées à un client | *Administration > Entités > (client)*, onglet **Formulaire de ticket** : un interrupteur par famille, avec le nombre d'équipements du client |
+| Héritage | Par défaut, une entité suit son entité parente (interrupteur « Même réglage que l'entité parente ») ; l'entité racine sans réglage propose tout. Les sites d'un client (sous-entités) suivent donc le client. |
+| Types d'ordinateur « Serveurs » | *Configuration > Plugins > Périmètre client* (clé à molette). Tant que la liste n'est pas enregistrée, elle est déduite des noms (*Serveur*, *Server*, *Machine virtuelle*…), y compris pour les types créés plus tard par l'inventaire. |
+| Rattachement au ticket | Formulaire > onglet *Destinations* > ticket > section *Éléments associés* : « Équipement du client », activé par défaut. |
+
+Le profil garde le dernier mot : une famille dont le type n'est pas dans *Profils > Assistance >
+Types d'éléments associables* n'est pas proposée.
+
+Droits : voir l'onglet = lire les entités ; le modifier = modifier les entités.
+
+## Mise en place dans un formulaire
+
+**Option A, à la main** (formulaire déjà en production) : *Administration > Formulaires >
+Signaler un incident*, supprimer la question « Type d'équipement » et les 4 questions
+« Équipement », ajouter une question de type *Élément > Équipement du client* nommée
+« Équipement concerné » (obligatoire), enregistrer. Rien à régler dans la destination.
+Même chose pour « Demander un service ».
+
+**Option B, import** : un export GLPI des formulaires qui contiennent déjà cette question
+(*Administration > Formulaires > Importer*). L'import exige le plugin installé et activé.
+
+## Installation / mise à jour sur le serveur
+
+Un nouveau fichier du plugin s'ajoute avec `git add -f` : le dépôt ignore `/plugins/*`.
+
+```bash
+# Après « git pull », copier plugins/perimetre dans le dossier marketplace de GLPI, puis :
+php bin/console plugin:install --username=glpi perimetre
+php bin/console plugin:activate perimetre
+php bin/console cache:clear
+```
+
+## Limites connues
+
+- Familles fixes (5). Écrans, périphériques, logiciels : à ajouter dans `src/Family.php` si besoin.
+- La question liste tout le parc du client, quel que soit le réglage « Matériel de l'utilisateur »
+  du profil (c'était déjà le cas avec les questions « Équipement » précédentes).
+- Un technicien qui remplit le formulaire sur l'entité racine voit le parc de tous les clients
+  (le nom de l'entité est alors ajouté à chaque équipement).
+- Désinstaller le plugin supprime le réglage des entités ; les questions « Équipement du client »
+  des formulaires ne s'afficheraient plus : les retirer avant.
+- Un formulaire exporté pendant que le plugin est actif le demande à l'import (GLPI ajoute
+  les champs de destination des plugins à l'export).
+
+## Fichiers
+
+| Fichier | Rôle |
+|---|---|
+| `setup.php` | Onglet d'entité, page de configuration, question et champ de destination |
+| `hook.php` | Table `glpi_plugin_perimetre_entityscopes` (une ligne par entité réglée), purge |
+| `src/Family.php` | Les 5 familles, types « serveurs », parc d'un client, choix proposés à la session |
+| `src/EntityScope.php` | Réglage par entité (héritage) et onglet « Formulaire de ticket » |
+| `src/QuestionTypeClientEquipment.php` | Question « Équipement du client » : affichage, contrôle, réponse |
+| `src/ClientEquipmentField.php` (+ `Config`) | Destination : rattache l'équipement au ticket |
+| `front/entityscope.form.php`, `front/config.form.php` | Enregistrement des deux écrans |

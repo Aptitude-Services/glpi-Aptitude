@@ -1,0 +1,310 @@
+<?php
+
+/**
+ * -------------------------------------------------------------------------
+ * Périmètre – plugin GLPI
+ * -------------------------------------------------------------------------
+ * @license   GPLv3+ https://www.gnu.org/licenses/gpl-3.0.html
+ * -------------------------------------------------------------------------
+ */
+
+namespace GlpiPlugin\Perimetre;
+
+use Computer;
+use ComputerType;
+use Config;
+use NetworkEquipment;
+use Phone;
+use Printer;
+use Session;
+
+use function Safe\json_decode;
+use function Safe\json_encode;
+
+/**
+ * Familles d'équipements proposées dans le formulaire de ticket.
+ *
+ * Une famille = un type GLPI, sauf les ordinateurs, coupés en deux selon leur
+ * type d'ordinateur : serveurs (physiques et virtuels) et postes de travail.
+ * Sans ce découpage, retirer les postes d'un client retirerait aussi ses serveurs.
+ */
+final class Family
+{
+    public const WORKSTATION = 'workstation';
+    public const SERVER      = 'server';
+    public const NETWORK     = 'network';
+    public const PRINTER     = 'printer';
+    public const PHONE       = 'phone';
+
+    private const CONFIG_CONTEXT      = 'plugin:perimetre';
+    private const CONFIG_SERVER_TYPES = 'server_computertypes';
+
+    /** Noms de types d'ordinateur reconnus comme serveurs tant que la liste n'a pas été réglée. */
+    private const SERVER_TYPE_PATTERN = '/serveur|server|virtu/i';
+
+    /** @var list<int>|null */
+    private static ?array $server_type_ids = null;
+
+    /**
+     * @return array<string, array{itemtype: class-string, label: string, one: string, icon: string}>
+     */
+    public static function all(): array
+    {
+        return [
+            self::WORKSTATION => [
+                'itemtype' => Computer::class,
+                'label'    => __('Postes de travail', 'perimetre'),
+                'one'      => __('Poste de travail', 'perimetre'),
+                'icon'     => 'ti ti-device-desktop',
+            ],
+            self::SERVER => [
+                'itemtype' => Computer::class,
+                'label'    => __('Serveurs', 'perimetre'),
+                'one'      => __('Serveur', 'perimetre'),
+                'icon'     => 'ti ti-server',
+            ],
+            self::NETWORK => [
+                'itemtype' => NetworkEquipment::class,
+                'label'    => __('Matériel réseau', 'perimetre'),
+                'one'      => __('Matériel réseau', 'perimetre'),
+                'icon'     => 'ti ti-network',
+            ],
+            self::PRINTER => [
+                'itemtype' => Printer::class,
+                'label'    => __('Imprimantes', 'perimetre'),
+                'one'      => __('Imprimante', 'perimetre'),
+                'icon'     => 'ti ti-printer',
+            ],
+            self::PHONE => [
+                'itemtype' => Phone::class,
+                'label'    => __('Téléphones', 'perimetre'),
+                'one'      => __('Téléphone', 'perimetre'),
+                'icon'     => 'ti ti-phone',
+            ],
+        ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function keys(): array
+    {
+        return array_keys(self::all());
+    }
+
+    // ---------------------------------------------------------------------
+    // Serveurs : types d'ordinateur
+    // ---------------------------------------------------------------------
+
+    /**
+     * Types d'ordinateur classés en « Serveurs ».
+     *
+     * Tant que la liste n'a pas été enregistrée (Configuration > Plugins >
+     * Périmètre client), elle est déduite des noms : Serveur, Server, Machine virtuelle…
+     * Les types créés plus tard par l'inventaire sont ainsi reconnus.
+     *
+     * @return list<int>
+     */
+    public static function getServerTypeIds(): array
+    {
+        /** @var \DBmysql $DB */
+        global $DB;
+
+        if (self::$server_type_ids !== null) {
+            return self::$server_type_ids;
+        }
+
+        $stored = Config::getConfigurationValue(self::CONFIG_CONTEXT, self::CONFIG_SERVER_TYPES);
+        if (is_string($stored) && $stored !== '') {
+            $ids = json_decode($stored, true);
+            if (is_array($ids)) {
+                return self::$server_type_ids = array_values(array_unique(array_map('intval', $ids)));
+            }
+        }
+
+        $ids = [];
+        foreach ($DB->request(['SELECT' => ['id', 'name'], 'FROM' => ComputerType::getTable()]) as $row) {
+            if (preg_match(self::SERVER_TYPE_PATTERN, (string) $row['name']) === 1) {
+                $ids[] = (int) $row['id'];
+            }
+        }
+        return self::$server_type_ids = $ids;
+    }
+
+    public static function isServerTypeListSaved(): bool
+    {
+        $stored = Config::getConfigurationValue(self::CONFIG_CONTEXT, self::CONFIG_SERVER_TYPES);
+        return is_string($stored) && $stored !== '';
+    }
+
+    /**
+     * @param array<mixed> $ids
+     */
+    public static function saveServerTypeIds(array $ids): void
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids), static fn(int $id) => $id > 0)));
+        Config::setConfigurationValues(self::CONFIG_CONTEXT, [self::CONFIG_SERVER_TYPES => json_encode($ids)]);
+        self::$server_type_ids = null;
+    }
+
+    public static function deleteConfig(): void
+    {
+        Config::deleteConfigurationValues(self::CONFIG_CONTEXT, [self::CONFIG_SERVER_TYPES]);
+    }
+
+    // ---------------------------------------------------------------------
+    // Équipements d'une famille
+    // ---------------------------------------------------------------------
+
+    /**
+     * Critères SQL propres à la famille (en plus de l'entité).
+     *
+     * @return array<mixed>
+     */
+    private static function familyCriteria(string $family): array
+    {
+        $table = self::all()[$family]['itemtype']::getTable();
+        $where = [
+            "$table.is_deleted"  => 0,
+            "$table.is_template" => 0,
+        ];
+
+        $server_types = self::getServerTypeIds();
+        if ($family === self::SERVER) {
+            // Aucun type serveur connu : aucun serveur.
+            $where["$table.computertypes_id"] = $server_types === [] ? [-1] : $server_types;
+        } elseif ($family === self::WORKSTATION && $server_types !== []) {
+            $where[] = ['NOT' => ["$table.computertypes_id" => $server_types]];
+        }
+
+        return $where;
+    }
+
+    /**
+     * Nombre d'équipements de la famille dans les entités données.
+     *
+     * @param list<int> $entities
+     */
+    public static function countItems(string $family, array $entities): int
+    {
+        /** @var \DBmysql $DB */
+        global $DB;
+
+        if ($entities === []) {
+            return 0;
+        }
+        $table = self::all()[$family]['itemtype']::getTable();
+        $row = $DB->request([
+            'COUNT' => 'cpt',
+            'FROM'  => $table,
+            'WHERE' => self::familyCriteria($family) + ["$table.entities_id" => $entities],
+        ])->current();
+
+        return (int) ($row['cpt'] ?? 0);
+    }
+
+    /**
+     * Équipements de la famille dans les entités données, pour une liste déroulante.
+     *
+     * Libellé : nom, puis lieu ; avec le nom de l'entité quand plusieurs entités
+     * sont visibles (technicien sur l'entité racine, client avec des sites).
+     *
+     * @param list<int> $entities
+     * @return array<string, string> "Itemtype_id" => libellé, trié par nom
+     */
+    public static function getItems(string $family, array $entities, bool $with_entity = false): array
+    {
+        /** @var \DBmysql $DB */
+        global $DB;
+
+        if ($entities === []) {
+            return [];
+        }
+        $itemtype = self::all()[$family]['itemtype'];
+        $table    = $itemtype::getTable();
+
+        $iterator = $DB->request([
+            'SELECT'    => [
+                "$table.id",
+                "$table.name",
+                "$table.serial",
+                'glpi_locations.completename AS location',
+                'glpi_entities.completename AS entity',
+            ],
+            'FROM'      => $table,
+            'LEFT JOIN' => [
+                'glpi_locations' => ['ON' => ['glpi_locations' => 'id', $table => 'locations_id']],
+                'glpi_entities'  => ['ON' => ['glpi_entities' => 'id', $table => 'entities_id']],
+            ],
+            'WHERE'     => self::familyCriteria($family) + ["$table.entities_id" => $entities],
+            'ORDER'     => ["$table.name"],
+        ]);
+
+        $items = [];
+        foreach ($iterator as $row) {
+            $label = trim((string) $row['name']);
+            if ($label === '') {
+                $label = trim((string) $row['serial']) !== ''
+                    ? sprintf(__('N° de série %s', 'perimetre'), $row['serial'])
+                    : sprintf(__('%1$s n° %2$d', 'perimetre'), self::all()[$family]['one'], $row['id']);
+            }
+            $details = [];
+            if (!empty($row['location'])) {
+                $details[] = $row['location'];
+            }
+            if ($with_entity && !empty($row['entity'])) {
+                $details[] = $row['entity'];
+            }
+            if ($details !== []) {
+                $label .= ' — ' . implode(' — ', $details);
+            }
+            $items[$itemtype . '_' . $row['id']] = $label;
+        }
+
+        return $items;
+    }
+
+    // ---------------------------------------------------------------------
+    // Ce que voit la personne connectée
+    // ---------------------------------------------------------------------
+
+    /**
+     * Familles proposées à la personne connectée, avec leurs équipements.
+     *
+     * Une famille est proposée si elle est cochée pour l'entité de l'équipement
+     * (onglet « Formulaire de ticket » du client), si son type est associable
+     * dans le profil (Profils > Assistance) et si le client en a au moins un.
+     *
+     * @return array<string, array{itemtype: class-string, label: string, one: string, icon: string, items: array<string, string>}>
+     */
+    public static function getChoicesForSession(): array
+    {
+        $entities = array_values(array_map('intval', Session::getActiveEntities()));
+        if ($entities === []) {
+            return [];
+        }
+
+        $profile_types = $_SESSION['glpiactiveprofile']['helpdesk_item_type'] ?? [];
+        if (!is_array($profile_types)) {
+            $profile_types = [];
+        }
+
+        $choices = [];
+        foreach (self::all() as $family => $definition) {
+            if (!in_array($definition['itemtype'], $profile_types, true)) {
+                continue;
+            }
+            $allowed_entities = array_values(array_filter(
+                $entities,
+                static fn(int $entities_id) => in_array($family, EntityScope::getFamiliesForEntity($entities_id), true)
+            ));
+            $items = self::getItems($family, $allowed_entities, count($entities) > 1);
+            if ($items === []) {
+                continue;
+            }
+            $choices[$family] = $definition + ['items' => $items];
+        }
+
+        return $choices;
+    }
+}
