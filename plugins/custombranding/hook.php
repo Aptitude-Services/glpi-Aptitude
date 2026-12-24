@@ -21,7 +21,7 @@
  */
 function plugin_custombranding_load_classes()
 {
-    foreach (['toolbox', 'image', 'config', 'hometabs', 'formfields', 'formtabs', 'userfields', 'usertabs', 'contractfields', 'contracttabs', 'userlabels', 'idprivacy', 'ticketref', 'entityprofiles', 'entitytitles'] as $name) {
+    foreach (['toolbox', 'image', 'config', 'hometabs', 'formfields', 'formtabs', 'userfields', 'usertabs', 'contractfields', 'contracttabs', 'userlabels', 'idprivacy', 'ticketref', 'entityprofiles', 'entitytitles', 'teamprofiles'] as $name) {
         $class = 'PluginCustombranding' . ucfirst($name);
         if (!class_exists($class)) {
             require_once __DIR__ . '/inc/' . $name . '.class.php';
@@ -64,6 +64,8 @@ function plugin_custombranding_install()
     if (count($missing) > 0) {
         Config::setConfigurationValues(PluginCustombrandingConfig::CONTEXT, $missing);
     }
+
+    PluginCustombrandingContractfields::hideSupportHoursOnce();
 
     if (PluginCustombrandingToolbox::isGlpi12OrLater()) {
         PluginCustombrandingUserlabels::install();
@@ -131,6 +133,7 @@ function plugin_custombranding_redefine_menus($menu)
     if (PluginCustombrandingToolbox::isGlpi12OrLater()) {
         $menu = PluginCustombrandingContractscope::adaptMenu($menu);
         $menu = PluginCustombrandingEntityprofiles::adaptMenu($menu);
+        $menu = PluginCustombrandingClientpages::adaptMenu($menu);
     }
 
     // Portail self-service moderne : formulaires des tuiles dans le menu, libellés adaptés.
@@ -190,6 +193,7 @@ function plugin_custombranding_change_profile()
     PluginCustombrandingEntityprivacy::applyToSession();
     PluginCustombrandingIdprivacy::applyToSession();
     PluginCustombrandingPortal::applyLayoutToSession();
+    PluginCustombrandingTeamprofiles::applyToSession();
 }
 
 function plugin_custombranding_change_entity($params = null)
@@ -251,6 +255,8 @@ function plugin_custombranding_post_init()
     PluginCustombrandingContracttypes::postInit();
     PluginCustombrandingEntityprofiles::postInit();
     PluginCustombrandingEntitytitles::postInit();
+    PluginCustombrandingTicketlist::postInit();
+    PluginCustombrandingTeamprofiles::postInit();
 }
 
 /**
@@ -266,6 +272,7 @@ function plugin_custombranding_pre_item_list($params)
     PluginCustombrandingIdprivacy::preItemList($params);
     PluginCustombrandingContractlabels::preItemList($params);
     PluginCustombrandingContractprivacy::preItemList($params);
+    PluginCustombrandingTicketlist::preItemList($params);
 }
 
 /**
@@ -335,6 +342,8 @@ function plugin_custombranding_pre_show_tab($params)
     if (PluginCustombrandingToolbox::isGlpi12OrLater()) {
         PluginCustombrandingContractprivacy::preShowTab($params);
         PluginCustombrandingContractlinks::preShowTab($params);
+        // Profil limité à ses tickets : onglet « Tickets » d'un contrat sans ceux des autres.
+        PluginCustombrandingTeamprofiles::preShowTab($params);
     }
 }
 
@@ -349,6 +358,7 @@ function plugin_custombranding_pre_show_tab($params)
 function plugin_custombranding_post_show_tab($params)
 {
     if (PluginCustombrandingToolbox::isGlpi12OrLater()) {
+        PluginCustombrandingTeamprofiles::postShowTab($params);
         PluginCustombrandingContractlinks::postShowTab($params);
         PluginCustombrandingContractprivacy::postShowTab($params);
     }

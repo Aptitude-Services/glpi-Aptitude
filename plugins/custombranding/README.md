@@ -29,6 +29,10 @@ Personnalise l'identité visuelle de GLPI **sans modifier le cœur** de l'applic
   « (Arborescence) » (voir ci-dessous) ;
 - menu : masquer les entrées inutiles (PDU, Baies, Global…) ou une section entière
   (Gestion, Outils…) pour tous les profils (voir ci-dessous) ;
+- profils de l'équipe (GLPI 12) : masquer *Administration* et *Configuration* pour certains
+  profils, et limiter un profil à ses tickets (voir ci-dessous) ;
+- en-tête (GLPI 12) : une cloche de notifications pour tous les profils, une seule recherche
+  par page, plus de bouton *Find menu* (voir ci-dessous) ;
 - onglets de l'accueil : masquer *Vue personnelle*, *Vue globale*, *Flux RSS*, *Tous*…
   pour tous les profils (voir ci-dessous) ;
 - intitulés : masquer des groupes ou des intitulés de la page *Configuration > Intitulés*
@@ -107,6 +111,45 @@ par les liens des autres pages, avec ses boutons « Ajouter », « Modèles »�
   (ex. `{"management":["__sector"]}`).
 - Hors production (environnement de développement ou de test), GLPI régénère le menu de
   la session à chaque appel : la page de réglage le refiltre après avoir lu le menu.
+
+### Profils de l'équipe
+
+Carte *Profils de l'équipe* (GLPI 12), une ligne par profil de l'interface standard, sauf ceux
+que les clients créent pour leur entité :
+
+- *Administration* et *Configuration* : le menu entier disparaît pour ce profil. Seul l'affichage
+  change, pas les droits. On ne peut pas masquer *Configuration* à son propre profil.
+- *Ses tickets seulement* : le profil ne voit que les tickets qui lui sont attribués (à lui ou à
+  un de ses groupes) et ceux dont il est demandeur ou observateur, même quand ils sont nouveaux.
+  Les droits *Voir tous les tickets* et *Voir les nouveaux tickets* du profil sont retirés le temps
+  de la session : listes, fiches, recherche, tableaux de bord et API suivent. L'onglet *Tickets* d'un
+  contrat ne montre que les siens. Le profil enregistré dans GLPI ne change pas : le réglage
+  décoché, tout revient.
+- Un ticket assigné à personne n'est vu que par les profils qui voient tous les tickets. Avec le
+  plugin formule, cela n'arrive que si le contrat du ticket n'a pas d'ingénieur actif (sa fiche
+  l'affiche), ou si le client n'a aucun contrat en cours.
+- Réglage d'origine : les trois options pour les profils dont le nom contient « ingénieur » ou
+  « engineer », rien pour les autres.
+- Un compte client n'est jamais concerné, même avec un profil réglé ici.
+- Qui reçoit les tickets d'un contrat : plugin formule, champ *Ingénieurs responsables* de la
+  fiche contrat.
+- Stockage : clé `team_profiles`, ex. `{"9":{"hide":["admin","config"],"own_tickets":true}}`,
+  vide = réglage d'origine (`inc/teamprofiles.class.php`).
+
+### En-tête : cloche, recherche unique
+
+- **Cloche** (`inc/bell.class.php`, `front/bell.php`, `public/js/bell.js`) : à droite de l'en-tête,
+  pour tous les profils. Elle liste, dans la limite des tickets que l'utilisateur voit, les nouveaux
+  tickets, ceux qui lui sont attribués et qu'il n'a pas pris en compte, et ceux où un client a
+  répondu en dernier. En interface simplifiée sans le portail : ses tickets en attente. Le nombre
+  est relu à chaque page, au retour sur l'onglet et de temps en temps tant que l'utilisateur est
+  actif. Le portail garde sa propre cloche.
+  Une session expirée ne relance pas de connexion.
+- **Une seule recherche** (`public/css/header.css`) : quand la page a sa propre recherche visible
+  (accueil du portail, catalogue de services, base de connaissances, liste avec *Afficher le
+  formulaire de recherche*), celle de l'en-tête est masquée. Une liste dont la recherche est repliée
+  derrière son icône garde celle de l'en-tête.
+- ***Find menu*** : le bouton est masqué pour tous ; le raccourci clavier de GLPI reste.
 
 ### Onglets de l'accueil masqués
 
@@ -187,6 +230,10 @@ que pour la fiche utilisateur (mêmes classes de base `formfields.class.php` et
   *Contenu de l'offre*…). Toujours affiché : l'onglet principal.
 - Réglage d'origine (choix du 2026-12-21) : champs *Statut*, *Lieu*, *Numéro comptable* et,
   depuis le 2026-12-22, *Heures d'intervention* ; onglets *Coûts*, *Fournisseurs*, *Liens*, *Notes* et *Base de connaissances*.
+- *Heures d'intervention* est masqué une fois de plus au passage en 1.5.0, même si un réglage
+  avait été enregistré sans lui ; le décocher ensuite est respecté.
+- **Ordre des onglets** (`public/js/contracttabsorder.js`) : Contrat, Contenu de l'offre, SLA,
+  Éléments affectés, Tickets, Rapports, les autres (*Documents*…), puis Historique et Tous.
 - Les données ne changent pas : coûts, fournisseurs, liens, notes restent liés au contrat
   (un fournisseur reste visible depuis sa fiche).
 - Stockage : clés `contract_fields_hidden` (ex. `["states_id","locations_id"]`) et
@@ -262,8 +309,9 @@ Elle ne change que l'interface simplifiée (profil Self-Service) :
 - **accueil** : quatre indicateurs (tickets en cours avec demandes / incidents et part prise
   en charge, tickets en attente d'action, résolus ce mois avec l'écart au mois dernier,
   temps moyen de prise en charge sur 90 jours), puis le tableau *Mes demandes et tickets* :
-  onglets En cours / En attente / Résolus-clos, filtres texte, catégorie, statut et date de
-  création, tri par colonne, pagination 10 / 25 / 50, clic sur la ligne pour ouvrir le ticket.
+  onglets En cours / En attente / Résolus-clos, filtres texte, statut et date de création, tri par
+  colonne, pagination 10 / 25 / 50, clic sur la ligne pour ouvrir le ticket. Colonnes : référence,
+  titre, type, date d'ouverture, demandeur, priorité, dernière modification, statut.
 
 Les tickets et les chiffres sont ceux que l'utilisateur voit dans GLPI (mêmes critères que
 la liste *Mes tickets* et les tableaux de bord : demandeur, observateur, groupe, validation
@@ -413,6 +461,7 @@ côté client »).
 |---|---|---|
 | Nouveau | Reçu | « En attente de prise en charge » |
 | Nouveau ou Validation, validation demandée | Validation | « En attente de validation », « Validation refusée » (orange) ou « Validée · en attente de prise en charge » |
+| En cours (attribué), pas encore pris en compte (ingénieur assigné d'office par le contrat) | Reçu | « En attente de prise en charge » |
 | En cours (attribué) | Pris en charge | « Par le support Aptitude » (nom de l'application, carte *Nom de l'application* ; à défaut « Un technicien s'en occupe ») |
 | En cours (planifié) | Pris en charge | « Intervention le 15/12 à 14:00 » : début de la prochaine tâche planifiée que l'utilisateur peut voir ; sinon « Intervention planifiée » |
 | En attente | Pris en charge, en orange avec une pause | Motif d'attente choisi par le technicien ; sans motif, « En attente » |
@@ -687,6 +736,15 @@ client garde les formulaires de l'entité.
 Depuis l'onglet *Tickets* d'un matériel, celui-ci n'est pas repris : il se choisit dans le
 formulaire, comme pour un utilisateur.
 
+### Liste « Mes tickets » d'un compte client
+
+- Colonnes : référence, titre, date d'ouverture, demandeur, ingénieur, priorité, dernière
+  modification, statut. Ni catégorie ni temps de résolution. Un compte qui a choisi ses propres
+  colonnes dans GLPI les garde.
+- Pour tous les profils, « Demandeur - Demandeur » devient « Demandeur » et « Attribué à -
+  Technicien » devient « Ingénieur » (`inc/ticketlist.class.php`).
+- Les boutons *Gabarits* et *Kanban global* disparaissent pour les comptes clients.
+
 ### L'admin client a la présentation du portail
 
 Avec le portail self-service moderne, l'admin client garde l'interface standard et ses droits,
@@ -737,6 +795,7 @@ custombranding/
 ├── setup.php                  Métadonnées, compatibilité, hooks, droits
 ├── hook.php                   Installation / mise à jour / désinstallation, hooks change_entity, change_profile, redefine_menus et display_central
 ├── inc/
+│   ├── bell.class.php         Cloche de l'en-tête : groupes et tickets affichés
 │   ├── clientaccount.class.php  Espace client : compte client (sans habilitation sur la racine)
 │   ├── clientpages.class.php  Espace client : menus et pages fermés à l'admin client, son accueil
 │   ├── config.class.php       Configuration (API Config de GLPI) + formulaire
@@ -762,6 +821,8 @@ custombranding/
 │   ├── profilechoice.class.php  Espace client : profils attribuables par l'admin
 │   ├── searchoptions.class.php  Espace client : options de recherche modifiées le temps d'une page
 │   ├── stylesheet.class.php   Génération de la feuille de style dynamique
+│   ├── teamprofiles.class.php Profils de l'équipe : menus masqués, « Ses tickets seulement »
+│   ├── ticketlist.class.php   Liste des tickets : titres des colonnes, colonnes des comptes clients
 │   ├── ticketprogress.class.php Espace client : frise d'étapes du ticket
 │   ├── ticketref.class.php    Espace client : référence des tickets propre à chaque entité
 │   ├── toolbox.class.php      Compatibilité GLPI 10/11, URL, échappement, couleurs, cache HTTP
@@ -777,6 +838,7 @@ custombranding/
 │   ├── usertabs.class.php     Onglets retirés de la fiche utilisateur
 │   └── uservisibility.class.php Espace client : utilisateurs de ses entités visibles
 ├── front/
+│   ├── bell.php               Contenu de la cloche, en JSON (session requise)
 │   ├── config.form.php        Page d'administration (clé à molette)
 │   ├── contracttabs.js.php    Script des onglets retirés de la fiche contrat (session requise)
 │   ├── entitylogo.form.php    Enregistrement de l'onglet « Logo » d'une entité (session requise)
@@ -798,6 +860,9 @@ custombranding/
 │   ├── portal.js              Barre du haut, menu actif, filtres / tri / pagination de l'accueil
 │   └── formtabs.js            Liste des petits écrans et onglet ouvert, fiches utilisateur et contrat
 ├── public/images/login-illustration.jpg   Illustration par défaut
+├── public/css/header.css      En-tête : recherche unique, « Find menu » masqué, style de la cloche
+├── public/js/bell.js          Cloche de l'en-tête
+├── public/js/contracttabsorder.js  Ordre des onglets de la fiche contrat
 ├── public/css/progress.css    Espace client : style de la frise d'étapes
 ├── public/css/formula.css     Espace client : style du badge de la formule
 ├── public/css/contractprivacy.css  Espace client : titres des onglets Coûts et Fournisseurs d'un contrat
@@ -1000,6 +1065,11 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
     ouvrir l'onglet *Éléments affectés* d'un contrat : *Baie* et les composants ne sont plus
     proposés, une baie déjà rattachée reste dans la liste. Même résultat dans *Actions >
     Ajouter un élément* depuis la liste des contrats. Réafficher *Baies* : le type revient.
+20 quinquies. **Profils de l'équipe** (GLPI 12) : avec un profil « Ingénieur » qui a *Voir tous les
+    tickets*, simuler un de ses utilisateurs : ni *Administration* ni *Configuration* dans le menu ;
+    la liste des tickets montre les siens, pas ceux d'un collègue ni un nouveau ticket assigné à
+    personne, dont l'adresse directe est refusée. La cloche et l'onglet *Tickets* d'un contrat
+    suivent. En Super-Admin, tout est visible.
 21. **Espace client** (GLPI 12) : avec un contrat GOLD en cours sur l'entité d'un client,
     en simulant un utilisateur de cette entité : « Assistance 24x7 » à gauche de la cloche ;
     en simulant son admin (interface standard) : à gauche du menu utilisateur ; compte
@@ -1030,6 +1100,9 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
 - Espace client, contrats : « Ajouter / Retirer un document » reste dans les actions groupées
   de la liste des contrats, et un contrat reste proposé dans l'onglet *Éléments* d'un
   document ; GLPI n'offre pas de point d'accroche pour les retirer, l'enregistrement est refusé.
+- Profils de l'équipe : une page masquée du menu reste accessible par son adresse si le profil en a
+  le droit. « Ses tickets seulement » limite les tickets, pas les contrats ni les équipements.
+- En-tête : la recherche unique repose sur `:has()` ; un navigateur plus ancien garde les deux.
 - GLPI 13 et au-delà : refusé par la borne `12.0.99` tant que la compatibilité n'a pas été vérifiée.
 - GLPI 10 : les couleurs compilées par Bootstrap 5.1 sont surchargées pour les composants
   principaux ; quelques éléments secondaires peuvent garder la couleur de la palette.

@@ -85,7 +85,7 @@ class PluginCustombrandingTicketprogress
             $current = 'clos';
         } elseif ($status === CommonITILObject::SOLVED) {
             $current = 'resolu';
-        } elseif (in_array($status, [CommonITILObject::ASSIGNED, CommonITILObject::PLANNED, CommonITILObject::WAITING], true)) {
+        } elseif (self::isTaken($status, (int) ($fields['takeintoaccount_delay_stat'] ?? 0))) {
             $current = 'prise';
         } elseif ($has_validation) {
             // Nouveau ou « Validation » : la validation est l'étape du moment.
@@ -152,6 +152,22 @@ class PluginCustombrandingTicketprogress
         }
 
         return ['steps' => $result, 'detail' => $detail, 'waiting' => $waiting];
+    }
+
+    /**
+     * Ticket non résolu déjà pris en charge ? Assigné d'office à l'ingénieur responsable du contrat
+     * (plugin formule) ou par une règle, un ticket est « En cours (attribué) » avant que quelqu'un
+     * n'y ait touché : GLPI n'a alors pas de délai de prise en charge.
+     *
+     * @param int $status
+     * @param int $delay  délai de prise en charge, en secondes (0 : pas encore pris en charge)
+     *
+     * @return bool
+     */
+    public static function isTaken(int $status, int $delay): bool
+    {
+        return in_array($status, [CommonITILObject::PLANNED, CommonITILObject::WAITING], true)
+            || ($status === CommonITILObject::ASSIGNED && $delay > 0);
     }
 
     /**

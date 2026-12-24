@@ -500,7 +500,7 @@ class PluginCustombrandingPortal
      *
      * @return array critères pour $DB->request()
      */
-    private static function getBaseCriteria(array $select, array $where = []): array
+    public static function getBaseCriteria(array $select, array $where = []): array
     {
         $table  = Ticket::getTable();
         $fields = [];
@@ -534,7 +534,7 @@ class PluginCustombrandingPortal
 
         $table    = Ticket::getTable();
         $criteria = self::getBaseCriteria(
-            ['id', 'name', 'type', 'status', 'priority', 'date', 'date_mod', 'itilcategories_id']
+            ['id', 'name', 'type', 'status', 'priority', 'date', 'date_mod']
         );
         $criteria['ORDER'] = [$table . '.date_mod DESC', $table . '.id DESC'];
         $criteria['LIMIT'] = self::MAX_TICKETS;
@@ -546,9 +546,12 @@ class PluginCustombrandingPortal
 
         // Référence propre à l'entité (GLPI 12) ; sinon l'identifiant du ticket.
         $has_references = PluginCustombrandingTicketref::isReady();
-        $references     = PluginCustombrandingTicketref::getMany(array_map('intval', array_column($tickets, 'id')));
+        $ids            = array_map('intval', array_column($tickets, 'id'));
+        $references     = PluginCustombrandingTicketref::getMany($ids);
+        $requesters     = self::getRequesters($ids);
         foreach ($tickets as &$ticket) {
             $id        = (int) $ticket['id'];
+            $ticket['requester'] = implode(', ', $requesters[$id] ?? []);
             $reference = $references[$id] ?? null;
             if ($has_references) {
                 $ticket['ref_number'] = $reference['number'] ?? 0;
@@ -560,6 +563,43 @@ class PluginCustombrandingPortal
         }
         unset($ticket);
         return $tickets;
+    }
+
+    /**
+     * Demandeurs des tickets : nom affiché, ou adresse e-mail d'un demandeur sans compte.
+     *
+     * @param int[] $tickets_ids
+     *
+     * @return array<int, string[]> ticket => demandeurs
+     */
+    private static function getRequesters(array $tickets_ids): array
+    {
+        /** @var \DBmysql $DB */
+        global $DB;
+
+        if ($tickets_ids === []) {
+            return [];
+        }
+        $names      = [];
+        $requesters = [];
+        foreach (
+            $DB->request([
+                'SELECT' => ['tickets_id', 'users_id', 'alternative_email'],
+                'FROM'   => Ticket_User::getTable(),
+                'WHERE'  => ['tickets_id' => $tickets_ids, 'type' => CommonITILActor::REQUESTER],
+                'ORDER'  => 'id',
+            ]) as $row
+        ) {
+            $users_id = (int) $row['users_id'];
+            if ($users_id > 0) {
+                $names[$users_id] = $names[$users_id] ?? (string) getUserName($users_id);
+            }
+            $name = $users_id > 0 ? $names[$users_id] : (string) $row['alternative_email'];
+            if ($name !== '') {
+                $requesters[(int) $row['tickets_id']][] = $name;
+            }
+        }
+        return $requesters;
     }
 
     /**
@@ -621,7 +661,7 @@ class PluginCustombrandingPortal
                 } else {
                     $stats['open_incidents']++;
                 }
-                if ($status !== CommonITILObject::INCOMING) {
+                if (PluginCustombrandingTicketprogress::isTaken($status, (int) ($row['takeintoaccount_delay_stat'] ?? 0))) {
                     $stats['open_taken']++;
                 }
                 if ($status === CommonITILObject::WAITING) {
@@ -701,11 +741,10 @@ class PluginCustombrandingPortal
      */
     private static function renderHome(array $tickets, array $stats): string
     {
-        $done    = self::getDoneStatuses();
-        $counts  = ['open' => 0, 'waiting' => 0, 'done' => 0];
-        $statuses   = [];
-        $categories = [];
-        $rows       = [];
+        $done     = self::getDoneStatuses();
+        $counts   = ['open' => 0, 'waiting' => 0, 'done' => 0];
+        $statuses = [];
+        $rows     = [];
 
         foreach ($tickets as $ticket) {
             $status = (int) $ticket['status'];
@@ -720,24 +759,15 @@ class PluginCustombrandingPortal
                 $counts[$group]++;
             }
 
-            $category_id   = (int) $ticket['itilcategories_id'];
-            $category_name = '';
-            if ($category_id > 0) {
-                if (!isset($categories[$category_id])) {
-                    $categories[$category_id] = (string) Dropdown::getDropdownName('glpi_itilcategories', $category_id);
-                }
-                $category_name = $categories[$category_id];
-            }
             $statuses[$status] = (string) Ticket::getStatus($status);
 
-            $rows[] = self::renderRow($ticket, $groups, $category_name);
+            $rows[] = self::renderRow($ticket, $groups);
         }
-        asort($categories, SORT_NATURAL | SORT_FLAG_CASE);
         ksort($statuses);
 
         $html  = '<section class="cb-portal" data-cb-portal aria-label="' . self::e(__('Dashboard')) . '">';
         $html .= self::renderKpis($stats);
-        $html .= self::renderTicketsCard($rows, $counts, $statuses, $categories, count($tickets));
+        $html .= self::renderTicketsCard($rows, $counts, $statuses, count($tickets));
         $html .= '</section>';
         return $html;
     }
@@ -823,15 +853,14 @@ class PluginCustombrandingPortal
     /**
      * Carte « Mes demandes et tickets » : onglets, filtres, tableau et pagination.
      *
-     * @param string[] $rows       Lignes déjà rendues
-     * @param array    $counts     Nombre de tickets par onglet
-     * @param array    $statuses   statut => libellé
-     * @param array    $categories id => nom
-     * @param int      $total      Nombre de tickets chargés
+     * @param string[] $rows     Lignes déjà rendues
+     * @param array    $counts   Nombre de tickets par onglet
+     * @param array    $statuses statut => libellé
+     * @param int      $total    Nombre de tickets chargés
      *
      * @return string
      */
-    private static function renderTicketsCard(array $rows, array $counts, array $statuses, array $categories, int $total): string
+    private static function renderTicketsCard(array $rows, array $counts, array $statuses, int $total): string
     {
         /** @var array $CFG_GLPI */
         global $CFG_GLPI;
@@ -865,7 +894,6 @@ class PluginCustombrandingPortal
             . '<input type="search" class="form-control" data-filter="text" autocomplete="off" placeholder="'
             . self::e(__('Filter by title, number…', 'custombranding')) . '"></label>';
 
-        $html .= self::renderSelect('category', 'ti-category', __('Category'), __('All categories', 'custombranding'), $categories);
         $html .= self::renderSelect('status', 'ti-arrows-sort', __('Status'), __('All statuses', 'custombranding'), $statuses);
         $html .= self::renderSelect('period', 'ti-calendar', __('Opening date'), __('All dates', 'custombranding'), [
             '7'   => __('Last 7 days', 'custombranding'),
@@ -879,14 +907,14 @@ class PluginCustombrandingPortal
 
         // Tableau
         $columns = [
-            'id'       => PluginCustombrandingTicketref::isReady() ? __('Reference', 'custombranding') : __('ID'),
-            'title'    => __('Title'),
-            'type'     => _n('Type', 'Types', 1),
-            'category' => __('Category'),
-            'priority' => __('Priority'),
-            'status'   => __('Status'),
-            'modified' => __('Last update'),
-            'created'  => __('Opening date'),
+            'id'        => PluginCustombrandingTicketref::isReady() ? __('Reference', 'custombranding') : __('ID'),
+            'title'     => __('Title'),
+            'type'      => _n('Type', 'Types', 1),
+            'created'   => __('Opening date'),
+            'requester' => _n('Requester', 'Requesters', 1),
+            'priority'  => __('Priority'),
+            'modified'  => __('Last update'),
+            'status'    => __('Status'),
         ];
         $html .= '<div class="cb-table-wrap"><table class="cb-table"><thead><tr>';
         foreach ($columns as $key => $label) {
@@ -946,12 +974,11 @@ class PluginCustombrandingPortal
      * Une ligne du tableau. Les attributs « data-* » servent au filtre, au tri et aux onglets.
      *
      * @param array    $ticket
-     * @param string[] $groups        Onglets où la ligne apparaît
-     * @param string   $category_name
+     * @param string[] $groups Onglets où la ligne apparaît
      *
      * @return string
      */
-    private static function renderRow(array $ticket, array $groups, string $category_name): string
+    private static function renderRow(array $ticket, array $groups): string
     {
         $id        = (int) $ticket['id'];
         $number    = (int) ($ticket['ref_number'] ?? 0);
@@ -959,6 +986,7 @@ class PluginCustombrandingPortal
         $status    = (int) $ticket['status'];
         $priority  = (int) $ticket['priority'];
         $type      = (int) $ticket['type'];
+        $requester = (string) $ticket['requester'];
         $title     = (string) $ticket['name'];
         if (trim($title) === '') {
             $title = trim(sprintf(__('Ticket %s', 'custombranding'), $reference));
@@ -970,14 +998,13 @@ class PluginCustombrandingPortal
         $modified      = strtotime((string) $ticket['date_mod']);
         $url           = Ticket::getFormURLWithID($id);
 
-        $text = self::fold(implode(' ', [$reference, $number, $title, $type_name, $category_name, $status_name]));
+        $text = self::fold(implode(' ', [$reference, $number, $title, $type_name, $requester, $status_name]));
 
         return '<tr data-groups="' . self::e(implode(' ', $groups)) . '"'
             . ' data-id="' . $number . '"'
             . ' data-title="' . self::e(self::fold($title)) . '"'
             . ' data-type="' . self::e(self::fold($type_name)) . '"'
-            . ' data-category="' . (int) $ticket['itilcategories_id'] . '"'
-            . ' data-category-name="' . self::e(self::fold($category_name)) . '"'
+            . ' data-requester="' . self::e(self::fold($requester)) . '"'
             . ' data-priority="' . $priority . '"'
             . ' data-status="' . $status . '"'
             . ' data-created="' . ($created !== false ? $created : 0) . '"'
@@ -987,13 +1014,13 @@ class PluginCustombrandingPortal
             . '<td class="cb-col-id">' . self::e($reference) . '</td>'
             . '<td class="cb-col-title"><a href="' . self::e($url) . '">' . self::e($title) . '</a></td>'
             . '<td class="cb-col-type">' . self::e($type_name) . '</td>'
-            . '<td class="cb-col-category">' . ($category_name !== '' ? self::e($category_name) : '<span class="cb-muted">—</span>') . '</td>'
+            . '<td class="cb-col-date">' . self::e(self::formatDate((string) $ticket['date'])) . '</td>'
+            . '<td class="cb-col-requester">' . ($requester !== '' ? self::e($requester) : '<span class="cb-muted">—</span>') . '</td>'
             . '<td><span class="cb-priority cb-priority--' . self::getPriorityTone($priority) . '">' . self::e($priority_name) . '</span></td>'
+            . '<td class="cb-col-date">' . self::e(self::formatDate((string) $ticket['date_mod'])) . '</td>'
             . '<td><span class="cb-status cb-status--' . self::getStatusTone($status) . '">'
             . ($status === CommonITILObject::SOLVED || $status === CommonITILObject::CLOSED ? '<i class="ti ti-check" aria-hidden="true"></i>' : '<span class="cb-dot" aria-hidden="true"></span>')
             . self::e($status_name) . '</span></td>'
-            . '<td class="cb-col-date">' . self::e(self::formatDate((string) $ticket['date_mod'])) . '</td>'
-            . '<td class="cb-col-date">' . self::e(self::formatDate((string) $ticket['date'])) . '</td>'
             . '</tr>';
     }
 

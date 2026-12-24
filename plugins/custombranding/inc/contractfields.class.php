@@ -52,6 +52,29 @@ class PluginCustombrandingContractfields extends PluginCustombrandingFormfields
         self::SUPPORT_HOURS,
     ];
 
+    /**
+     * Installation et mise à jour : un réglage enregistré avant que le bloc « Heures d'intervention »
+     * ne fasse partie de ceux d'origine le laissait affiché. Il y est ajouté une seule fois : le
+     * réafficher ensuite est respecté.
+     *
+     * @return void
+     */
+    public static function hideSupportHoursOnce(): void
+    {
+        $context = PluginCustombrandingConfig::CONTEXT;
+        $marker  = 'support_hours_hidden_once';
+        $stored  = Config::getConfigurationValues($context, [self::CONFIG_KEY, $marker]);
+        if (!empty($stored[$marker])) {
+            return;
+        }
+        $fields = json_decode((string) ($stored[self::CONFIG_KEY] ?? ''), true);
+        if (is_array($fields) && !in_array(self::SUPPORT_HOURS, $fields, true)) {
+            $fields[] = self::SUPPORT_HOURS;
+            Config::setConfigurationValues($context, [self::CONFIG_KEY => (string) json_encode(array_values($fields))]);
+        }
+        Config::setConfigurationValues($context, [$marker => '1']);
+    }
+
     protected static function getSelector(string $field): string
     {
         return $field === self::SUPPORT_HOURS

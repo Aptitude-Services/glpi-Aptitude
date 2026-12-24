@@ -219,7 +219,7 @@ class PluginCustombrandingFormulabadge
      * @return bool page HTML complète (seule à afficher l'en-tête) : ni appel AJAX, ni API,
      *              ni script ou feuille de style servis par PHP, ni ligne de commande
      */
-    private static function isPageRequest(): bool
+    public static function isPageRequest(): bool
     {
         if (PHP_SAPI === 'cli') {
             return false;

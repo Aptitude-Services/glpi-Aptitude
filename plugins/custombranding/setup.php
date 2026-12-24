@@ -18,7 +18,7 @@
  */
 
 /** Version du plugin (à incrémenter à chaque publication : sert aussi au cache navigateur). */
-define('PLUGIN_CUSTOMBRANDING_VERSION', '1.4.1');
+define('PLUGIN_CUSTOMBRANDING_VERSION', '1.5.0');
 
 /**
  * Version minimale de GLPI.
@@ -259,6 +259,9 @@ function plugin_init_custombranding()
  *    l'accueil, le formulaire de ticket et la cloche du portail (PluginCustombrandingClientpages) ;
  *  - sa formule (« Assistance 24x7 » ou « 8x5 », plugin formule) dans l'en-tête.
  *
+ * Et, pour tous les profils : cloche et recherche unique de l'en-tête, titres de la liste des
+ * tickets, ordre des onglets d'un contrat, profils de l'équipe limités à leurs tickets.
+ *
  * Le « Titre » d'un utilisateur renommé « Fonction » est une traduction locale écrite à
  * l'installation (PluginCustombrandingUserlabels). Les onglets Habilitations passent par le
  * hook « pre_show_tab » déjà déclaré (plugin_custombranding_pre_show_tab).
@@ -365,10 +368,31 @@ function plugin_custombranding_init_client_space(array &$hooks, callable $js)
     // Admin client : présentation du portail dans l'interface standard.
     PluginCustombrandingPortal::applyLayoutToSession();
 
+    // Profils de l'équipe limités à leurs tickets (carte « Profils de l'équipe » de la configuration).
+    PluginCustombrandingTeamprofiles::applyToSession();
+
+    // En-tête, pour tous les profils : sans « Chercher dans le menu », une seule recherche par page,
+    // et la cloche (le portail a la sienne).
+    $hooks['add_css']['custombranding'][] = $css('header.css');
+    try {
+        $bell_tags = PluginCustombrandingBell::headerTags();
+    } catch (\Throwable $e) {
+        $bell_tags = []; // jamais de page cassée pour une cloche
+    }
+    if (count($bell_tags) > 0) {
+        $hooks['add_header_tag']['custombranding']   = array_merge($hooks['add_header_tag']['custombranding'] ?? [], $bell_tags);
+        $hooks['add_javascript']['custombranding'][] = $js('bell.js');
+    }
+
     // Style de la frise, sur la seule page d'un ticket.
     $path = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
     if (preg_match('#/front/ticket\.form\.php$#', $path) === 1) {
         $hooks['add_css']['custombranding'][] = $css('progress.css');
+    }
+
+    // Fiche contrat : ordre des onglets.
+    if (preg_match('#/front/contract\.form\.php$#', $path) === 1) {
+        $hooks['add_javascript']['custombranding'][] = $js('contracttabsorder.js');
     }
 
     // Compte client : champs de la fiche contrat grisés (contrat en lecture seule, voir plus haut).

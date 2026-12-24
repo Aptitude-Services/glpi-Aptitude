@@ -265,6 +265,39 @@ class PluginCustombrandingClientpages
     }
 
     /**
+     * Hook « redefine_menus » : boutons « Gabarits » et « Kanban global », en haut des listes et des
+     * fiches, retirés pour un compte client.
+     *
+     * @param mixed $menu
+     *
+     * @return mixed
+     */
+    public static function adaptMenu($menu)
+    {
+        if (!is_array($menu) || !self::isActive()) {
+            return $menu;
+        }
+        foreach ($menu as $sector => $category) {
+            if (!is_array($category) || !is_array($category['content'] ?? null)) {
+                continue;
+            }
+            foreach ($category['content'] as $key => $entry) {
+                if (!is_array($entry)) {
+                    continue;
+                }
+                unset($entry['links']['template'], $entry['links']['summary_kanban']);
+                foreach (is_array($entry['options'] ?? null) ? $entry['options'] : [] as $option => $page) {
+                    if (is_array($page)) {
+                        unset($entry['options'][$option]['links']['template'], $entry['options'][$option]['links']['summary_kanban']);
+                    }
+                }
+                $menu[$sector]['content'][$key] = $entry;
+            }
+        }
+        return $menu;
+    }
+
+    /**
      * Entrées à retirer du menu, au format de PluginCustombrandingMenu.
      *
      * @return array<string, array<string, true>> secteur => [clé d'entrée => true]

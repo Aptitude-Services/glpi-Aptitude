@@ -1,0 +1,180 @@
+/**
+ * -------------------------------------------------------------------------
+ * Custom Branding – plugin GLPI
+ * -------------------------------------------------------------------------
+ *
+ * En-tête de GLPI, pour tous les profils (GLPI 12) : sans « Chercher dans le menu », une seule
+ * recherche par page, et la cloche (voir public/js/bell.js et inc/bell.class.php).
+ *
+ * @license   GPLv3+ https://www.gnu.org/licenses/gpl-3.0.html
+ * -------------------------------------------------------------------------
+ */
+
+/* « Chercher dans le menu » : le bouton seulement, son raccourci clavier reste. */
+.trigger-fuzzy {
+    display: none !important;
+}
+
+/*
+ * Une seule recherche par page. Quand la page montre la sienne (tableau de l'accueil du portail,
+ * catalogue de services, base de connaissances, liste avec « Afficher le formulaire de recherche »),
+ * celle de l'en-tête disparaît. Une liste qui garde sa recherche repliée derrière son icône garde
+ * donc celle de l'en-tête. Sur le portail, la barre du haut a déjà une recherche : celle de GLPI ne
+ * s'affiche jamais en plus.
+ */
+body:has(#page :is(.search-form.border, .cb-portal, [data-glpi-service-catalog-filter-items], [data-glpi-kb-aside-search-input])) :is(form:has(> .input-group > #global-search), .cb-search),
+.page:has(> .cb-topbar) form:has(> .input-group > #global-search) {
+    display: none !important;
+}
+
+/* Barre du haut du portail sans sa recherche : la cloche et le bouton restent à droite. */
+body:has(#page :is(.search-form.border, .cb-portal, [data-glpi-service-catalog-filter-items], [data-glpi-kb-aside-search-input])) .cb-topbar {
+    justify-content: flex-end;
+}
+
+/* Cloche ------------------------------------------------------------------------------------ */
+
+.cb-bell {
+    position: relative;
+    flex: 0 0 auto;
+    align-self: center;
+    margin-left: auto;
+}
+
+@media (min-width: 992px) {
+    /* La recherche de GLPI, à sa gauche, pousse déjà vers la droite. */
+    .cb-bell {
+        margin-left: 1rem;
+    }
+
+    .topbar .cb-bell {
+        margin-left: auto;
+    }
+}
+
+.cb-bell__button {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+}
+
+.cb-bell__button:hover,
+.cb-bell__button.show {
+    background: rgba(var(--tblr-secondary-rgb, 98, 105, 118), 0.12);
+}
+
+.cb-bell__button:focus-visible {
+    outline: 2px solid var(--tblr-primary, #3a5693);
+    outline-offset: 1px;
+}
+
+.cb-bell__button > .ti {
+    font-size: 1.3rem;
+}
+
+.cb-bell__badge {
+    position: absolute;
+    top: 1px;
+    right: 0;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: #d63939;
+    color: #fff;
+    font-size: 0.68rem;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+}
+
+.cb-bell__badge[hidden] {
+    display: none;
+}
+
+.cb-bell__menu.dropdown-menu {
+    width: min(380px, calc(100vw - 24px));
+    max-height: min(560px, calc(100vh - 90px));
+    padding: 0;
+    overflow-y: auto;
+    color: var(--tblr-body-color, #1d273b);
+}
+
+.cb-bell__group + .cb-bell__group {
+    border-top: 1px solid var(--tblr-border-color, #dce1e7);
+}
+
+.cb-bell__head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px 6px;
+}
+
+.cb-bell__head > .ti {
+    color: var(--tblr-secondary, #626976);
+    font-size: 1.1rem;
+}
+
+.cb-bell__title {
+    margin: 0;
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.cb-bell__count {
+    margin-left: auto;
+    color: var(--tblr-secondary, #626976);
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.cb-bell__item.dropdown-item {
+    display: block;
+    min-width: 0;
+    padding: 8px 16px;
+    white-space: normal;
+}
+
+.cb-bell__name {
+    display: block;
+    overflow: hidden;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cb-bell__details {
+    display: block;
+    color: var(--tblr-secondary, #626976);
+    font-size: 0.75rem;
+}
+
+.cb-bell__all {
+    display: block;
+    padding: 8px 16px 12px;
+    font-size: 0.8125rem;
+    font-weight: 500;
+}
+
+.cb-bell__empty {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 18px 16px;
+    color: var(--tblr-secondary, #626976);
+}
+
+.cb-bell__empty > .ti {
+    color: #2fb344;
+    font-size: 1.25rem;
+}

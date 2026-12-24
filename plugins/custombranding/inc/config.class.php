@@ -91,7 +91,7 @@ class PluginCustombrandingConfig
         $keys = array_merge(
             PluginCustombrandingImage::getSlotKeys(),
             array_keys(self::COLORS),
-            ['font_family', 'login_hide_help', 'login_footer_text', 'login_hide_copyright', 'login_layout', 'menu_hidden', 'portal_layout', 'app_name', 'languages', 'dropdowns_hidden', PluginCustombrandingPortalmenu::CONFIG_KEY, PluginCustombrandingHometabs::CONFIG_KEY, PluginCustombrandingUserfields::CONFIG_KEY, PluginCustombrandingUsertabs::CONFIG_KEY, PluginCustombrandingContractfields::CONFIG_KEY, PluginCustombrandingContracttabs::CONFIG_KEY, PluginCustombrandingComputerfields::CONFIG_KEY]
+            ['font_family', 'login_hide_help', 'login_footer_text', 'login_hide_copyright', 'login_layout', 'menu_hidden', 'portal_layout', 'app_name', 'languages', 'dropdowns_hidden', PluginCustombrandingPortalmenu::CONFIG_KEY, PluginCustombrandingHometabs::CONFIG_KEY, PluginCustombrandingUserfields::CONFIG_KEY, PluginCustombrandingUsertabs::CONFIG_KEY, PluginCustombrandingContractfields::CONFIG_KEY, PluginCustombrandingContracttabs::CONFIG_KEY, PluginCustombrandingComputerfields::CONFIG_KEY, PluginCustombrandingTeamprofiles::CONFIG_KEY]
         );
         return array_fill_keys($keys, '');
     }
@@ -445,6 +445,13 @@ class PluginCustombrandingConfig
             );
         }
 
+        // Profils de l'équipe : même principe (repère « team_profiles_form »), GLPI 12 seulement.
+        if (!empty($post[PluginCustombrandingTeamprofiles::SECTION . '_form']) && PluginCustombrandingToolbox::isGlpi12OrLater()) {
+            $values[PluginCustombrandingTeamprofiles::CONFIG_KEY] = PluginCustombrandingTeamprofiles::buildFromPost(
+                $post[PluginCustombrandingTeamprofiles::SECTION] ?? null
+            );
+        }
+
         // 4 ter. Onglets de l'accueil masqués : même principe (repère « home_tabs_form »).
         if (!empty($post['home_tabs_form'])) {
             $is_glpi10 = !PluginCustombrandingToolbox::isGlpi11OrLater();
@@ -708,6 +715,9 @@ class PluginCustombrandingConfig
 
         // --- Menu -----------------------------------------------------------------
         PluginCustombrandingMenu::showFormCard();
+
+        // --- Profils de l'équipe -----------------------------------------------------
+        PluginCustombrandingTeamprofiles::showFormCard();
 
         // --- Onglets de l'accueil -----------------------------------------------------
         PluginCustombrandingHometabs::showFormCard();

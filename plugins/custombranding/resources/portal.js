@@ -261,7 +261,6 @@
         var tabs = Array.prototype.slice.call(root.querySelectorAll('.cb-tab'));
         var textInput = root.querySelector('[data-filter="text"]');
         var selects = {
-            category: root.querySelector('[data-filter="category"]'),
             status: root.querySelector('[data-filter="status"]'),
             period: root.querySelector('[data-filter="period"]'),
         };
@@ -277,7 +276,6 @@
         var state = {
             tab: 'open',
             words: [],
-            category: '',
             status: '',
             period: 0,
             sort: 'modified',
@@ -295,9 +293,6 @@
                     return false;
                 }
             }
-            if (state.category !== '' && row.dataset.category !== state.category) {
-                return false;
-            }
             if (state.status !== '' && row.dataset.status !== state.status) {
                 return false;
             }
@@ -311,7 +306,7 @@
             if (NUMERIC_KEYS[key]) {
                 return Number(row.dataset[key]) || 0;
             }
-            return key === 'category' ? row.dataset.categoryName : (row.dataset[key] || '');
+            return row.dataset[key] || '';
         }
 
         function compare(a, b) {
@@ -325,7 +320,7 @@
         }
 
         function filtersActive() {
-            return state.words.length > 0 || state.category !== '' || state.status !== '' || state.period > 0;
+            return state.words.length > 0 || state.status !== '' || state.period > 0;
         }
 
         function pageButton(label, page, options) {
@@ -444,7 +439,6 @@
             Object.keys(selects).forEach(function (key) {
                 selects[key].value = '';
             });
-            state.category = '';
             state.status = '';
             state.period = 0;
             setText('', null);

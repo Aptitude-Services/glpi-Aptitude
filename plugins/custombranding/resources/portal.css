@@ -936,7 +936,7 @@ body.helpdesk .page-wrapper > .page-body.container-xl {
 }
 
 .cb-col-type,
-.cb-col-category {
+.cb-col-requester {
     color: var(--cb-strong);
 }
 

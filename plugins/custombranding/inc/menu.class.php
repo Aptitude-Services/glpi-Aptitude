@@ -99,10 +99,13 @@ class PluginCustombrandingMenu
             return $menu;
         }
 
-        // Compte client (GLPI 12) : « Configuration » et « Entités » toujours retirés.
+        // Compte client (GLPI 12) : « Configuration » et « Entités » toujours retirés. Profil de
+        // l'équipe : sections masquées pour lui seul.
         $hidden = self::getHidden();
-        foreach (PluginCustombrandingClientpages::getHiddenMenu() as $sector => $entries) {
-            $hidden[$sector] = ($hidden[$sector] ?? []) + $entries;
+        foreach ([PluginCustombrandingClientpages::getHiddenMenu(), PluginCustombrandingTeamprofiles::getHiddenMenu()] as $more) {
+            foreach ($more as $sector => $entries) {
+                $hidden[$sector] = ($hidden[$sector] ?? []) + $entries;
+            }
         }
         self::filterSession($hidden);
 

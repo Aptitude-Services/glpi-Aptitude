@@ -109,10 +109,6 @@ msgstr ""
 msgid "Advanced search"
 msgstr ""
 
-#: inc/portal.class.php:663
-msgid "All categories"
-msgstr ""
-
 #: inc/portal.class.php:665
 msgid "All dates"
 msgstr ""
@@ -899,3 +895,55 @@ msgstr ""
 #: inc/entitytitles.class.php
 msgid "The title was not saved: choose one from your organization."
 msgstr ""
+
+#: inc/teamprofiles.class.php
+msgid "Team profiles"
+msgstr ""
+
+#: inc/teamprofiles.class.php
+msgid "Hiding a menu does not change the rights of the profile. \"Own tickets only\": tickets assigned to the user or their groups, and tickets they opened or follow. A ticket assigned to nobody is only seen by the profiles that see all tickets."
+msgstr ""
+
+#: inc/teamprofiles.class.php
+#, php-format
+msgid "Hide \"%s\""
+msgstr ""
+
+#: inc/teamprofiles.class.php
+msgid "Own tickets only"
+msgstr ""
+
+#: inc/teamprofiles.class.php
+msgid "Your own profile keeps this menu: it leads to this page."
+msgstr ""
+
+#: inc/bell.class.php
+msgid "Nothing new"
+msgstr ""
+
+#: inc/bell.class.php
+msgid "Nothing to handle: you are up to date."
+msgstr ""
+
+#: inc/bell.class.php
+msgid "New tickets"
+msgstr ""
+
+#: inc/bell.class.php
+msgid "Assigned to you, to take into account"
+msgstr ""
+
+#: inc/bell.class.php
+msgid "Client replies"
+msgstr ""
+
+#: inc/ticketlist.class.php
+msgid "Engineer"
+msgstr ""
+
+#: inc/bell.class.php
+#, php-format
+msgid "%d ticket to look at"
+msgid_plural "%d tickets to look at"
+msgstr[0] ""
+msgstr[1] ""
