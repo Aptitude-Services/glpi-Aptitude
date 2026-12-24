@@ -851,7 +851,7 @@ class PluginCustombrandingPortal
     }
 
     /**
-     * Carte « Mes demandes et tickets » : onglets, filtres, tableau et pagination.
+     * Carte « Tickets récents » : onglets, filtres, tableau et pagination.
      *
      * @param string[] $rows     Lignes déjà rendues
      * @param array    $counts   Nombre de tickets par onglet
@@ -872,7 +872,7 @@ class PluginCustombrandingPortal
         ];
 
         $html  = '<div class="cb-card cb-tickets">';
-        $html .= '<div class="cb-tickets-head"><h2 class="cb-title">' . self::e(__('My requests and tickets', 'custombranding')) . '</h2>';
+        $html .= '<div class="cb-tickets-head"><h2 class="cb-title">' . self::e(__('Recent tickets', 'custombranding')) . '</h2>';
         $html .= '<a class="cb-link" href="' . self::e(rtrim((string) $CFG_GLPI['root_doc'], '/') . '/front/ticket.php') . '">'
             . self::e(__('Advanced search', 'custombranding')) . '<i class="ti ti-arrow-right" aria-hidden="true"></i></a></div>';
 

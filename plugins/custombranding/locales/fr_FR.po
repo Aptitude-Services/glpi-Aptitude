@@ -476,8 +476,8 @@ msgid "Monday"
 msgstr "lundi"
 
 #: inc/portal.class.php:641
-msgid "My requests and tickets"
-msgstr "Mes demandes et tickets"
+msgid "Recent tickets"
+msgstr "Tickets récents"
 
 #: inc/portal.class.php:115
 msgid "My tickets"

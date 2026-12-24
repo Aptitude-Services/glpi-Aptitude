@@ -328,7 +328,7 @@ Elle ne change que l'interface simplifiée (profil Self-Service) :
   formulaires, catalogue de services) ;
 - **accueil** : quatre indicateurs (tickets en cours avec demandes / incidents et part prise
   en charge, tickets en attente d'action, résolus ce mois avec l'écart au mois dernier,
-  temps moyen de prise en charge sur 90 jours), puis le tableau *Mes demandes et tickets* :
+  temps moyen de prise en charge sur 90 jours), puis le tableau *Tickets récents* :
   onglets En cours / En attente / Résolus-clos, filtres texte, statut et date de création, tri par
   colonne, pagination 10 / 25 / 50, clic sur la ligne pour ouvrir le ticket. Colonnes : référence,
   titre, type, date d'ouverture, demandeur, priorité, dernière modification, statut.
