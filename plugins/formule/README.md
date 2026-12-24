@@ -53,6 +53,9 @@ La 0.2.0 (onglets à interrupteurs, ajout de critères, catalogue initial) n'a p
   personne qui crée le ticket ; une ligne *Ingénieur* explique qui sera assigné. Un groupe ou un fournisseur prévu par
   le gabarit de ticket est gardé. Sur un ticket existant, *Attribué à* reste modifiable. Seule exception : un gabarit
   qui rend ce champ obligatoire le garde (`templates/ticket_engineer.html.twig`).
+- **Ticket créé par l'équipe** : l'équipement n'est pas demandé (c'est le client qui le choisit dans son formulaire).
+  Le ticket va à l'ingénieur du contrat par défaut du client choisi dans *Entité*, sinon à ceux de tous ses contrats en
+  cours.
 - **Prévenir** : une seule notification GLPI « Nouvel utilisateur dans les assignés ». Il faut les
   notifications actives, celle-ci active, et une adresse dans la fiche de l'ingénieur. La fiche contrat
   affiche un avertissement si GLPI ne peut pas prévenir.
