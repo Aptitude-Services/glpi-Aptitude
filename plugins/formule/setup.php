@@ -13,7 +13,8 @@
  *  - critère de règle « Formule du contrat » pour affecter les SLA aux tickets ;
  *  - onglet « Objectifs SLA » sur le SLA (SLM) : couverture 8x5/24x7 et grille P1–P4,
  *    qui tiennent à jour calendrier, SLA GLPI et règles métier ;
- *  - tickets hors couverture et ouverture limitée à P3/P4.
+ *  - tickets hors couverture et ouverture limitée à P3/P4 ;
+ *  - onglet « SLA » du contrat et ingénieurs responsables, assignés d'office à ses tickets.
  *
  * @license   GPLv3+ https://www.gnu.org/licenses/gpl-3.0.html
  * -------------------------------------------------------------------------
@@ -24,13 +25,14 @@ use GlpiPlugin\Formule\ContractAlert;
 use GlpiPlugin\Formule\ContractAlertSetting;
 use GlpiPlugin\Formule\ContractInfo;
 use GlpiPlugin\Formule\ContractOffer;
+use GlpiPlugin\Formule\ContractSla;
 use GlpiPlugin\Formule\Coverage;
 use GlpiPlugin\Formule\Formula;
 use GlpiPlugin\Formule\LicenseAlert;
 use GlpiPlugin\Formule\SlaObjective;
 use GlpiPlugin\Formule\SlmCoverage;
 
-define('PLUGIN_FORMULE_VERSION', '0.7.1');
+define('PLUGIN_FORMULE_VERSION', '0.8.0');
 define('PLUGIN_FORMULE_MIN_GLPI', '11.0.0');
 define('PLUGIN_FORMULE_MAX_GLPI', '12.0.99');
 
@@ -56,6 +58,7 @@ function plugin_init_formule(): void
     $PLUGIN_HOOKS[Hooks::MENU_TOADD]['formule']     = ['management' => ['ContractType']];
     $PLUGIN_HOOKS[Hooks::REDEFINE_MENUS]['formule'] = 'plugin_formule_redefine_menus';
     Plugin::registerClass(ContractOffer::class, ['addtabon' => ['Contract']]);
+    Plugin::registerClass(ContractSla::class, ['addtabon' => ['Contract']]);
     Plugin::registerClass(ContractInfo::class);
     // Alertes de fin de contrat : ses modèles se règlent dans Configuration > Notifications.
     Plugin::registerClass(ContractAlert::class, ['notificationtemplates_types' => true]);
@@ -84,9 +87,11 @@ function plugin_init_formule(): void
     ];
     // Équipement ajouté à un ticket sans contrat : contrat de l'équipement.
     $PLUGIN_HOOKS[Hooks::ITEM_ADD]['formule'] = [
-        'Contract'    => 'plugin_formule_contract_add',
-        'Ticket'      => 'plugin_formule_ticket_add',
-        'Item_Ticket' => 'plugin_formule_item_ticket_add',
+        'Contract'        => 'plugin_formule_contract_add',
+        'Ticket'          => 'plugin_formule_ticket_add',
+        'Item_Ticket'     => 'plugin_formule_item_ticket_add',
+        // Contrat ajouté à un ticket : ses ingénieurs responsables sont assignés.
+        'Ticket_Contract' => 'plugin_formule_ticket_contract_add',
     ];
     $PLUGIN_HOOKS[Hooks::ITEM_UPDATE]['formule'] = [
         'Contract'     => 'plugin_formule_contract_update',
@@ -99,6 +104,9 @@ function plugin_init_formule(): void
         'Entity'       => 'plugin_formule_entity_purge',
         'SLM'          => 'plugin_formule_slm_purge',
         'ContractType' => 'plugin_formule_contracttype_purge',
+        'User'         => 'plugin_formule_user_purge',
+        // Contrat retiré d'un ticket : ses ingénieurs aussi, si le ticket en garde un autre.
+        'Ticket_Contract' => 'plugin_formule_ticket_contract_purge',
     ];
 
     // Bandeau « hors couverture » et champ de justification d'escalade dans le ticket.

@@ -31,6 +31,8 @@ use Session;
  *
  * Statut : calculé, jamais saisi (ContractStatus). La table ne sert qu'à porter sa colonne.
  *
+ * Ingénieurs responsables : ContractEngineer, saisis dans le même bloc de la fiche.
+ *
  * L'activité est obligatoire à la création. Chaque activité a ses propres champs (éditeur et escalade,
  * ou produit et équipe N3), réservés à notre équipe : un compte client voit seulement
  * « Support N2 » ou « Support N3 ».
@@ -153,6 +155,9 @@ class ContractInfo extends CommonDBChild
             'is_template'    => !empty($contract->fields['is_template']),
             'input'          => self::INPUT,
             'info'           => $info,
+            'engineers'      => ClientAccount::isClient()
+                ? null
+                : ContractEngineer::getFormData($contracts_id, is_array($saved) ? ($saved['engineers'] ?? null) : null),
             'activities'     => self::getActivities(),
             'activity_badge' => self::activityBadge((string) $info['activity']),
             'status'         => self::statusSummary($contract->fields),
@@ -219,6 +224,7 @@ class ContractInfo extends CommonDBChild
     {
         if (is_array($contract->input[self::INPUT] ?? null)) {
             self::save($contract->getID(), $contract->input[self::INPUT]);
+            ContractEngineer::syncTickets($contract->getID());
         }
     }
 
@@ -232,6 +238,7 @@ class ContractInfo extends CommonDBChild
         $posted = is_array($contract->input) ? ($contract->input[self::INPUT] ?? null) : null;
         if (is_array($posted) && !ClientAccount::isClient()) {
             self::save($contract->getID(), $posted);
+            ContractEngineer::syncTicketsAfterUpdate($contract);
         }
     }
 
@@ -248,6 +255,11 @@ class ContractInfo extends CommonDBChild
      */
     private static function save(int $contracts_id, array $posted): void
     {
+        if (array_key_exists('engineers', $posted)) {
+            ContractEngineer::save($contracts_id, $posted['engineers']);
+            unset($posted['engineers']);
+        }
+
         $info    = new self();
         $exists  = $info->getFromDBByCrit(['contracts_id' => $contracts_id]);
         $current = $exists ? (string) $info->fields['activity'] : self::ACTIVITY_NONE;
@@ -358,6 +370,7 @@ class ContractInfo extends CommonDBChild
             return $tab;
         }
 
+        $tab[] = ContractEngineer::getSearchOption();
         $tab[] = [
             'id'            => 31513,
             'table'         => Manufacturer::getTable(),

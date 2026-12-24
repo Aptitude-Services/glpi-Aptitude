@@ -32,7 +32,35 @@ La 0.2.0 (onglets à interrupteurs, ajout de critères, catalogue initial) n'a p
 | Liste des contrats sans la colonne « Coût - Coût total » de GLPI, retirée de toutes les vues à l'installation, une seule fois (la remettre dans GLPI est respecté) | `plugin_formule_remove_contract_cost_column()` dans `hook.php` |
 | « Date de fin » dans la fiche contrat, après la durée : la choisir calcule la durée, changer la date de début ou la durée la recalcule. Rien de plus n'est enregistré (GLPI garde la date de début et la durée en mois) : une date de fin entre deux mois est ramenée au dernier jour du nombre de mois le plus proche (120 au plus), avec un message. Absente pour un compte qui ne peut pas modifier le contrat | `templates/contract_end_date.html.twig`, même règle que `src/ContractStatus.php` |
 | Alertes avant la fin d'un contrat, puis le dernier jour (5, 3 et 1 mois avant par défaut) : une notification par échéance, active ou non. À notre équipe ; aux administrateurs du client aussi si la case du contrat est cochée | `src/ContractAlert.php`, `src/NotificationTargetContractAlert.php`, tâche `contractalert` |
+| Onglet « SLA » du contrat, en lecture seule, aussi pour les clients : couverture, heures d'intervention et délais P1–P4 de la formule | `src/ContractSla.php`, `templates/contract_sla.html.twig` ; se règle dans l'onglet « Objectifs SLA » du SLA |
+| Ingénieurs responsables d'un contrat : assignés d'office à ses tickets et prévenus (voir ci-dessous) | Bas de la fiche contrat, colonne et filtre 31521 (`src/ContractEngineer.php`) |
+| « Commentaires » en dernier dans la fiche contrat, après « Période d'alerte » | `templates/contract_info.html.twig` |
 | Échéances de ces alertes réglées par entité, super-administrateur seulement (profil qui peut modifier les profils) | Onglet « Échéances des contrats » de l'entité (`src/ContractAlertSetting.php`, enregistré par `front/contractalertsetting.form.php`) |
+
+### Ingénieurs responsables
+
+- **Désigner** : fiche du contrat, champ *Ingénieurs responsables*, un ou plusieurs. Proposés : les
+  utilisateurs actifs de l'équipe (habilités sur l'entité racine) dont le profil peut être en charge d'un
+  ticket. Réservé à ceux qui modifient les contrats et voient tous les tickets : un ingénieur
+  limité à ses tickets ne se donne pas ceux d'un autre. Chaque changement est noté dans l'historique.
+- **Nouveau ticket** : les ingénieurs des contrats liés sont assignés, à défaut ceux du contrat de
+  l'équipement, puis du contrat par défaut de l'entité, puis de tous les contrats en cours de l'entité. Le ticket
+  passe « En cours (attribué) », sans compter comme pris en charge : le délai de réponse court toujours.
+- **Toujours un ingénieur** : il suffit que le client ait un contrat en cours et que chaque contrat ait un ingénieur. Un contrat sans ingénieur actif
+  affiche un avertissement dans sa fiche : ses tickets ne sont assignés à personne. Dès qu'un ingénieur y est
+  choisi, ses tickets non résolus lui reviennent.
+- **Jamais demandé** : le formulaire de création de l'équipe n'a plus *Attribué à*, où GLPI met d'office la
+  personne qui crée le ticket ; une ligne *Ingénieur* explique qui sera assigné. Un groupe ou un fournisseur prévu par
+  le gabarit de ticket est gardé. Sur un ticket existant, *Attribué à* reste modifiable. Seule exception : un gabarit
+  qui rend ce champ obligatoire le garde (`templates/ticket_engineer.html.twig`).
+- **Prévenir** : une seule notification GLPI « Nouvel utilisateur dans les assignés ». Il faut les
+  notifications actives, celle-ci active, et une adresse dans la fiche de l'ingénieur. La fiche contrat
+  affiche un avertissement si GLPI ne peut pas prévenir.
+- **Contrat choisi ou corrigé ensuite** : ses ingénieurs sont assignés et prévenus. Tant que personne n'a pris
+  le ticket en charge, ceux des autres contrats en sont retirés.
+- **Ingénieurs changés dans le contrat** : ses tickets non résolus suivent, sans message. Un ticket garde
+  toujours au moins un assigné ; un ticket résolu ne change pas.
+- **Qui voit quoi** : plugin custombranding, carte *Profils de l'équipe*, *Ses tickets seulement*.
 
 ### Alertes de fin de contrat
 
@@ -86,6 +114,11 @@ Grille de départ de chaque SLA (celle de l'application, identique pour les 5 fo
 | P4 | 4 h | 8 h | 24 h |
 
 Pas encore dans GLPI : forfait de tickets, mode de facturation, engagement contractuel.
+
+### Mise à jour 0.7.x → 0.8.0
+
+`plugin:install` crée la table `glpi_plugin_formule_contractengineers` et ajoute la colonne « Ingénieurs
+responsables » à la liste des contrats. Aucun contrat n'a de responsable au départ : rien ne change avant le choix.
 
 ### Mise à jour 0.7.0 → 0.7.1
 

@@ -1,0 +1,51 @@
+{#
+ # Plugin Formule : onglet « SLA » d'un contrat (src/ContractSla.php), en lecture seule.
+ #}
+{% if message is not empty %}
+   <div class="alert alert-info m-2" role="status">{{ message }}</div>
+{% else %}
+   <div class="p-2">
+      <div class="row g-3 mb-4">
+         <div class="col-md-4">
+            <div class="text-muted small">{{ __('Formule', 'formule') }}</div>
+            <div class="fw-bold">{{ formula }}</div>
+         </div>
+         <div class="col-md-4">
+            <div class="text-muted small">{{ __('Couverture', 'formule') }}</div>
+            <div class="fw-bold">{{ coverage }}</div>
+         </div>
+         <div class="col-md-4">
+            <div class="text-muted small">{{ __("Heures d'intervention", 'formule') }}</div>
+            <div class="fw-bold">{{ hours }}</div>
+         </div>
+      </div>
+      <div class="table-responsive">
+         <table class="table table-vcenter mb-0" aria-label="{{ __('Délais par priorité', 'formule') }}">
+            <thead>
+               <tr>
+                  <th scope="col">{{ __('Priorité', 'formule') }}</th>
+                  {% for label in kinds %}
+                     <th scope="col">{{ label }}</th>
+                  {% endfor %}
+               </tr>
+            </thead>
+            <tbody>
+               {% for level in levels %}
+                  <tr>
+                     <th scope="row">
+                        <span class="fw-bold">{{ level.code }}</span>
+                        <span class="text-muted fw-normal ms-1">{{ level.priorities }}</span>
+                     </th>
+                     {% for kind, label in kinds %}
+                        <td>{{ level.targets[kind] }}</td>
+                     {% endfor %}
+                  </tr>
+               {% endfor %}
+            </tbody>
+         </table>
+      </div>
+      {% if is_8x5 %}
+         <p class="text-muted small mt-3 mb-0">{{ __("Les délais se comptent pendant les heures d'intervention.", 'formule') }}</p>
+      {% endif %}
+   </div>
+{% endif %}

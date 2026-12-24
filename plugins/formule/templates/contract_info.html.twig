@@ -18,6 +18,16 @@
          {{ fields.htmlField('', activity_badge, __('Activité', 'formule')) }}
       {% endif %}
    {% else %}
+      {% if engineers.can_edit %}
+         {{ fields.dropdownArrayField(input ~ '[engineers]', '', engineers.choices, __('Ingénieurs responsables', 'formule'), {
+            'multiple': true,
+            'values': engineers.selected,
+            'helper': __('Assignés d\'office aux tickets de ce contrat, et prévenus à leur création.', 'formule'),
+            'add_field_html': engineers.warning is empty ? '' : '<div class="form-text text-warning-emphasis"><i class="ti ti-alert-triangle me-1" aria-hidden="true"></i>' ~ engineers.warning|e ~ '</div>'
+         }) }}
+      {% else %}
+         {{ fields.htmlField('', engineers.names|default('—')|e, __('Ingénieurs responsables', 'formule')) }}
+      {% endif %}
       {{ fields.dropdownArrayField(input ~ '[activity]', info['activity'], activities, __('Activité', 'formule'), {
          'required': not is_template,
          'helper': __("Support N2 : solution d'un autre éditeur, nous assurons le niveau 2. Support N3 : notre solution, nous assurons le niveau 3.", 'formule')
@@ -59,4 +69,18 @@
          })();
       </script>
    {% endif %}
+   <script>
+      // « Commentaires » en dernier, après la période d'alerte (GLPI le place avec les premiers champs).
+      (function () {
+         const block   = document.getElementById('formule-contract-{{ rand }}');
+         const root    = block.closest('form') || block.closest('.tab-pane') || document;
+         const comment = root.querySelector('textarea[name="comment"]');
+         const alert   = root.querySelector('[name="alert"]');
+         const field   = comment ? comment.closest('.form-field') : null;
+         const after   = alert ? alert.closest('.form-field') : null;
+         if (field && after) {
+            after.after(field);
+         }
+      })();
+   </script>
 </div>

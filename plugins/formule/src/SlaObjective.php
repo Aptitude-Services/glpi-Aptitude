@@ -173,6 +173,37 @@ class SlaObjective extends CommonGLPI
         return $ordered;
     }
 
+    /**
+     * Délai de la grille, pour l'affichage : « 30 min », « 4 h », « 1 jour », « — » s'il n'est pas défini.
+     *
+     * @param array{number: ?int, unit: string, slas_id: int} $target
+     */
+    public static function formatDelay(array $target): string
+    {
+        if ($target['number'] === null) {
+            return '—';
+        }
+        $unit = $target['unit'] === 'day' && $target['number'] < 2
+            ? __('jour', 'formule')
+            : self::getUnitLabels()[$target['unit']];
+        return $target['number'] . ' ' . $unit;
+    }
+
+    /**
+     * Heures d'intervention d'une couverture : « 24 h sur 24, 7 jours sur 7 », ou
+     * « Lun, Mar, Mer, Jeu, Ven, de 08:00 à 17:00 ».
+     *
+     * @param array{coverage: string, begin: string, end: string, days: int[]} $settings
+     */
+    public static function describeHours(array $settings): string
+    {
+        if ($settings['coverage'] !== self::COVERAGE_8X5) {
+            return __('24 h sur 24, 7 jours sur 7', 'formule');
+        }
+        $days = array_intersect_key(self::getDayLabels(), array_flip($settings['days']));
+        return sprintf(__('%1$s, de %2$s à %3$s', 'formule'), implode(', ', $days), $settings['begin'], $settings['end']);
+    }
+
     // ---------------------------------------------------------------------
     // Lecture
     // ---------------------------------------------------------------------

@@ -60,12 +60,6 @@ final class ItemContract
             return 0;
         }
 
-        $ancestors = array_map('intval', array_values(getAncestorsOf('glpi_entities', $entities_id)));
-        $entity_criteria = [['glpi_contracts.entities_id' => $entities_id]];
-        if ($ancestors !== []) {
-            $entity_criteria[] = ['glpi_contracts.entities_id' => $ancestors, 'glpi_contracts.is_recursive' => 1];
-        }
-
         $rows = $DB->request([
             'SELECT'     => ['glpi_contracts.id', 'glpi_contracts.entities_id', 'glpi_contracts.begin_date'],
             'DISTINCT'   => true,
@@ -75,21 +69,7 @@ final class ItemContract
                     'ON' => ['glpi_contracts_items' => 'contracts_id', 'glpi_contracts' => 'id'],
                 ],
             ],
-            'WHERE'      => [
-                'glpi_contracts.is_deleted'  => 0,
-                'glpi_contracts.is_template' => 0,
-                ['OR' => $or],
-                ['OR' => $entity_criteria],
-                ['OR' => [
-                    'glpi_contracts.renewal'    => 1,
-                    'glpi_contracts.begin_date' => null,
-                    'glpi_contracts.duration'   => 0,
-                    new QueryExpression(
-                        'DATE_ADD(' . $DB->quoteName('glpi_contracts.begin_date') . ', INTERVAL '
-                        . $DB->quoteName('glpi_contracts.duration') . ' MONTH) >= CURDATE()'
-                    ),
-                ]],
-            ],
+            'WHERE'      => [['OR' => $or], ...self::runningCriteria($entities_id)],
         ]);
 
         $best = null;
@@ -105,6 +85,39 @@ final class ItemContract
         }
 
         return $best['id'] ?? 0;
+    }
+
+    /**
+     * Contrats utilisables pour un ticket de cette entité : non supprimés, pas des gabarits, non
+     * échus, placés dans l'entité ou dans une entité parente avec récursivité.
+     *
+     * @return array<mixed> critères sur la table glpi_contracts
+     */
+    public static function runningCriteria(int $entities_id): array
+    {
+        /** @var \DBmysql $DB */
+        global $DB;
+
+        $ancestors = array_map('intval', array_values(getAncestorsOf('glpi_entities', $entities_id)));
+        $entity_criteria = [['glpi_contracts.entities_id' => $entities_id]];
+        if ($ancestors !== []) {
+            $entity_criteria[] = ['glpi_contracts.entities_id' => $ancestors, 'glpi_contracts.is_recursive' => 1];
+        }
+
+        return [
+            'glpi_contracts.is_deleted'  => 0,
+            'glpi_contracts.is_template' => 0,
+            ['OR' => $entity_criteria],
+            ['OR' => [
+                'glpi_contracts.renewal'    => 1,
+                'glpi_contracts.begin_date' => null,
+                'glpi_contracts.duration'   => 0,
+                new QueryExpression(
+                    'DATE_ADD(' . $DB->quoteName('glpi_contracts.begin_date') . ', INTERVAL '
+                    . $DB->quoteName('glpi_contracts.duration') . ' MONTH) >= CURDATE()'
+                ),
+            ]],
+        ];
     }
 
     /**
@@ -192,12 +205,20 @@ final class ItemContract
         }
 
         $ticket = new \Ticket();
-        if (!$ticket->getFromDB($tickets_id)) {
-            return 0;
-        }
+        return $ticket->getFromDB($tickets_id) ? self::forUnlinkedTicket($ticket) : 0;
+    }
+
+    /**
+     * Contrat dont relève un ticket sans contrat lié : celui qui couvre un de ses équipements,
+     * sinon le contrat par défaut de son entité. 0 si aucun.
+     */
+    public static function forUnlinkedTicket(\Ticket $ticket): int
+    {
+        /** @var \DBmysql $DB */
+        global $DB;
 
         $items = [];
-        foreach ($DB->request(['FROM' => 'glpi_items_tickets', 'WHERE' => ['tickets_id' => $tickets_id]]) as $row) {
+        foreach ($DB->request(['FROM' => 'glpi_items_tickets', 'WHERE' => ['tickets_id' => $ticket->getID()]]) as $row) {
             $items[(string) $row['itemtype']][] = (int) $row['items_id'];
         }
         $entities_id = (int) $ticket->fields['entities_id'];

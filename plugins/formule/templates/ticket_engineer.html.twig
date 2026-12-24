@@ -1,0 +1,13 @@
+{# Nouveau ticket : l'ingénieur vient du contrat, il n'est pas demandé (src/ContractEngineer.php). #}
+{% import 'components/form/fields_macros.html.twig' as fields %}
+
+<input type="hidden" name="{{ field }}" value="1">
+<style>
+    #actors .form-field:has([data-actor-type="assign"]) { display: none; }
+</style>
+{{ fields.htmlField(
+   '',
+   __("Assigné d'office : le responsable du contrat de l'équipement", 'formule')|e,
+   __('Ingénieur', 'formule'),
+   {'is_horizontal': false, 'field_class': 'col-12'}
+) }}

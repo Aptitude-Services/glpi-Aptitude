@@ -15,6 +15,7 @@
 use Glpi\Cache\CacheManager;
 use GlpiPlugin\Formule\ContractAlert;
 use GlpiPlugin\Formule\ContractAlertSetting;
+use GlpiPlugin\Formule\ContractEngineer;
 use GlpiPlugin\Formule\ContractInfo;
 use GlpiPlugin\Formule\ContractOffer;
 use GlpiPlugin\Formule\Coverage;
@@ -154,6 +155,15 @@ function plugin_formule_tables(): array
             PRIMARY KEY (`id`),
             UNIQUE KEY `entities_id` (`entities_id`)",
 
+        // Ingénieurs responsables d'un contrat, assignés d'office à ses tickets.
+        'glpi_plugin_formule_contractengineers' => "
+            `id` int {SIGN} NOT NULL AUTO_INCREMENT,
+            `contracts_id` int {SIGN} NOT NULL DEFAULT '0',
+            `users_id` int {SIGN} NOT NULL DEFAULT '0',
+            PRIMARY KEY (`id`),
+            UNIQUE KEY `unicity` (`contracts_id`, `users_id`),
+            KEY `users_id` (`users_id`)",
+
         // Compteur journalier des références APT<n>-<JJMM>/COM/<AAAA>.
         'glpi_plugin_formule_referencecounters' => "
             `day` date NOT NULL,
@@ -255,6 +265,7 @@ function plugin_formule_install(): bool
     plugin_formule_replace_contract_status_column();
     plugin_formule_install_contract_column(ContractInfo::SEARCH_STATUS);
     plugin_formule_install_contract_column(ContractInfo::SEARCH_ACTIVITY);
+    plugin_formule_install_contract_column(ContractEngineer::SEARCH_ENGINEERS);
     plugin_formule_remove_contract_cost_column();
 
     // Paramètres (Configuration > Plugins > Formules de contrat : à venir).
@@ -1046,12 +1057,19 @@ function plugin_formule_contract_update(Contract $contract): void
 {
     ContractOffer::afterUpdateContract($contract);
     ContractAlert::schedule($contract->fields);
+    ContractEngineer::syncTickets($contract->getID());
 }
 
 function plugin_formule_contract_purge(Contract $contract): void
 {
     ContractInfo::purgeContract($contract);
     ContractAlert::purgeContract($contract);
+    ContractEngineer::purgeContract($contract);
+}
+
+function plugin_formule_user_purge(User $user): void
+{
+    ContractEngineer::purgeUser($user);
 }
 
 function plugin_formule_entity_purge(Entity $entity): void
@@ -1061,7 +1079,7 @@ function plugin_formule_entity_purge(Entity $entity): void
 
 /**
  * Hook « post_item_form » (une seule fonction par plugin) : justification d'escalade d'un ticket,
- * suivi d'un contrat.
+ * ingénieur d'un nouveau ticket, suivi d'un contrat.
  *
  * @param mixed $params ['item' => objet affiché, 'options' => options de la fiche]
  */
@@ -1069,6 +1087,7 @@ function plugin_formule_post_item_form($params): void
 {
     if (is_array($params)) {
         Coverage::showEscalationField($params);
+        ContractEngineer::showInTicketForm($params);
         ContractInfo::showInContractForm($params);
     }
 }
@@ -1076,6 +1095,7 @@ function plugin_formule_post_item_form($params): void
 function plugin_formule_ticket_pre_add(Ticket $ticket): void
 {
     Coverage::preAddTicket($ticket);
+    ContractEngineer::beforeAddTicket($ticket);
 }
 
 function plugin_formule_ticket_pre_update(Ticket $ticket): void
@@ -1086,6 +1106,7 @@ function plugin_formule_ticket_pre_update(Ticket $ticket): void
 function plugin_formule_ticket_add(Ticket $ticket): void
 {
     Coverage::afterAddTicket($ticket);
+    ContractEngineer::afterAddTicket($ticket);
 }
 
 function plugin_formule_ticket_update(Ticket $ticket): void
@@ -1096,6 +1117,16 @@ function plugin_formule_ticket_update(Ticket $ticket): void
 function plugin_formule_item_ticket_add(Item_Ticket $link): void
 {
     ItemContract::afterItemLinked($link);
+}
+
+function plugin_formule_ticket_contract_add(Ticket_Contract $link): void
+{
+    ContractEngineer::afterContractLinked($link);
+}
+
+function plugin_formule_ticket_contract_purge(Ticket_Contract $link): void
+{
+    ContractEngineer::afterContractUnlinked($link);
 }
 
 // -------------------------------------------------------------------------
