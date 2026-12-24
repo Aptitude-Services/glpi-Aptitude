@@ -190,6 +190,18 @@ msgstr "Couleurs"
 msgid "Computer form fields"
 msgstr "Champs de la fiche ordinateur"
 
+#: inc/ticketfields.class.php
+msgid "Ticket form fields"
+msgstr "Champs du ticket"
+
+#: inc/ticketfields.class.php
+msgid "Follow-up"
+msgstr "Suivi"
+
+#: inc/ticketfields.class.php
+msgid "Sections (new ticket only)"
+msgstr "Rubriques (nouveau ticket seulement)"
+
 #: inc/config.class.php:286
 msgid "Configuration partially saved."
 msgstr "Configuration partiellement enregistrée."

@@ -190,6 +190,18 @@ msgstr ""
 msgid "Computer form fields"
 msgstr ""
 
+#: inc/ticketfields.class.php
+msgid "Ticket form fields"
+msgstr ""
+
+#: inc/ticketfields.class.php
+msgid "Follow-up"
+msgstr ""
+
+#: inc/ticketfields.class.php
+msgid "Sections (new ticket only)"
+msgstr ""
+
 #: inc/config.class.php:286
 msgid "Configuration partially saved."
 msgstr ""

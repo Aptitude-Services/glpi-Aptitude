@@ -15,8 +15,8 @@ if (!defined('GLPI_ROOT')) {
 
 /**
  * Champs masqués d'un formulaire de GLPI, pour tous les profils (GLPI 11 et 12). Base commune
- * des fiches utilisateur (PluginCustombrandingUserfields), contrat (PluginCustombrandingContractfields)
- * et ordinateur (PluginCustombrandingComputerfields).
+ * des fiches utilisateur (PluginCustombrandingUserfields), contrat (PluginCustombrandingContractfields),
+ * ordinateur (PluginCustombrandingComputerfields) et ticket (PluginCustombrandingTicketfields).
  *
  * GLPI n'offre aucun moyen de retirer un champ d'un formulaire du cœur : la feuille de style du
  * plugin cache le bloc de chaque champ coché (« .form-field » qui contient le champ), dès le

@@ -262,6 +262,26 @@ modification, gabarits et lecture seule.
 - Stockage : clé `computer_fields_hidden` (ex. `["uuid","networks_id"]`), `[]` = aucun champ
   masqué, vide = réglage d'origine.
 
+### Ticket : champs masqués
+
+Carte *Champs du ticket* : même fonctionnement (classe `ticketfields.class.php`), pour tous les
+profils, à la création comme sur un ticket existant.
+
+- Champs proposés : *Général* (type, catégorie, source de la demande, lieu) et *Suivi* (contrat,
+  durée totale, ID externe). Jamais proposés : date d'ouverture, statut, urgence, impact, priorité.
+- Rubriques proposées : *Éléments*, *Niveaux de services* et *Liaisons*, masquées à la création
+  seulement. Un ticket existant les garde : elles montrent son équipement, ses délais et les
+  tickets liés. L'équipement est choisi par le client dans son formulaire. *Éléments* reste
+  affichée quand le ticket est ouvert depuis la fiche d'un équipement, déjà rattaché.
+- Réglage d'origine (choix du 2026-12-24) : *Catégorie*, *ID externe* et les trois rubriques.
+- Un champ rendu obligatoire par le gabarit de ticket reste affiché : sans lui, GLPI refuserait
+  d'enregistrer.
+- Les valeurs déjà saisies sont conservées. Les règles métier, les actions groupées et l'API
+  peuvent toujours remplir ces champs ; les listes et la recherche les gardent.
+- Problèmes et changements ne sont pas concernés.
+- Stockage : clé `ticket_fields_hidden` (ex. `["externalid"]`), `[]` = aucun champ masqué, vide =
+  réglage d'origine.
+
 ### Intitulés masqués
 
 Carte *Intitulés* du formulaire : les groupes de la page *Configuration > Intitulés*
@@ -830,6 +850,7 @@ custombranding/
 │   ├── formtabs.class.php     Onglets retirés d'une fiche : base commune (configuration, style, script, hooks)
 │   ├── computerfields.class.php Champs masqués de la fiche ordinateur
 │   ├── contractfields.class.php Champs masqués de la fiche contrat
+│   ├── ticketfields.class.php Champs masqués du ticket
 │   ├── contracttabs.class.php Onglets retirés de la fiche contrat
 │   ├── contracttypes.class.php Contrat : types masqués du menu absents du choix d'un élément
 │   ├── userfields.class.php   Champs masqués de la fiche utilisateur
@@ -1061,6 +1082,11 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
     responsable*, ni *Réseau*, ni *UUID*, ni *Source de mise à jour*. Modifier le nom d'un
     ordinateur qui a un type et un groupe, enregistrer : ils sont conservés. Décocher *Type*,
     enregistrer : il revient. Un matériel réseau garde tous ses champs.
+20 ter bis. **Ticket** (GLPI 11/12) : sans réglage enregistré, *Assistance > Créer un ticket* ne
+    montre ni *Catégorie*, ni *ID externe*, ni *Éléments*, ni *Niveaux de services*, ni *Liaisons* ; ces trois
+    rubriques sont là sur un ticket existant. Enregistrer un ticket qui a une catégorie : elle est
+    conservée. Rendre *Catégorie* obligatoire dans le gabarit de ticket : elle réapparaît. Un
+    problème et un changement gardent leur catégorie.
 20 quater. **Types d'un contrat** : masquer *Baies* et *Composants* dans la carte *Menu*, puis
     ouvrir l'onglet *Éléments affectés* d'un contrat : *Baie* et les composants ne sont plus
     proposés, une baie déjà rattachée reste dans la liste. Même résultat dans *Actions >
