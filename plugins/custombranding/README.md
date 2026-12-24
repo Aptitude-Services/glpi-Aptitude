@@ -158,6 +158,9 @@ concerne que lui. Pour s'occuper d'un autre, il en part et va chez l'autre. Opti
   client en font partie, sauf celles qui ont leur propre contrat : ce sont d'autres clients.
   L'entité racine est à part, sans ses sous-entités. Sans aucun client, la page le dit et rien
   d'autre ne s'ouvre : désigner les responsables avant d'activer l'option.
+  Être responsable ne donne aucun droit : le profil doit être habilité sur l'entité du client, ou sur
+  une entité parente avec *Récursif*. Sinon la page de choix nomme le client fermé, et le champ
+  *Responsable* de la fiche contrat le signale.
 - **Page de choix** (`front/clientspace.php`, `inc/clientchoice.class.php`) : la première page après la
   connexion. Une porte par client, à sa couleur, avec le nombre de tickets en cours, ceux en retard,
   et un contrat terminé ou qui finit dans les 60 jours (hors reconduction tacite). Jamais de ticket.

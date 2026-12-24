@@ -42,6 +42,9 @@ class PluginCustombrandingClientlist
     /** @var array<int, array{id: int, recursive: bool, name: string, letter: string, tone: int, contracts: list<array{name: string, days: int|null}>}>|null */
     private static $clients = null;
 
+    /** @var list<array{name: string, contracts: list<string>}> rempli par getAll() */
+    private static $unreachable = [];
+
     // ---------------------------------------------------------------------------------------
     // Clients
     // ---------------------------------------------------------------------------------------
@@ -88,6 +91,8 @@ class PluginCustombrandingClientlist
                     'tone'      => 1,
                     'contracts' => $contracts[$id] ?? [],
                 ];
+            } elseif (isset($names[$id], $contracts[$id])) {
+                self::$unreachable[] = ['name' => $names[$id], 'contracts' => array_column($contracts[$id], 'name')];
             }
         }
         uasort($clients, static function (array $a, array $b): int {
@@ -98,6 +103,18 @@ class PluginCustombrandingClientlist
         }
 
         return self::$clients = $clients;
+    }
+
+    /**
+     * Clients dont l'utilisateur est responsable d'un contrat, mais où son profil n'est pas habilité :
+     * le champ « Responsable » d'un contrat ne donne aucun droit.
+     *
+     * @return list<array{name: string, contracts: list<string>}>
+     */
+    public static function getUnreachable(): array
+    {
+        self::getAll();
+        return self::$unreachable;
     }
 
     /**

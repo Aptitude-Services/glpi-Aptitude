@@ -166,6 +166,37 @@ body:has(> #page > .cb-doors) {
     line-height: 24px;
 }
 
+.cb-doors__closed {
+    max-width: 640px;
+    padding: 20px 24px;
+    border: 1px solid #e2b04a;
+    border-radius: 10px;
+    background: #fff8e6;
+    color: #5c3c00;
+}
+
+.cb-doors__grid ~ .cb-doors__closed {
+    margin-top: 28px;
+}
+
+.cb-doors__closed h2 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 24px;
+}
+
+.cb-doors__closed ul {
+    margin: 8px 0;
+    padding-inline-start: 20px;
+    line-height: 22px;
+}
+
+.cb-doors__closed p {
+    margin: 0;
+    line-height: 22px;
+}
+
 /* Porte d'un client ------------------------------------------------------------------------- */
 
 .cb-door__form {

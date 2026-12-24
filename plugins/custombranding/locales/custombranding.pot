@@ -1142,3 +1142,12 @@ msgid "open ticket"
 msgid_plural "open tickets"
 msgstr[0] ""
 msgstr[1] ""
+
+#: inc/clientchoice.class.php
+#, php-format
+msgid "Your \"%s\" profile has no access to these clients"
+msgstr ""
+
+#: inc/clientchoice.class.php
+msgid "You are in charge of their contract. In the \"Authorizations\" tab of your account, an administrator must add this profile on the client, or on the root entity with \"Recursive\" set to Yes."
+msgstr ""

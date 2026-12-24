@@ -31,6 +31,7 @@ class PluginCustombrandingClientchoice
     {
         $clients = PluginCustombrandingClientlist::getAll();
         $counts  = PluginCustombrandingClientlist::getTicketCounts();
+        $closed  = self::renderUnreachable();
 
         $html = '<div class="cb-doors__band">' . self::renderTopbar()
             . '<div class="cb-doors__head"><div class="cb-doors__intro">'
@@ -43,11 +44,11 @@ class PluginCustombrandingClientchoice
         }
         $html .= '</div></div><main class="cb-doors__main">';
 
-        if ($clients === []) {
+        if ($clients === [] && $closed === '') {
             $html .= '<p class="cb-doors__empty">'
                 . self::e(__('You are not in charge of any client yet. An administrator can add you to the "Person in charge" field of a contract.', 'custombranding'))
                 . '</p>';
-        } else {
+        } elseif ($clients !== []) {
             $html .= '<div class="cb-doors__grid">';
             foreach ($clients as $id => $client) {
                 $html .= self::renderDoor($client, $counts[$id] ?? ['open' => 0, 'late' => 0]);
@@ -55,9 +56,31 @@ class PluginCustombrandingClientchoice
             $html .= '</div><p class="cb-doors__empty" role="status" hidden data-cb-doors-none>'
                 . self::e(__('No client has this name.', 'custombranding')) . '</p>';
         }
-        $html .= '</main>';
+        $html .= $closed . '</main>';
 
         return self::renderBare(__('My clients', 'custombranding'), $html);
+    }
+
+    /**
+     * Clients confiés à l'utilisateur, mais fermés à son profil : quoi demander à l'administrateur.
+     *
+     * @return string vide s'il n'y en a pas
+     */
+    private static function renderUnreachable(): string
+    {
+        $lines = '';
+        foreach (PluginCustombrandingClientlist::getUnreachable() as $client) {
+            $lines .= '<li>' . self::e(sprintf(__('%1$s (%2$s)'), $client['name'], implode(', ', $client['contracts']))) . '</li>';
+        }
+        if ($lines === '') {
+            return '';
+        }
+        $profile = (string) ($_SESSION['glpiactiveprofile']['name'] ?? '');
+        return '<section class="cb-doors__closed"><h2>'
+            . self::e(sprintf(__('Your "%s" profile has no access to these clients', 'custombranding'), $profile)) . '</h2>'
+            . '<ul>' . $lines . '</ul><p>'
+            . self::e(__('You are in charge of their contract. In the "Authorizations" tab of your account, an administrator must add this profile on the client, or on the root entity with "Recursive" set to Yes.', 'custombranding'))
+            . '</p></section>';
     }
 
     /**
