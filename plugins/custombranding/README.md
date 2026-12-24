@@ -164,6 +164,7 @@ concerne que lui. Pour s'occuper d'un autre, il en part et va chez l'autre. Opti
 - **Page de choix** (`front/clientspace.php`, `inc/clientchoice.class.php`) : la première page après la
   connexion. Une porte par client, avec son logo, le nombre de tickets en cours, ceux en retard,
   et un contrat terminé ou qui finit dans les 60 jours (hors reconduction tacite). Jamais de ticket.
+  Un contrat n'y est nommé que si son nom n'est pas celui du client.
   Un ingénieur qui n'a qu'un client y entre directement. Le logo du bandeau est toujours celui de
   l'entité de l'ingénieur (la plus haute où son profil est habilité), à défaut le logo général.
 - **Chez un client** (`inc/clientspace.class.php`) : son entité est l'entité active de GLPI, et rien

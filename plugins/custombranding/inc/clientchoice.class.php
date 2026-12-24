@@ -70,7 +70,8 @@ class PluginCustombrandingClientchoice
     {
         $lines = '';
         foreach (PluginCustombrandingClientlist::getUnreachable() as $client) {
-            $lines .= '<li>' . self::e(sprintf(__('%1$s (%2$s)'), $client['name'], implode(', ', $client['contracts']))) . '</li>';
+            $names  = self::otherNames($client['contracts'], $client['name']);
+            $lines .= '<li>' . self::e($names === [] ? $client['name'] : sprintf(__('%1$s (%2$s)'), $client['name'], implode(', ', $names))) . '</li>';
         }
         if ($lines === '') {
             return '';
@@ -105,8 +106,8 @@ class PluginCustombrandingClientchoice
         }
 
         $lines = '';
-        foreach ($client['contracts'] as $contract) {
-            $lines .= '<span>' . self::e($contract['name']) . '</span>';
+        foreach (self::otherNames(array_column($client['contracts'], 'name'), $client['name']) as $name) {
+            $lines .= '<span>' . self::e($name) . '</span>';
         }
 
         return self::openForm($client['id'], '', 'cb-door__form')
@@ -114,11 +115,27 @@ class PluginCustombrandingClientchoice
             . '<span class="cb-door__top">' . self::renderBadge($client, 'cb-door__letter')
             . ($pills !== '' ? '<span class="cb-door__pills">' . $pills . '</span>' : '') . '</span>'
             . '<span class="cb-door__name">' . self::e($client['name']) . '</span>'
-            . '<span class="cb-door__contracts">' . $lines . '</span>'
+            . ($lines !== '' ? '<span class="cb-door__contracts">' . $lines . '</span>' : '')
             . '<span class="cb-door__bottom"><span class="cb-door__count"><strong>' . $counts['open'] . '</strong> '
             . self::e(_n('open ticket', 'open tickets', $counts['open'], 'custombranding')) . '</span>'
             . '<span class="cb-door__go"><i class="ti ti-arrow-right" aria-hidden="true"></i></span></span>'
             . '</button></form>';
+    }
+
+    /**
+     * Contrats à nommer sous le client : pas ceux qui portent son nom, il serait écrit deux fois.
+     *
+     * @param string[] $contracts noms des contrats
+     * @param string   $client    nom du client
+     *
+     * @return string[]
+     */
+    private static function otherNames(array $contracts, string $client): array
+    {
+        $client = mb_strtolower(trim($client));
+        return array_filter($contracts, static function (string $name) use ($client): bool {
+            return mb_strtolower(trim($name)) !== $client;
+        });
     }
 
     /**

@@ -257,16 +257,21 @@ body:has(> #page > .cb-doors) {
     font-weight: 700;
 }
 
+/* Logo du client : posé sur la carte, sans cadre. */
 .cb-door__letter:has(img) {
-    border: 1px solid var(--tblr-border-color, #c8ced8);
-    background: #fff;
+    flex: 0 1 auto;
+    justify-content: flex-start;
+    width: auto;
+    min-width: 0;
+    border-radius: 0;
+    background: none;
 }
 
 .cb-door__letter img {
-    width: 100%;
+    max-width: min(100%, 160px);
     height: 100%;
-    padding: 6px;
     object-fit: contain;
+    object-position: left center;
 }
 
 .cb-door__pills {
@@ -300,7 +305,7 @@ body:has(> #page > .cb-doors) {
 }
 
 .cb-door__contracts {
-    padding: 4px 0 16px;
+    padding-top: 4px;
     font-size: 13.5px;
     line-height: 21px;
     opacity: 0.92;
@@ -317,6 +322,7 @@ body:has(> #page > .cb-doors) {
     justify-content: space-between;
     gap: 12px;
     margin-top: auto;
+    padding-top: 16px;
 }
 
 .cb-door__count {
