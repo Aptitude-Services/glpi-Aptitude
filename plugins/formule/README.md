@@ -33,16 +33,18 @@ La 0.2.0 (onglets à interrupteurs, ajout de critères, catalogue initial) n'a p
 | « Date de fin » dans la fiche contrat, après la durée : la choisir calcule la durée, changer la date de début ou la durée la recalcule. Rien de plus n'est enregistré (GLPI garde la date de début et la durée en mois) : une date de fin entre deux mois est ramenée au dernier jour du nombre de mois le plus proche (120 au plus), avec un message. Absente pour un compte qui ne peut pas modifier le contrat | `templates/contract_end_date.html.twig`, même règle que `src/ContractStatus.php` |
 | Alertes avant la fin d'un contrat, puis le dernier jour (5, 3 et 1 mois avant par défaut) : une notification par échéance, active ou non. À notre équipe ; aux administrateurs du client aussi si la case du contrat est cochée | `src/ContractAlert.php`, `src/NotificationTargetContractAlert.php`, tâche `contractalert` |
 | Onglet « SLA » du contrat, en lecture seule, aussi pour les clients : couverture, heures d'intervention et délais P1–P4 de la formule | `src/ContractSla.php`, `templates/contract_sla.html.twig` ; se règle dans l'onglet « Objectifs SLA » du SLA |
-| Ingénieurs responsables d'un contrat : assignés d'office à ses tickets et prévenus (voir ci-dessous) | Bas de la fiche contrat, colonne et filtre 31521 (`src/ContractEngineer.php`) |
+| Ingénieurs responsables d'un contrat : assignés d'office à ses tickets et prévenus (voir ci-dessous) | Bas de la fiche contrat, colonne et filtre « Responsable » (31521), absents pour un compte client (`src/ContractEngineer.php`) |
 | « Commentaires » en dernier dans la fiche contrat, après « Période d'alerte » | `templates/contract_info.html.twig` |
 | Échéances de ces alertes réglées par entité, super-administrateur seulement (profil qui peut modifier les profils) | Onglet « Échéances des contrats » de l'entité (`src/ContractAlertSetting.php`, enregistré par `front/contractalertsetting.form.php`) |
 
 ### Ingénieurs responsables
 
-- **Désigner** : fiche du contrat, champ *Ingénieurs responsables*, un ou plusieurs. Proposés : les
+- **Désigner** : fiche du contrat, champ *Responsable*, un ou plusieurs. Proposés : les
   utilisateurs actifs de l'équipe (habilités sur l'entité racine) dont le profil peut être en charge d'un
   ticket. Réservé à ceux qui modifient les contrats et voient tous les tickets : un ingénieur
   limité à ses tickets ne se donne pas ceux d'un autre. Chaque changement est noté dans l'historique.
+- **Invisible pour le client** : ni le champ de la fiche, ni la colonne, ni le filtre ; les lignes de l'historique du
+  contrat qui nomment un responsable sont retirées (plugin custombranding).
 - **Nouveau ticket** : les ingénieurs des contrats liés sont assignés, à défaut ceux du contrat de
   l'équipement, puis du contrat par défaut de l'entité, puis de tous les contrats en cours de l'entité. Le ticket
   passe « En cours (attribué) », sans compter comme pris en charge : le délai de réponse court toujours.

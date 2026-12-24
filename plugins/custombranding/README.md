@@ -131,7 +131,7 @@ que les clients créent pour leur entité :
 - Réglage d'origine : les trois options pour les profils dont le nom contient « ingénieur » ou
   « engineer », rien pour les autres.
 - Un compte client n'est jamais concerné, même avec un profil réglé ici.
-- Qui reçoit les tickets d'un contrat : plugin formule, champ *Ingénieurs responsables* de la
+- Qui reçoit les tickets d'un contrat : plugin formule, champ *Responsable* de la
   fiche contrat.
 - Stockage : clé `team_profiles`, ex. `{"9":{"hide":["admin","config"],"own_tickets":true}}`,
   vide = réglage d'origine (`inc/teamprofiles.class.php`).
@@ -687,8 +687,9 @@ Pour tout compte client, admin ou utilisateur, quels que soient ses droits
 - **liste, recherche, exports** : ni coût, ni budget, ni fournisseur, ni entité, même enregistrés
   dans les préférences ou écrits dans l'adresse ; pas de coût de contrat dans la liste des matériels ;
 - **fiche** : onglets *Coûts* et *Fournisseurs* vides et sans titre
-  (`public/css/contractprivacy.css`), lignes correspondantes de l'historique retirées ; onglet
-  *Contrats* d'un matériel sans fournisseur ni entité ;
+  (`public/css/contractprivacy.css`), lignes correspondantes de l'historique retirées, comme celles
+  qui nomment les responsables du contrat (plugin formule) ; onglet *Contrats* d'un matériel sans
+  fournisseur ni entité ;
 - **budget** qui paie un contrat : onglets de dépenses vides ;
 - **adresses directes** (`contractcost.form.php`, `contract_supplier.form.php`…) : erreur 403 ;
 - **API** : lecture, ajout, modification et suppression refusés, liste vide ; dans l'API v2, ni

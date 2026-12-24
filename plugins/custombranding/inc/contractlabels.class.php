@@ -17,8 +17,9 @@
  *    (PluginCustombrandingUserlabels) ;
  *  - quand le plugin formule calcule le statut du contrat, le statut saisi à la main n'est plus
  *    proposé : deux colonnes « Statut » se contrediraient. La valeur reste en base. Le statut
- *    calculé et l'activité prennent sa place, parmi les caractéristiques du contrat : ailleurs,
- *    GLPI ajouterait le nom du groupe au titre de la colonne (« Suivi du contrat - Statut »).
+ *    calculé, l'activité et le responsable prennent sa place, parmi les caractéristiques du
+ *    contrat : ailleurs, GLPI ajouterait le nom du groupe au titre de la colonne (« Suivi du
+ *    contrat - Statut »). Le plugin formule ne donne pas le responsable à un compte client.
  */
 class PluginCustombrandingContractlabels
 {
@@ -28,6 +29,9 @@ class PluginCustombrandingContractlabels
     /** Statut calculé et activité (GlpiPlugin\Formule\ContractInfo::SEARCH_STATUS et SEARCH_ACTIVITY). */
     private const COMPUTED_STATUS = 31511;
     private const ACTIVITY        = 31512;
+
+    /** Responsable (GlpiPlugin\Formule\ContractEngineer::SEARCH_ENGINEERS). */
+    private const ENGINEERS = 31521;
 
     /**
      * @param mixed $itemtype
@@ -53,7 +57,7 @@ class PluginCustombrandingContractlabels
                 isset($options[self::COMPUTED_STATUS], $options[self::MANUAL_STATUS])
                 && ($options[self::MANUAL_STATUS]['table'] ?? '') === 'glpi_states'
             ) {
-                $moved   = array_intersect_key($options, [self::COMPUTED_STATUS => true, self::ACTIVITY => true]);
+                $moved   = array_intersect_key($options, [self::COMPUTED_STATUS => true, self::ACTIVITY => true, self::ENGINEERS => true]);
                 $ordered = [];
                 foreach ($options as $id => $option) {
                     if ($id === self::MANUAL_STATUS) {

@@ -47,7 +47,7 @@ final class ContractEngineer
 {
     public const TABLE = 'glpi_plugin_formule_contractengineers';
 
-    /** Colonne « Ingénieurs responsables » de la liste des contrats. */
+    /** Colonne « Responsable » de la liste des contrats, absente pour un compte client. */
     public const SEARCH_ENGINEERS = 31521;
 
     /** Champ caché du formulaire de création sans « Attribué à ». */
@@ -325,11 +325,12 @@ final class ContractEngineer
             $DB->delete(self::TABLE, ['contracts_id' => $contracts_id, 'users_id' => array_values($removed)]);
         }
 
+        // Ligne retirée de l'historique vu par un client (PluginCustombrandingContractprivacy::isClosedHistory()).
         $names = implode(', ', array_map(static fn(int $id): string => getUserName($id), $wanted));
         Log::history($contracts_id, Contract::class, [
             0,
             '',
-            sprintf(__('Ingénieurs responsables : %s', 'formule'), $names !== '' ? $names : __('aucun', 'formule')),
+            sprintf(__('Responsable : %s', 'formule'), $names !== '' ? $names : __('aucun', 'formule')),
         ], '', Log::HISTORY_LOG_SIMPLE_MESSAGE);
 
         self::$pending[$contracts_id] = ['added' => array_values($added), 'removed' => array_values($removed)];
@@ -673,7 +674,7 @@ final class ContractEngineer
             'table'         => User::getTable(),
             'field'         => 'name',
             'linkfield'     => 'users_id',
-            'name'          => __('Ingénieurs responsables', 'formule'),
+            'name'          => __('Responsable', 'formule'),
             'datatype'      => 'dropdown',
             'right'         => 'own_ticket',
             'forcegroupby'  => true,

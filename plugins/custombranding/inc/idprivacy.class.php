@@ -438,7 +438,7 @@ class PluginCustombrandingIdprivacy
     /**
      * Onglet « Historique » : numéro de chaque ligne, et identifiant que GLPI ajoute aux noms
      * (« Dupont Marie (43) »). Les lignes qui citent une entité, ou le
-     * coût ou le fournisseur d'un contrat, sont retirées.
+     * coût, le fournisseur ou le responsable d'un contrat, sont retirées.
      *
      * @param string $html
      *
@@ -454,7 +454,7 @@ class PluginCustombrandingIdprivacy
                 $field = self::toText($m[5]);
                 if (
                     PluginCustombrandingEntityprivacy::isEntityHistory($field, self::toText($m[7]))
-                    || PluginCustombrandingContractprivacy::isClosedHistory($field)
+                    || PluginCustombrandingContractprivacy::isClosedHistory($field, self::toText($m[7]))
                 ) {
                     return '';
                 }
@@ -501,7 +501,7 @@ class PluginCustombrandingIdprivacy
             // Date, utilisateur, champ, modification.
             if (
                 PluginCustombrandingEntityprivacy::isEntityHistory($row[2] ?? '', self::toText($row[3] ?? ''))
-                || PluginCustombrandingContractprivacy::isClosedHistory($row[2] ?? '')
+                || PluginCustombrandingContractprivacy::isClosedHistory($row[2] ?? '', self::toText($row[3] ?? ''))
             ) {
                 continue;
             }

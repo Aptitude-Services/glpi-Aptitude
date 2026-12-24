@@ -19,7 +19,8 @@ if (!defined('GLPI_ROOT')) {
  *  - liste des contrats, recherche et exports : ni coût, ni budget, ni fournisseur, ni entité ;
  *    liste d'un matériel : pas de coût du contrat ;
  *  - fiche : onglets « Coûts » et « Fournisseurs » vides, lignes correspondantes de l'historique
- *    retirées ; onglet « Contrats » d'un matériel sans fournisseur ni entité ;
+ *    retirées, comme celles qui nomment les responsables du contrat (plugin formule) ; onglet
+ *    « Contrats » d'un matériel sans fournisseur ni entité ;
  *  - fiche d'un budget qui paie un contrat : onglets de dépenses vides ;
  *  - lecture d'un coût ou d'un fournisseur de contrat refusée partout (hook « item_can »), y
  *    compris dans l'API ; liste des coûts vide (hook « add_default_where ») ;
@@ -32,6 +33,12 @@ class PluginCustombrandingContractprivacy
 
     /** Tables dont aucune colonne n'est montrée dans la liste des contrats. */
     private const CONTRACT_TABLES = ['glpi_contractcosts', 'glpi_budgets', 'glpi_suppliers', 'glpi_entities'];
+
+    /**
+     * Ligne d'historique qui nomme les responsables d'un contrat, écrite par le plugin formule
+     * (ContractEngineer::save()). Le premier libellé est celui des lignes déjà enregistrées.
+     */
+    private const ENGINEERS_HISTORY = '#^\s*(?:Ingénieurs responsables|Responsable) :#u';
 
     /** @var int onglets en cours de capture */
     private static $capturing = 0;
@@ -311,17 +318,22 @@ class PluginCustombrandingContractprivacy
     }
 
     /**
-     * Ligne d'historique d'un contrat qui parle de ses coûts ou de ses fournisseurs.
+     * Ligne d'historique d'un contrat qui parle de ses coûts, de ses fournisseurs ou de ses
+     * responsables.
      *
-     * @param string $field champ modifié
+     * @param string $field  champ modifié
+     * @param string $change texte de la modification, sans balises HTML
      *
      * @return bool
      */
-    public static function isClosedHistory(string $field): bool
+    public static function isClosedHistory(string $field, string $change): bool
     {
         $itemtype = $_REQUEST['_itemtype'] ?? $_REQUEST['itemtype'] ?? null;
         return $itemtype === 'Contract'
-            && in_array(trim($field), [ContractCost::getTypeName(1), Supplier::getTypeName(1), Contract_Supplier::getTypeName(1)], true);
+            && (
+                in_array(trim($field), [ContractCost::getTypeName(1), Supplier::getTypeName(1), Contract_Supplier::getTypeName(1)], true)
+                || preg_match(self::ENGINEERS_HISTORY, $change) === 1
+            );
     }
 
     /**

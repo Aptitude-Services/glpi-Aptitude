@@ -19,14 +19,14 @@
       {% endif %}
    {% else %}
       {% if engineers.can_edit %}
-         {{ fields.dropdownArrayField(input ~ '[engineers]', '', engineers.choices, __('Ingénieurs responsables', 'formule'), {
+         {{ fields.dropdownArrayField(input ~ '[engineers]', '', engineers.choices, __('Responsable', 'formule'), {
             'multiple': true,
             'values': engineers.selected,
             'helper': __('Assignés d\'office aux tickets de ce contrat, et prévenus à leur création.', 'formule'),
             'add_field_html': engineers.warning is empty ? '' : '<div class="form-text text-warning-emphasis"><i class="ti ti-alert-triangle me-1" aria-hidden="true"></i>' ~ engineers.warning|e ~ '</div>'
          }) }}
       {% else %}
-         {{ fields.htmlField('', engineers.names|default('—')|e, __('Ingénieurs responsables', 'formule')) }}
+         {{ fields.htmlField('', engineers.names|default('—')|e, __('Responsable', 'formule')) }}
       {% endif %}
       {{ fields.dropdownArrayField(input ~ '[activity]', info['activity'], activities, __('Activité', 'formule'), {
          'required': not is_template,
