@@ -18,7 +18,7 @@
  */
 
 /** Version du plugin (à incrémenter à chaque publication : sert aussi au cache navigateur). */
-define('PLUGIN_CUSTOMBRANDING_VERSION', '1.5.0');
+define('PLUGIN_CUSTOMBRANDING_VERSION', '1.5.1');
 
 /**
  * Version minimale de GLPI.

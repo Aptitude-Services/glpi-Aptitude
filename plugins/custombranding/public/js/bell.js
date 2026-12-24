@@ -4,9 +4,10 @@
  * -------------------------------------------------------------------------
  *
  * Cloche de l'en-tête (voir inc/bell.class.php) : lit la balise <meta name="custombranding-bell">,
- * place la cloche à gauche du menu utilisateur et demande son contenu au serveur. Le contenu est
- * redemandé à l'ouverture de la cloche, au retour sur l'onglet, et de temps en temps tant que
- * l'utilisateur se sert de la page (une page oubliée ne prolonge donc pas la session).
+ * place la cloche à gauche du menu utilisateur et demande son contenu au serveur. L'ouvrir efface le
+ * chiffre : son contenu est redemandé en POST, et le serveur le note comme vu. Il est aussi redemandé
+ * au retour sur l'onglet, et de temps en temps tant que l'utilisateur se sert de la page (une page
+ * oubliée ne prolonge donc pas la session).
  *
  * @license   GPLv3+ https://www.gnu.org/licenses/gpl-3.0.html
  * -------------------------------------------------------------------------
@@ -21,6 +22,7 @@
     var config = null;
     var parts = null;
     var lastLoad = 0;
+    var requests = 0;
     var lastActivity = Date.now();
 
     function readConfig() {
@@ -82,7 +84,7 @@
         root.appendChild(button);
         root.appendChild(menu);
         button.addEventListener('show.bs.dropdown', function () {
-            load(false);
+            load(true);
         });
         return {root: root, button: button, badge: badge, menu: menu};
     }
@@ -96,7 +98,10 @@
         section.appendChild(head);
 
         group.items.forEach(function (item) {
-            var row = link('dropdown-item cb-bell__item', item.url);
+            var row = link('dropdown-item cb-bell__item' + (item.new ? ' cb-bell__item--new' : ''), item.url);
+            if (item.new) {
+                row.appendChild(el('span', 'visually-hidden', texts.new + ' : '));
+            }
             row.appendChild(el('span', 'cb-bell__name', item.title));
             row.appendChild(el('span', 'cb-bell__details', item.details));
             section.appendChild(row);
@@ -134,15 +139,23 @@
         }
     }
 
-    function load(force) {
+    /** @param {boolean} read l'utilisateur ouvre la cloche */
+    function load(read) {
         var now = Date.now();
-        if (!force && now - lastLoad < MIN_INTERVAL) {
+        // Cloche ouverte : la liste que l'utilisateur lit ne change pas sous ses yeux.
+        if (!read && (now - lastLoad < MIN_INTERVAL || parts.button.classList.contains('show'))) {
             return;
         }
         lastLoad = now;
+        var request = ++requests;
+        var wasHidden = parts.badge.hidden;
+        if (read) {
+            parts.badge.hidden = true;
+        }
         // Session expirée : GLPI renvoie vers la page de connexion, qui reconnecterait l'utilisateur
         // (« Se souvenir de moi ») en remplaçant la session en cours. Ce renvoi n'est pas suivi.
         window.fetch(config.url, {
+            method: read ? 'POST' : 'GET',
             credentials: 'same-origin',
             redirect: 'error',
             headers: {'X-Requested-With': 'XMLHttpRequest'},
@@ -153,9 +166,17 @@
                 }
                 return response.json();
             })
-            .then(render)
+            .then(function (data) {
+                // Réponse dépassée par une demande plus récente : elle ramènerait l'ancien chiffre.
+                if (request === requests) {
+                    render(data);
+                }
+            })
             .catch(function () {
                 // Session expirée, réseau coupé : la cloche garde ce qu'elle affichait.
+                if (read && request === requests) {
+                    parts.badge.hidden = wasHidden;
+                }
             });
     }
 
@@ -169,7 +190,7 @@
 
         parts = build();
         container.insertBefore(parts.root, userMenu);
-        load(true);
+        load(false);
 
         ['pointerdown', 'keydown'].forEach(function (type) {
             document.addEventListener(type, function () {

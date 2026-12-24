@@ -192,9 +192,14 @@ concerne que lui. Pour s'occuper d'un autre, il en part et va chez l'autre. Opti
 - **Cloche** (`inc/bell.class.php`, `front/bell.php`, `public/js/bell.js`) : à droite de l'en-tête,
   pour tous les profils. Elle liste, dans la limite des tickets que l'utilisateur voit, les nouveaux
   tickets, ceux qui lui sont attribués et qu'il n'a pas pris en compte, et ceux où un client a
-  répondu en dernier. En interface simplifiée sans le portail : ses tickets en attente. Le nombre
+  répondu en dernier. En interface simplifiée sans le portail : ses tickets en attente. Le contenu
   est relu à chaque page, au retour sur l'onglet et de temps en temps tant que l'utilisateur est
   actif. Le portail garde sa propre cloche.
+  Le chiffre ne compte que ce que l'utilisateur n'a pas encore vu (`inc/bellread.class.php`, une table
+  en base : la lecture le suit d'un poste à l'autre). Ouvrir la cloche l'efface ; les tickets y restent
+  tant qu'ils attendent quelque chose, un trait rouge devant ceux qui n'avaient pas été vus. Il
+  revient pour du nouveau : ticket créé, ticket attribué, réponse d'un client, et sur le portail un ticket
+  remis en attente.
   Une session expirée ne relance pas de connexion.
 - **Une seule recherche** (`public/css/header.css`) : quand la page a sa propre recherche visible
   (accueil du portail, catalogue de services, base de connaissances, liste avec *Afficher le
@@ -374,7 +379,7 @@ Elle ne change que l'interface simplifiée (profil Self-Service) :
   natif (bouton ☰) est conservé ;
 - **barre du haut** sur toutes les pages : recherche d'un ticket (titre ou
   numéro ; depuis une autre page, elle ouvre l'accueil filtré), cloche avec le nombre de
-  tickets en attente (elle ouvre l'onglet *En attente*), bouton « Nouveau ticket » (un seul
+  tickets en attente pas encore vus (elle ouvre l'onglet *En attente*, ce qui l'efface), bouton « Nouveau ticket » (un seul
   formulaire : lien direct ; plusieurs : menu déroulant ; absent des pages de création :
   formulaires, catalogue de services) ;
 - **accueil** : quatre indicateurs (tickets en cours avec demandes / incidents et part prise
@@ -868,6 +873,7 @@ custombranding/
 ├── hook.php                   Installation / mise à jour / désinstallation, hooks change_entity, change_profile, redefine_menus et display_central
 ├── inc/
 │   ├── bell.class.php         Cloche de l'en-tête : groupes et tickets affichés
+│   ├── bellread.class.php     Cloche : ce que chaque utilisateur a déjà vu
 │   ├── clientaccount.class.php  Espace client : compte client (sans habilitation sur la racine)
 │   ├── clientchoice.class.php  Un client à la fois : page de choix et pages de blocage
 │   ├── clientlist.class.php   Un client à la fois : clients d'un ingénieur, nombres de tickets

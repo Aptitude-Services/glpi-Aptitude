@@ -21,7 +21,7 @@
  */
 function plugin_custombranding_load_classes()
 {
-    foreach (['toolbox', 'image', 'config', 'hometabs', 'formfields', 'formtabs', 'userfields', 'usertabs', 'contractfields', 'contracttabs', 'computerfields', 'ticketfields', 'userlabels', 'idprivacy', 'ticketref', 'entityprofiles', 'entitytitles', 'teamprofiles', 'teamcontracts', 'clientlist'] as $name) {
+    foreach (['toolbox', 'image', 'config', 'hometabs', 'formfields', 'formtabs', 'userfields', 'usertabs', 'contractfields', 'contracttabs', 'computerfields', 'ticketfields', 'userlabels', 'idprivacy', 'ticketref', 'entityprofiles', 'entitytitles', 'teamprofiles', 'teamcontracts', 'clientlist', 'bellread'] as $name) {
         $class = 'PluginCustombranding' . ucfirst($name);
         if (!class_exists($class)) {
             require_once __DIR__ . '/inc/' . $name . '.class.php';
@@ -38,8 +38,9 @@ function plugin_custombranding_load_classes()
  *   conserve donc les réglages existants ;
  * - GLPI 12 : écrit la traduction locale « Titre » → « Fonction » (PluginCustombrandingUserlabels) ;
  * - GLPI 12 : crée les tables des références de tickets et numérote les tickets qui n'en ont pas
- *   (PluginCustombrandingTicketref), et celles des profils et des fonctions d'entité
- *   (PluginCustombrandingEntityprofiles, PluginCustombrandingEntitytitles).
+ *   (PluginCustombrandingTicketref), celles des profils et des fonctions d'entité
+ *   (PluginCustombrandingEntityprofiles, PluginCustombrandingEntitytitles), et celle des
+ *   notifications déjà vues (PluginCustombrandingBellread).
  *
  * @return boolean
  */
@@ -75,6 +76,7 @@ function plugin_custombranding_install()
         PluginCustombrandingTicketref::install();
         PluginCustombrandingEntityprofiles::install();
         PluginCustombrandingEntitytitles::install();
+        PluginCustombrandingBellread::install();
     }
 
     return true;
@@ -85,7 +87,8 @@ function plugin_custombranding_install()
  *
  * - suppression de toutes les clés du contexte « plugin:custombranding » dans glpi_configs ;
  * - suppression des images déposées et de leur dossier ;
- * - suppression de la traduction locale « Fonction » et des références de tickets.
+ * - suppression de la traduction locale « Fonction », des références de tickets et des
+ *   notifications déjà vues.
  *
  * Une simple désactivation (ou une mise à jour) ne supprime rien.
  *
@@ -108,6 +111,7 @@ function plugin_custombranding_uninstall()
     PluginCustombrandingTicketref::uninstall();
     PluginCustombrandingEntityprofiles::uninstall();
     PluginCustombrandingEntitytitles::uninstall();
+    PluginCustombrandingBellread::uninstall();
 
     return true;
 }

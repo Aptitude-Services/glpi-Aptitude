@@ -21,6 +21,9 @@
  *
  * Les tickets sont ceux que l'utilisateur voit dans la liste (mêmes droits, mêmes entités).
  *
+ * Le chiffre ne compte que ce que l'utilisateur n'a pas encore vu (PluginCustombrandingBellread) :
+ * ouvrir la cloche l'efface, les tickets y restent tant qu'ils attendent quelque chose.
+ *
  * La page porte seulement une balise <meta> (texte et adresse) ; public/js/bell.js place la cloche
  * et demande son contenu à front/bell.php, sans ralentir l'affichage de la page.
  */
@@ -67,45 +70,104 @@ class PluginCustombrandingBell
     /**
      * Envoie le contenu de la cloche (front/bell.php).
      *
+     * @param bool $read l'utilisateur vient de l'ouvrir : ce qu'elle contient est vu
+     *
      * @return void
      */
-    public static function send(): void
+    public static function send(bool $read = false): void
     {
         header('Content-Type: application/json; charset=UTF-8');
         header('X-Content-Type-Options: nosniff');
         header('Cache-Control: private, no-store');
 
-        $data = self::isActive() ? self::getData() : ['count' => 0, 'groups' => [], 'texts' => []];
+        $data = ['count' => 0, 'groups' => [], 'texts' => []];
+        if (self::isActive()) {
+            $data = self::getData($read);
+        } elseif ($read && PluginCustombrandingPortal::isActive()) {
+            PluginCustombrandingBellread::markAsRead(PluginCustombrandingBellread::getUnread(self::getWaiting()));
+        }
         echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     }
 
     /**
+     * Tickets en attente d'un compte client : la cloche du portail.
+     *
+     * @return list<array{tickets_id: int, kind: string, state: string}>
+     */
+    public static function getWaiting(): array
+    {
+        /** @var \DBmysql $DB */
+        global $DB;
+
+        $group    = self::clientGroups()[0];
+        $criteria = PluginCustombrandingPortal::getBaseCriteria(['id', 'begin_waiting_date'], $group['where']);
+
+        return self::toEntries($group, iterator_to_array($DB->request($criteria), false));
+    }
+
+    /**
+     * @param array                      $group voir teamGroups() et clientGroups()
+     * @param list<array<string, mixed>> $rows  tickets de la rubrique
+     *
+     * @return list<array{tickets_id: int, kind: string, state: string}> voir PluginCustombrandingBellread
+     */
+    private static function toEntries(array $group, array $rows): array
+    {
+        return array_map(static function (array $row) use ($group): array {
+            $id    = (int) $row['id'];
+            $state = $group['kind'] === 'waiting' ? $row['begin_waiting_date'] : ($group['states'][$id] ?? '');
+            return ['tickets_id' => $id, 'kind' => $group['kind'], 'state' => (string) $state];
+        }, array_values($rows));
+    }
+
+    /**
+     * « count » : tickets pas encore vus, 0 si l'utilisateur vient d'ouvrir la cloche. « new » : ticket
+     * qui n'avait pas été vu avant cette ouverture.
+     *
+     * @param bool $read l'utilisateur vient d'ouvrir la cloche
+     *
      * @return array{
      *     count: int,
-     *     groups: list<array{title: string, icon: string, count: int, url: string, items: list<array{title: string, details: string, url: string}>}>,
+     *     groups: list<array{title: string, icon: string, count: int, url: string, items: list<array{title: string, details: string, url: string, new: bool}>}>,
      *     texts: array<string, string>
      * }
      */
-    public static function getData(): array
+    public static function getData(bool $read = false): array
     {
-        $groups = [];
-        $ids    = [];
+        $found   = [];
+        $entries = [];
         foreach (Session::getCurrentInterface() === 'helpdesk' ? self::clientGroups() : self::teamGroups() as $group) {
             $rows = self::getTickets($group['where']);
-            if ($rows === []) {
-                continue;
+            if ($rows !== []) {
+                $found[] = $group + ['rows' => $rows];
+                $entries = array_merge($entries, self::toEntries($group, $rows));
             }
-            $ids += array_flip(array_column($rows, 'id'));
+        }
+
+        $unread = PluginCustombrandingBellread::getUnread($entries);
+        $new    = [];
+        foreach ($unread as $entry) {
+            $new[$entry['kind']][$entry['tickets_id']] = true;
+        }
+        $count = $read && PluginCustombrandingBellread::markAsRead($unread)
+            ? 0
+            : count(array_unique(array_column($unread, 'tickets_id')));
+
+        $groups = [];
+        foreach ($found as $group) {
+            $items = [];
+            foreach (array_slice($group['rows'], 0, self::MAX_ITEMS) as $row) {
+                $items[] = self::describe($row) + ['new' => isset($new[$group['kind']][(int) $row['id']])];
+            }
             $groups[] = [
                 'title' => $group['title'],
                 'icon'  => $group['icon'],
-                'count' => count($rows),
+                'count' => count($group['rows']),
                 'url'   => $group['url'],
-                'items' => array_map([self::class, 'describe'], array_slice($rows, 0, self::MAX_ITEMS)),
+                'items' => $items,
             ];
         }
 
-        $count = count($ids);
         return [
             'count'  => $count,
             'groups' => $groups,
@@ -116,12 +178,15 @@ class PluginCustombrandingBell
                     : __('Nothing new', 'custombranding'),
                 'empty'   => __('Nothing to handle: you are up to date.', 'custombranding'),
                 'all'     => __('Show all'),
+                'new'     => __('New'),
             ],
         ];
     }
 
     /**
-     * @return list<array{title: string, icon: string, url: string, where: array}>
+     * « kind » et « states » (par ticket) : voir PluginCustombrandingBellread.
+     *
+     * @return list<array{kind: string, states?: array<int, int>, title: string, icon: string, url: string, where: array}>
      */
     private static function teamGroups(): array
     {
@@ -139,6 +204,7 @@ class PluginCustombrandingBell
         ]);
 
         $groups = [[
+            'kind'  => 'new',
             'title' => __('New tickets', 'custombranding'),
             'icon'  => 'ti-inbox',
             'url'   => self::listUrl([['field' => 12, 'searchtype' => 'equals', 'value' => CommonITILObject::INCOMING]]),
@@ -146,29 +212,34 @@ class PluginCustombrandingBell
         ]];
         if ($waiting !== []) {
             $groups[] = [
-                'title' => __('Assigned to you, to take into account', 'custombranding'),
-                'icon'  => 'ti-user-check',
-                'url'   => $mine,
-                'where' => [$table . '.id' => $waiting],
+                'kind'   => 'assigned',
+                'states' => array_column($assigned, 'links_id', 'id'),
+                'title'  => __('Assigned to you, to take into account', 'custombranding'),
+                'icon'   => 'ti-user-check',
+                'url'    => $mine,
+                'where'  => [$table . '.id' => $waiting],
             ];
         }
         if ($replies !== []) {
             $groups[] = [
-                'title' => __('Client replies', 'custombranding'),
-                'icon'  => 'ti-message-circle',
-                'url'   => $mine,
-                'where' => [$table . '.id' => $replies],
+                'kind'   => 'reply',
+                'states' => $replies,
+                'title'  => __('Client replies', 'custombranding'),
+                'icon'   => 'ti-message-circle',
+                'url'    => $mine,
+                'where'  => [$table . '.id' => array_keys($replies)],
             ];
         }
         return $groups;
     }
 
     /**
-     * @return list<array{title: string, icon: string, url: string, where: array}>
+     * @return list<array{kind: string, title: string, icon: string, url: string, where: array}>
      */
     private static function clientGroups(): array
     {
         return [[
+            'kind'  => 'waiting',
             'title' => __('Pending tickets', 'custombranding'),
             'icon'  => 'ti-clock',
             'url'   => self::listUrl([['field' => 12, 'searchtype' => 'equals', 'value' => CommonITILObject::WAITING]]),
@@ -179,7 +250,9 @@ class PluginCustombrandingBell
     /**
      * Tickets non résolus assignés à l'utilisateur ou à l'un de ses groupes.
      *
-     * @return array<int, array{status: int|string, takeintoaccount_delay_stat: int|string}> par identifiant
+     * « links_id » : l'attribution elle-même (la dernière), différente si le ticket est rendu puis redonné.
+     *
+     * @return array<int, array{id: int|string, status: int|string, takeintoaccount_delay_stat: int|string, links_id: int|string}> par identifiant
      */
     private static function getAssigned(): array
     {
@@ -198,8 +271,7 @@ class PluginCustombrandingBell
                 continue;
             }
             $criteria = [
-                'SELECT'     => [$table . '.id', $table . '.status', $table . '.takeintoaccount_delay_stat'],
-                'DISTINCT'   => true,
+                'SELECT'     => [$table . '.id', $table . '.status', $table . '.takeintoaccount_delay_stat', 'MAX' => $link . '.id AS links_id'],
                 'FROM'       => $table,
                 'INNER JOIN' => [$link => ['ON' => [$link => 'tickets_id', $table => 'id']]],
                 'WHERE'      => [
@@ -208,6 +280,7 @@ class PluginCustombrandingBell
                     $link . '.type'           => CommonITILActor::ASSIGN,
                     $link . '.' . key($who)   => reset($who),
                 ] + getEntitiesRestrictCriteria($table),
+                'GROUPBY'    => [$table . '.id', $table . '.status', $table . '.takeintoaccount_delay_stat'],
                 'ORDER'      => [$table . '.id DESC'],
                 'LIMIT'      => self::MAX_ASSIGNED,
             ];
@@ -223,7 +296,7 @@ class PluginCustombrandingBell
      *
      * @param int[] $tickets_ids
      *
-     * @return int[]
+     * @return array<int, int> identifiant du ticket => dernier suivi public
      */
     private static function getRepliedTickets(array $tickets_ids): array
     {
@@ -251,7 +324,7 @@ class PluginCustombrandingBell
 
         $followups = ITILFollowup::getTable();
         $rows      = $DB->request([
-            'SELECT'     => $followups . '.items_id',
+            'SELECT'     => [$followups . '.items_id', $followups . '.id'],
             'DISTINCT'   => true,
             'FROM'       => $followups,
             'INNER JOIN' => [
@@ -269,11 +342,11 @@ class PluginCustombrandingBell
             ],
         ]);
 
-        $ids = [];
+        $replies = [];
         foreach ($rows as $row) {
-            $ids[] = (int) $row['items_id'];
+            $replies[(int) $row['items_id']] = (int) $row['id'];
         }
-        return $ids;
+        return $replies;
     }
 
     /**
@@ -289,7 +362,7 @@ class PluginCustombrandingBell
         global $DB;
 
         $table    = Ticket::getTable();
-        $criteria = PluginCustombrandingPortal::getBaseCriteria(['id', 'name', 'entities_id', 'date', 'date_mod'], $where);
+        $criteria = PluginCustombrandingPortal::getBaseCriteria(['id', 'name', 'entities_id', 'date', 'date_mod', 'begin_waiting_date'], $where);
         $criteria['ORDER'] = [$table . '.date_mod DESC', $table . '.id DESC'];
         $criteria['LIMIT'] = self::MAX_ASSIGNED;
 

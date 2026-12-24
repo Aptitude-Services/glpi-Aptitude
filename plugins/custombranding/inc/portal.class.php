@@ -681,20 +681,6 @@ class PluginCustombrandingPortal
         return $stats;
     }
 
-    /**
-     * Nombre de tickets « en attente » (cloche de la barre du haut).
-     *
-     * @return int
-     */
-    public static function countWaiting(): int
-    {
-        /** @var \DBmysql $DB */
-        global $DB;
-
-        $criteria = self::getBaseCriteria(['id'], [Ticket::getTable() . '.status' => CommonITILObject::WAITING]);
-        return count($DB->request($criteria));
-    }
-
     // ---------------------------------------------------------------------------------------
     // Accueil
     // ---------------------------------------------------------------------------------------
@@ -1136,12 +1122,16 @@ class PluginCustombrandingPortal
         /** @var array $CFG_GLPI */
         global $CFG_GLPI;
 
-        $root = rtrim((string) $CFG_GLPI['root_doc'], '/');
+        $root    = rtrim((string) $CFG_GLPI['root_doc'], '/');
+        $waiting = PluginCustombrandingBell::getWaiting();
         return [
             'rootUrl'     => $root,
             'homeUrl'     => $root . (self::isClientAdmin() ? '/front/central.php' : '/Helpdesk'),
             'searchParam' => self::SEARCH_PARAM,
-            'waiting'     => self::countWaiting(),
+            // Cloche : tickets en attente, et parmi eux ceux que l'utilisateur n'a pas encore vus.
+            'waiting'     => count($waiting),
+            'unread'      => count(PluginCustombrandingBellread::getUnread($waiting)),
+            'readUrl'     => PluginCustombrandingBellread::isReady() ? PluginCustombrandingToolbox::getFrontUrl('bell.php') : '',
             'newTicket'   => self::getNewTicketLinks(),
             'texts'       => [
                 'search'        => __('Search a ticket by title or number…', 'custombranding'),

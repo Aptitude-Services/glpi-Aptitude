@@ -153,6 +153,24 @@
     // Barre du haut
     // ---------------------------------------------------------------------------------------
 
+    /** Tickets en attente ouverts depuis la cloche : son chiffre s'efface, le serveur les note comme vus. */
+    function readWaiting() {
+        var badge = document.querySelector('.cb-topbar .cb-badge');
+        if (!badge || !config.readUrl) {
+            return;
+        }
+        badge.remove();
+        window.fetch(config.readUrl, {
+            method: 'POST',
+            credentials: 'same-origin',
+            redirect: 'error',
+            keepalive: true, // la page change en même temps
+            headers: {'X-Requested-With': 'XMLHttpRequest'},
+        }).catch(function () {
+            // Session expirée, réseau coupé : le chiffre reviendra à la page suivante.
+        });
+    }
+
     function buildTopbar() {
         var wrapper = document.querySelector('.page > .page-wrapper');
         if (!wrapper || document.querySelector('.cb-topbar')) {
@@ -175,6 +193,7 @@
         }, [icon('ti-search'), input]);
 
         var waiting = Number(config.waiting) || 0;
+        var unread = Number(config.unread) || 0;
         var bellLabel = waiting > 0 ? format(texts.waitingCount, [waiting]) : texts.noWaiting;
         var bell = el('a', {
             className: 'cb-icon-btn',
@@ -183,8 +202,9 @@
             'aria-label': bellLabel,
         }, [
             icon('ti-bell'),
-            waiting > 0 ? el('span', {className: 'cb-badge', 'aria-hidden': 'true', text: waiting > 9 ? '9+' : String(waiting)}) : null,
+            unread > 0 ? el('span', {className: 'cb-badge', 'aria-hidden': 'true', text: unread > 9 ? '9+' : String(unread)}) : null,
         ]);
+        bell.addEventListener('click', readWaiting);
 
         var topbar = el('div', {className: 'cb-topbar'}, [search, bell, buildNewTicket()]);
         // Interface standard (admin client) : au-dessus du fil d'Ariane et de ses boutons « Ajouter »…
@@ -496,6 +516,9 @@
             if (tab === 'waiting' || tab === 'open' || tab === 'done') {
                 setTab(tab);
                 root.querySelector('.cb-tickets').scrollIntoView({behavior: 'smooth', block: 'start'});
+                if (tab === 'waiting') {
+                    readWaiting();
+                }
             }
         }
         window.addEventListener('hashchange', applyHash);

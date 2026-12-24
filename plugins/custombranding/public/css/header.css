@@ -167,6 +167,15 @@ body:has(#page :is(.search-form.border, .cb-portal, [data-glpi-service-catalog-f
     white-space: normal;
 }
 
+/* Pas encore vu avant cette ouverture. */
+.cb-bell__item--new.dropdown-item {
+    box-shadow: inset 3px 0 0 #d63939;
+}
+
+.cb-bell__item--new .cb-bell__name {
+    font-weight: 700;
+}
+
 .cb-bell__name {
     display: block;
     overflow: hidden;
