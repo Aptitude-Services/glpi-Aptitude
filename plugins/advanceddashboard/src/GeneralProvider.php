@@ -33,6 +33,8 @@ use Peripheral;
 use Phone;
 use Planning;
 use Plugin;
+use PluginCustombrandingClientlist;
+use PluginCustombrandingClientspace;
 use Printer;
 use QueuedNotification;
 use Session;
@@ -709,16 +711,15 @@ final class GeneralProvider
                 'LIMIT'  => 6,
             ]);
             foreach ($iterator as $ticket) {
-                $rows[] = self::ticketRow($ticket, $now) + ['chip' => $key];
+                $rows[] = self::ticketRow($ticket, $now) + ['chip' => $key, 'tickets_id' => (int) $ticket['id']];
             }
         }
 
-        // Noms des clients, en une requête.
-        $entities = self::entityNames(array_column($rows, 'entities_id'));
+        $origins = self::ticketOrigins(array_column($rows, 'entities_id', 'tickets_id'));
         foreach ($rows as &$row) {
-            $parts = array_filter([$entities[$row['entities_id']] ?? '', $row['meta']]);
+            $parts = array_filter([$origins[$row['tickets_id']] ?? '', $row['meta']]);
             $row['meta'] = implode(' · ', $parts);
-            unset($row['entities_id']);
+            unset($row['entities_id'], $row['tickets_id']);
         }
         unset($row);
 
@@ -765,7 +766,7 @@ final class GeneralProvider
         $rows   = [];
         $counts = ['done' => 0, 'now' => 0, 'next' => 0];
         $tasks  = iterator_to_array($iterator, false);
-        $entities = self::entityNames(array_column($tasks, 'entities_id'));
+        $origins = self::ticketOrigins(array_column($tasks, 'entities_id', 'tickets_id'));
         foreach ($tasks as $task) {
             $begin = new DateTimeImmutable((string) $task['begin']);
             $stop  = new DateTimeImmutable((string) $task['end']);
@@ -784,7 +785,7 @@ final class GeneralProvider
                 'tone'  => $tone,
                 'lead'  => $begin < $start ? __('hier', 'advanceddashboard') : $begin->format('H:i'),
                 'label' => (string) $task['ticket_name'],
-                'meta'  => implode(' · ', array_filter([$entities[(int) $task['entities_id']] ?? '', $meta])),
+                'meta'  => implode(' · ', array_filter([$origins[(int) $task['tickets_id']] ?? '', $meta])),
                 'url'   => Ticket::getFormURLWithID((int) $task['tickets_id']),
             ];
         }
@@ -1537,6 +1538,28 @@ final class GeneralProvider
             "$table.is_deleted"  => 0,
             "$table.is_template" => 0,
         ]);
+    }
+
+    /**
+     * D'où vient un ticket : son client. Quand l'ingénieur travaille chez un client à la fois (plugin
+     * custombranding), tous les tickets sont du même : son contrat, s'il en a un.
+     *
+     * @param array<int, int|string> $tickets identifiant du ticket => entité
+     *
+     * @return array<int, string> identifiant du ticket => nom
+     */
+    private static function ticketOrigins(array $tickets): array
+    {
+        if (
+            Plugin::isPluginActive('custombranding')
+            && class_exists(PluginCustombrandingClientspace::class)
+            && PluginCustombrandingClientspace::getCurrent() !== null
+        ) {
+            return PluginCustombrandingClientlist::getTicketContracts(array_keys($tickets));
+        }
+
+        $names = self::entityNames($tickets);
+        return array_map(static fn($entities_id): string => $names[(int) $entities_id] ?? '', $tickets);
     }
 
     /**
