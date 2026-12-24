@@ -260,7 +260,8 @@ function plugin_init_custombranding()
  *  - sa formule (« Assistance 24x7 » ou « 8x5 », plugin formule) dans l'en-tête.
  *
  * Et, pour tous les profils : cloche et recherche unique de l'en-tête, titres de la liste des
- * tickets, ordre des onglets d'un contrat, profils de l'équipe limités à leurs tickets.
+ * tickets, ordre des onglets d'un contrat, profils de l'équipe limités à leurs tickets et à
+ * leurs contrats.
  *
  * Le « Titre » d'un utilisateur renommé « Fonction » est une traduction locale écrite à
  * l'installation (PluginCustombrandingUserlabels). Les onglets Habilitations passent par le
@@ -288,7 +289,11 @@ function plugin_custombranding_init_client_space(array &$hooks, callable $js)
         'User'          => ['PluginCustombrandingUserscope', 'itemCan'],
         'Profile'       => ['PluginCustombrandingEntityprofiles', 'itemCan'],
         'UserTitle'     => ['PluginCustombrandingEntitytitles', 'itemCan'],
-        'Contract'      => ['PluginCustombrandingContractscope', 'itemCan'],
+        // Compte client : contrats de ses entités ; profil de l'équipe limité à ses contrats.
+        'Contract'      => static function ($contract): void {
+            PluginCustombrandingContractscope::itemCan($contract);
+            PluginCustombrandingTeamcontracts::itemCan($contract);
+        },
         'Contract_Item' => ['PluginCustombrandingContractlinks', 'itemCan'],
         'Document_Item' => ['PluginCustombrandingContractlinks', 'itemCan'],
         // Coûts et fournisseurs d'un contrat : réservés à notre équipe.
@@ -302,7 +307,10 @@ function plugin_custombranding_init_client_space(array &$hooks, callable $js)
         'Profile'       => ['PluginCustombrandingEntityprofiles', 'preAdd'],
         'UserTitle'     => ['PluginCustombrandingEntitytitles', 'checkName'],
         'Contact'       => ['PluginCustombrandingEntitytitles', 'checkAssigned'],
-        'Contract'      => ['PluginCustombrandingContractscope', 'preAddContract'],
+        'Contract'      => static function ($contract): void {
+            PluginCustombrandingContractscope::preAddContract($contract);
+            PluginCustombrandingTeamcontracts::preAdd($contract);
+        },
         'Contract_Item' => ['PluginCustombrandingContractlinks', 'preAddLink'],
         'Document_Item' => ['PluginCustombrandingContractlinks', 'preAddLink'],
         'ContractCost'      => ['PluginCustombrandingContractprivacy', 'preAdd'],

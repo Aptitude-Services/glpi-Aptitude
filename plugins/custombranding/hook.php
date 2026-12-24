@@ -21,7 +21,7 @@
  */
 function plugin_custombranding_load_classes()
 {
-    foreach (['toolbox', 'image', 'config', 'hometabs', 'formfields', 'formtabs', 'userfields', 'usertabs', 'contractfields', 'contracttabs', 'computerfields', 'ticketfields', 'userlabels', 'idprivacy', 'ticketref', 'entityprofiles', 'entitytitles', 'teamprofiles'] as $name) {
+    foreach (['toolbox', 'image', 'config', 'hometabs', 'formfields', 'formtabs', 'userfields', 'usertabs', 'contractfields', 'contracttabs', 'computerfields', 'ticketfields', 'userlabels', 'idprivacy', 'ticketref', 'entityprofiles', 'entitytitles', 'teamprofiles', 'teamcontracts'] as $name) {
         $class = 'PluginCustombranding' . ucfirst($name);
         if (!class_exists($class)) {
             require_once __DIR__ . '/inc/' . $name . '.class.php';
@@ -257,6 +257,7 @@ function plugin_custombranding_post_init()
     PluginCustombrandingEntitytitles::postInit();
     PluginCustombrandingTicketlist::postInit();
     PluginCustombrandingTeamprofiles::postInit();
+    PluginCustombrandingTeamcontracts::postInit();
 }
 
 /**
@@ -374,7 +375,8 @@ function plugin_custombranding_post_show_tab($params)
 /**
  * Hook « add_default_where » (espace client, GLPI 12) : GLPI n'accepte qu'une fonction par
  * plugin ; elle restreint pour un compte client la recherche des utilisateurs, des contrats,
- * des profils et des fonctions aux entités du compte.
+ * des profils et des fonctions aux entités du compte, et pour un profil de l'équipe limité à
+ * ses contrats, celle des contrats.
  *
  * @param mixed $params [itemtype, critères]
  *
@@ -388,8 +390,10 @@ function plugin_custombranding_add_default_where($params)
     return PluginCustombrandingEntitytitles::addDefaultWhere(
         PluginCustombrandingEntityprofiles::addDefaultWhere(
             PluginCustombrandingContractprivacy::addDefaultWhere(
-                PluginCustombrandingContractscope::addDefaultWhere(
-                    PluginCustombrandingUservisibility::addDefaultWhere($params)
+                PluginCustombrandingTeamcontracts::addDefaultWhere(
+                    PluginCustombrandingContractscope::addDefaultWhere(
+                        PluginCustombrandingUservisibility::addDefaultWhere($params)
+                    )
                 )
             )
         )
@@ -406,7 +410,9 @@ function plugin_custombranding_add_default_where($params)
 function plugin_custombranding_redefine_api_schemas($data)
 {
     return is_array($data)
-        ? PluginCustombrandingEntitytitles::redefineApiSchemas(PluginCustombrandingContractprivacy::redefineApiSchemas($data))
+        ? PluginCustombrandingTeamcontracts::redefineApiSchemas(
+            PluginCustombrandingEntitytitles::redefineApiSchemas(PluginCustombrandingContractprivacy::redefineApiSchemas($data))
+        )
         : $data;
 }
 

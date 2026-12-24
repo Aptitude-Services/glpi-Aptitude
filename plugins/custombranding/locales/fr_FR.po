@@ -926,6 +926,18 @@ msgid "Own tickets only"
 msgstr "Ses tickets seulement"
 
 #: inc/teamprofiles.class.php
+msgid "\"Own contracts only\": the contracts whose \"Person in charge\" field names the user. The profile still needs the right to read contracts."
+msgstr "« Ses contrats seulement » : les contrats dont le champ « Responsable » cite l'utilisateur. Le profil doit aussi avoir le droit de lire les contrats."
+
+#: inc/teamprofiles.class.php
+msgid "Own contracts only"
+msgstr "Ses contrats seulement"
+
+#: inc/teamcontracts.class.php
+msgid "Your profile only sees the contracts you are in charge of: ask an administrator to create this one."
+msgstr "Votre profil ne voit que les contrats dont vous êtes responsable : demandez à un administrateur de créer celui-ci."
+
+#: inc/teamprofiles.class.php
 msgid "Your own profile keeps this menu: it leads to this page."
 msgstr "Votre propre profil garde ce menu : il mène à cette page."
 

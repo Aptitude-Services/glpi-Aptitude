@@ -128,12 +128,22 @@ que les clients créent pour leur entité :
 - Un ticket assigné à personne n'est vu que par les profils qui voient tous les tickets. Avec le
   plugin formule, cela n'arrive que si le contrat du ticket n'a pas d'ingénieur actif (sa fiche
   l'affiche), ou si le client n'a aucun contrat en cours.
-- Réglage d'origine : les trois options pour les profils dont le nom contient « ingénieur » ou
+- *Ses contrats seulement* (avec le plugin formule) : le profil ne voit que les contrats dont
+  l'utilisateur est responsable (`inc/teamcontracts.class.php`). Liste, recherche, exports, fiche et API
+  suivent, ainsi que l'onglet *Contrats* d'un matériel, d'un ticket ou d'un fournisseur, les listes
+  où l'on choisit un contrat, les rapports et le tableau de bord. La carte des contrats de la *Vue
+  globale* de l'accueil, qui compte ceux de tout le monde, est retirée. Un contrat sans responsable n'est vu
+  que par les autres profils. Le profil garde ses droits : il lui faut celui de lire les contrats.
+  Il ne crée pas de contrat, puisqu'il ne peut pas en désigner le responsable.
+  Limites : le nombre à côté du titre d'un onglet *Contrats* compte tous les contrats, et une
+  colonne de contrat ajoutée à la liste des matériels les nomme tous.
+- Réglage d'origine : toutes les options pour les profils dont le nom contient « ingénieur » ou
   « engineer », rien pour les autres.
 - Un compte client n'est jamais concerné, même avec un profil réglé ici.
 - Qui reçoit les tickets d'un contrat : plugin formule, champ *Responsable* de la
   fiche contrat.
-- Stockage : clé `team_profiles`, ex. `{"9":{"hide":["admin","config"],"own_tickets":true}}`,
+- Stockage : clé `team_profiles`, ex.
+  `{"9":{"hide":["admin","config"],"own_tickets":true,"own_contracts":true}}`,
   vide = réglage d'origine (`inc/teamprofiles.class.php`).
 
 ### En-tête : cloche, recherche unique
@@ -842,6 +852,7 @@ custombranding/
 │   ├── profilechoice.class.php  Espace client : profils attribuables par l'admin
 │   ├── searchoptions.class.php  Espace client : options de recherche modifiées le temps d'une page
 │   ├── stylesheet.class.php   Génération de la feuille de style dynamique
+│   ├── teamcontracts.class.php Profils de l'équipe : « Ses contrats seulement »
 │   ├── teamprofiles.class.php Profils de l'équipe : menus masqués, « Ses tickets seulement »
 │   ├── ticketlist.class.php   Liste des tickets : titres des colonnes, colonnes des comptes clients
 │   ├── ticketprogress.class.php Espace client : frise d'étapes du ticket
@@ -1096,7 +1107,9 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
     tickets*, simuler un de ses utilisateurs : ni *Administration* ni *Configuration* dans le menu ;
     la liste des tickets montre les siens, pas ceux d'un collègue ni un nouveau ticket assigné à
     personne, dont l'adresse directe est refusée. La cloche et l'onglet *Tickets* d'un contrat
-    suivent. En Super-Admin, tout est visible.
+    suivent. *Gestion > Contrats* ne montre que les contrats dont il est responsable, sans bouton
+    d'ajout ; l'adresse directe d'un autre contrat est refusée, et l'onglet *Contrats* d'un matériel ne
+    nomme que les siens. En Super-Admin, tout est visible.
 21. **Espace client** (GLPI 12) : avec un contrat GOLD en cours sur l'entité d'un client,
     en simulant un utilisateur de cette entité : « Assistance 24x7 » à gauche de la cloche ;
     en simulant son admin (interface standard) : à gauche du menu utilisateur ; compte

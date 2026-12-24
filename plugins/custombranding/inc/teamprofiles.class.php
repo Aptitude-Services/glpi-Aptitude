@@ -16,10 +16,12 @@
  *  - « Ses tickets seulement » : le profil ne voit que les tickets où il est assigné (lui ou l'un
  *    de ses groupes), demandeur ou observateur, même quand ils sont nouveaux. Avec le plugin
  *    formule, l'ingénieur responsable d'un contrat est assigné aux tickets de ce contrat : les
- *    autres ingénieurs ne les voient pas.
+ *    autres ingénieurs ne les voient pas ;
+ *  - « Ses contrats seulement » : le profil ne voit que les contrats dont l'utilisateur est
+ *    responsable (PluginCustombrandingTeamcontracts, plugin formule).
  *
  * Tant que le réglage n'a pas été enregistré, et pour un profil créé depuis, les profils dont le
- * nom contient « ingénieur » (ou « engineer ») ont les trois options.
+ * nom contient « ingénieur » (ou « engineer ») ont toutes les options.
  *
  * Masquer un menu ne change aucun droit. « Ses tickets seulement » passe par les droits GLPI de
  * la session (« Voir tous les tickets » et « Voir les nouveaux tickets » retirés, « Voir les
@@ -27,7 +29,8 @@
  * profil enregistré ne change pas.
  *
  *  - stockage : clé « team_profiles » de la configuration, JSON
- *    {"<id du profil>": {"hide": ["admin","config"], "own_tickets": true}} ; vide = réglage d'origine.
+ *    {"<id du profil>": {"hide": ["admin","config"], "own_tickets": true,
+ *    "own_contracts": true}} ; vide = réglage d'origine.
  */
 class PluginCustombrandingTeamprofiles
 {
@@ -56,7 +59,7 @@ class PluginCustombrandingTeamprofiles
      * @param int    $profiles_id
      * @param string $name        nom du profil, pour le réglage d'origine
      *
-     * @return array{hide: string[], own_tickets: bool}
+     * @return array{hide: string[], own_tickets: bool, own_contracts: bool}
      */
     public static function getSettings(int $profiles_id, string $name): array
     {
@@ -67,11 +70,13 @@ class PluginCustombrandingTeamprofiles
             return [
                 'hide'        => array_values(array_intersect(self::SECTORS, $hide)),
                 'own_tickets' => !empty($entry['own_tickets']),
+                // Absent d'une configuration enregistrée avant cette option : réglage d'origine.
+                'own_contracts' => (bool) ($entry['own_contracts'] ?? self::isEngineerName($name)),
             ];
         }
 
         $is_engineer = self::isEngineerName($name);
-        return ['hide' => $is_engineer ? self::SECTORS : [], 'own_tickets' => $is_engineer];
+        return ['hide' => $is_engineer ? self::SECTORS : [], 'own_tickets' => $is_engineer, 'own_contracts' => $is_engineer];
     }
 
     /**
@@ -91,7 +96,7 @@ class PluginCustombrandingTeamprofiles
     }
 
     /**
-     * @return array{hide: string[], own_tickets: bool}|null null hors de l'interface standard, ou
+     * @return array{hide: string[], own_tickets: bool, own_contracts: bool}|null null hors de l'interface standard, ou
      *                                                       pour un compte client
      */
     private static function forActiveProfile(): ?array
@@ -107,6 +112,15 @@ class PluginCustombrandingTeamprofiles
             return null;
         }
         return self::getSettings((int) $profile['id'], (string) ($profile['name'] ?? ''));
+    }
+
+    /**
+     * @return bool le profil actif est réglé sur « Ses contrats seulement »
+     */
+    public static function hasOwnContractsOnly(): bool
+    {
+        $settings = self::forActiveProfile();
+        return $settings !== null && $settings['own_contracts'];
     }
 
     // ---------------------------------------------------------------------------------------
@@ -302,7 +316,7 @@ class PluginCustombrandingTeamprofiles
     /**
      * Nouvelle configuration à partir du formulaire.
      *
-     * @param mixed $posted [id du profil => ['hide' => [secteur, …], 'own_tickets' => '1']]
+     * @param mixed $posted [id du profil => ['hide' => [secteur, …], 'own_tickets' => '1', 'own_contracts' => '1']]
      *
      * @return string JSON
      */
@@ -310,7 +324,7 @@ class PluginCustombrandingTeamprofiles
     {
         $posted = is_array($posted) ? $posted : [];
         $values = [];
-        foreach (array_keys(self::getProfiles()) as $id) {
+        foreach (self::getProfiles() as $id => $name) {
             $entry = is_array($posted[$id] ?? null) ? $posted[$id] : [];
             $hide  = is_array($entry['hide'] ?? null) ? $entry['hide'] : [];
             // Le profil qui règle cette page garde « Configuration », qui y mène.
@@ -318,6 +332,10 @@ class PluginCustombrandingTeamprofiles
             $values[$id] = [
                 'hide'        => array_values(array_intersect($sectors, $hide)),
                 'own_tickets' => !empty($entry['own_tickets']),
+                // Case absente de la page sans le plugin formule : réglage gardé.
+                'own_contracts' => PluginCustombrandingTeamcontracts::isAvailable()
+                    ? !empty($entry['own_contracts'])
+                    : self::getSettings($id, $name)['own_contracts'],
             ];
         }
         $json = json_encode((object) $values);
@@ -355,12 +373,19 @@ class PluginCustombrandingTeamprofiles
         echo '<div class="card-body">';
         echo '<input type="hidden" name="' . self::SECTION . '_form" value="1">';
         echo '<p class="text-muted mb-2">' . $e(__('Hiding a menu does not change the rights of the profile. "Own tickets only": tickets assigned to the user or their groups, and tickets they opened or follow. A ticket assigned to nobody is only seen by the profiles that see all tickets.', 'custombranding')) . '</p>';
+        $has_contracts = PluginCustombrandingTeamcontracts::isAvailable();
+        if ($has_contracts) {
+            echo '<p class="text-muted mb-2">' . $e(__('"Own contracts only": the contracts whose "Person in charge" field names the user. The profile still needs the right to read contracts.', 'custombranding')) . '</p>';
+        }
 
         $columns = [
             'admin'       => sprintf(__('Hide "%s"', 'custombranding'), __('Administration')),
             'config'      => sprintf(__('Hide "%s"', 'custombranding'), __('Setup')),
             'own_tickets' => __('Own tickets only', 'custombranding'),
         ];
+        if ($has_contracts) {
+            $columns['own_contracts'] = __('Own contracts only', 'custombranding');
+        }
         echo '<div class="table-responsive"><table class="table table-sm table-vcenter mb-0"><thead><tr>';
         echo '<th scope="col">' . $e(_n('Profile', 'Profiles', 1)) . '</th>';
         foreach ($columns as $label) {
@@ -371,11 +396,11 @@ class PluginCustombrandingTeamprofiles
             $settings = self::getSettings($id, $name);
             echo '<tr><th scope="row" class="fw-normal">' . $e($name) . '</th>';
             foreach ($columns as $key => $label) {
-                $is_sector = $key !== 'own_tickets';
+                $is_sector = in_array($key, self::SECTORS, true);
                 $locked    = $key === 'config' && self::isActiveProfile($id);
-                $checked   = $is_sector ? in_array($key, $settings['hide'], true) : $settings['own_tickets'];
+                $checked   = $is_sector ? in_array($key, $settings['hide'], true) : $settings[$key];
                 echo '<td class="text-center"><input type="checkbox" class="form-check-input"'
-                    . ' name="' . self::SECTION . '[' . $id . ']' . ($is_sector ? '[hide][]' : '[own_tickets]') . '"'
+                    . ' name="' . self::SECTION . '[' . $id . ']' . ($is_sector ? '[hide][]' : '[' . $key . ']') . '"'
                     . ' value="' . $e($is_sector ? $key : '1') . '"'
                     . ' aria-label="' . $e($name . ' : ' . $label) . '"'
                     . ($locked ? ' disabled title="' . $e(__('Your own profile keeps this menu: it leads to this page.', 'custombranding')) . '"' : '')

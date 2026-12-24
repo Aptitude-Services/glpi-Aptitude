@@ -926,6 +926,18 @@ msgid "Own tickets only"
 msgstr ""
 
 #: inc/teamprofiles.class.php
+msgid "\"Own contracts only\": the contracts whose \"Person in charge\" field names the user. The profile still needs the right to read contracts."
+msgstr ""
+
+#: inc/teamprofiles.class.php
+msgid "Own contracts only"
+msgstr ""
+
+#: inc/teamcontracts.class.php
+msgid "Your profile only sees the contracts you are in charge of: ask an administrator to create this one."
+msgstr ""
+
+#: inc/teamprofiles.class.php
 msgid "Your own profile keeps this menu: it leads to this page."
 msgstr ""
 

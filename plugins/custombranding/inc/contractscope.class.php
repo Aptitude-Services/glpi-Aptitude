@@ -96,7 +96,8 @@ class PluginCustombrandingContractscope
      */
     public static function adaptMenu($menu)
     {
-        if (is_array($menu) && PluginCustombrandingClientaccount::isClient()) {
+        // Un profil limité à ses contrats n'en crée pas non plus (PluginCustombrandingTeamcontracts).
+        if (is_array($menu) && (PluginCustombrandingClientaccount::isClient() || PluginCustombrandingTeamcontracts::isLimited())) {
             unset(
                 $menu['management']['content']['contract']['links']['add'],
                 $menu['management']['content']['contract']['links']['template']
