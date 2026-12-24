@@ -187,7 +187,7 @@ class PluginCustombrandingEntitylogo extends CommonGLPI
         $owner       = $entities_id >= 0
             && PluginCustombrandingImage::isValidEntitySlot($slot)
             && Session::getLoginUserID() !== false
-            && Session::haveAccessToEntity($entities_id)
+            && (Session::haveAccessToEntity($entities_id) || self::isOwnClient($entities_id))
             ? self::getOwner($entities_id)
             : null;
 
@@ -196,6 +196,20 @@ class PluginCustombrandingEntitylogo extends CommonGLPI
             return;
         }
         PluginCustombrandingImage::serve($slot, $requested_version, $owner);
+    }
+
+    /**
+     * Page de choix d'« Un client à la fois » : logos de tous les clients de l'utilisateur, même
+     * quand il est déjà chez l'un d'eux.
+     *
+     * @param int $entities_id
+     *
+     * @return bool
+     */
+    private static function isOwnClient(int $entities_id): bool
+    {
+        return PluginCustombrandingClientspace::isActive()
+            && isset(PluginCustombrandingClientlist::getAll()[$entities_id]);
     }
 
     // ---------------------------------------------------------------------------------------

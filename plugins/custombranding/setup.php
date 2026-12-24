@@ -261,7 +261,7 @@ function plugin_init_custombranding()
  *
  * Et, pour tous les profils : cloche et recherche unique de l'en-tête, titres de la liste des
  * tickets, ordre des onglets d'un contrat, profils de l'équipe limités à leurs tickets et à
- * leurs contrats.
+ * leurs contrats, un client à la fois (PluginCustombrandingClientspace).
  *
  * Le « Titre » d'un utilisateur renommé « Fonction » est une traduction locale écrite à
  * l'installation (PluginCustombrandingUserlabels). Les onglets Habilitations passent par le
@@ -392,8 +392,26 @@ function plugin_custombranding_init_client_space(array &$hooks, callable $js)
         $hooks['add_javascript']['custombranding'][] = $js('bell.js');
     }
 
-    // Style de la frise, sur la seule page d'un ticket.
+    // Profils de l'équipe, un client à la fois : couleur et nom du client choisi sur chaque page.
     $path = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+    if (PluginCustombrandingClientspace::isActive()) {
+        try {
+            $client_tags = PluginCustombrandingClientspace::headerTags();
+        } catch (\Throwable $e) {
+            $client_tags = []; // le client reste choisi, et l'entité active limitée à lui
+        }
+        $hooks['add_css']['custombranding'][] = $css('clientspace.css');
+        if (count($client_tags) > 0) {
+            $hooks['add_header_tag']['custombranding']   = array_merge($hooks['add_header_tag']['custombranding'] ?? [], $client_tags);
+            $hooks['add_javascript']['custombranding'][] = $js('clientspace.js');
+        }
+        $hooks['add_css']['custombranding'][] = $css('clientchoice.css'); // aussi pour les pages de blocage
+        if ($path === PluginCustombrandingClientspace::getChoiceUrl()) {
+            $hooks['add_javascript']['custombranding'][] = $js('clientchoice.js');
+        }
+    }
+
+    // Style de la frise, sur la seule page d'un ticket.
     if (preg_match('#/front/ticket\.form\.php$#', $path) === 1) {
         $hooks['add_css']['custombranding'][] = $css('progress.css');
     }

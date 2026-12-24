@@ -64,13 +64,21 @@ class PluginCustombrandingTeamcontracts
     }
 
     /**
+     * @return string table des responsables de contrat (plugin formule)
+     */
+    public static function getEngineersTable(): string
+    {
+        return (string) constant(self::ENGINEER_CLASS . '::TABLE');
+    }
+
+    /**
      * @return array requête : contrats dont l'utilisateur connecté est responsable
      */
     private static function ownContracts(): array
     {
         return [
             'SELECT' => 'contracts_id',
-            'FROM'   => constant(self::ENGINEER_CLASS . '::TABLE'),
+            'FROM'   => self::getEngineersTable(),
             'WHERE'  => ['users_id' => (int) Session::getLoginUserID()],
         ];
     }

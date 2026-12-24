@@ -1,0 +1,358 @@
+/**
+ * -------------------------------------------------------------------------
+ * Custom Branding – plugin GLPI
+ * -------------------------------------------------------------------------
+ *
+ * « Un client à la fois » (voir inc/clientspace.class.php) : couleur du client sur toute la page.
+ * Le numéro de couleur est porté par la balise <meta name="custombranding-client"> de la page, ou
+ * par l'élément lui-même : pas de script, donc pas de changement de couleur au chargement.
+ *
+ * Les dix couleurs se distinguent entre elles, du bleu de GLPI et du gris d'un onglet bloqué, et
+ * gardent un texte blanc lisible (contraste d'au moins 6,4). En ajouter une : changer aussi
+ * PluginCustombrandingClientlist::TONES.
+ *
+ * @license   GPLv3+ https://www.gnu.org/licenses/gpl-3.0.html
+ * -------------------------------------------------------------------------
+ */
+
+[data-tone="1"], html:has(meta[name="custombranding-client"][data-tone="1"]) { --cb-client: #1d5c63; }
+[data-tone="2"], html:has(meta[name="custombranding-client"][data-tone="2"]) { --cb-client: #8a3b1e; }
+[data-tone="3"], html:has(meta[name="custombranding-client"][data-tone="3"]) { --cb-client: #5a3d8a; }
+[data-tone="4"], html:has(meta[name="custombranding-client"][data-tone="4"]) { --cb-client: #3d5a1f; }
+[data-tone="5"], html:has(meta[name="custombranding-client"][data-tone="5"]) { --cb-client: #8a1f4b; }
+[data-tone="6"], html:has(meta[name="custombranding-client"][data-tone="6"]) { --cb-client: #0b5394; }
+[data-tone="7"], html:has(meta[name="custombranding-client"][data-tone="7"]) { --cb-client: #7a5200; }
+[data-tone="8"], html:has(meta[name="custombranding-client"][data-tone="8"]) { --cb-client: #1b6b45; }
+[data-tone="9"], html:has(meta[name="custombranding-client"][data-tone="9"]) { --cb-client: #7b2d7b; }
+[data-tone="10"], html:has(meta[name="custombranding-client"][data-tone="10"]) { --cb-client: #5c4033; }
+
+/* Menu -------------------------------------------------------------------------------------- */
+
+html:has(meta[name="custombranding-client"]) {
+    --glpi-mainmenu-bg: var(--cb-client) !important;
+    --glpi-mainmenu-fg: #fff !important;
+}
+
+.cb-client-id {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 4px 16px 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+    color: #fff;
+}
+
+.cb-client-id__letter {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 8px;
+    background: #fff;
+    color: var(--cb-client);
+    font-size: 22px;
+    font-weight: 700;
+}
+
+.cb-client-id__name {
+    flex: 1;
+    min-width: 0;
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 24px;
+    overflow-wrap: anywhere;
+}
+
+.cb-client-id__change {
+    display: flex;
+    flex: 1 0 100%;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    border-radius: 6px;
+    color: #fff;
+    font-weight: 500;
+}
+
+.cb-client-id__change:hover,
+.cb-client-id__change:focus-visible {
+    background: #fff;
+    color: var(--cb-client);
+    text-decoration: none;
+}
+
+@media (min-width: 992px) {
+    /* Place du nom et du bouton, avant que le script ne les ajoute : le menu ne saute pas. */
+    html:has(meta[name="custombranding-client"]) .sidebar .navbar-brand:not(:has(~ .cb-client-id)) {
+        margin-bottom: 115px;
+    }
+
+    /* « Rechercher chez… » : assez de place pour le nom du client. */
+    html:has(meta[name="custombranding-client"]) #global-search {
+        min-width: 250px;
+        text-overflow: ellipsis;
+    }
+
+    /* Menu réduit : l'initiale, et le bouton sans son texte. */
+    body.navbar-collapsed .cb-client-id {
+        justify-content: center;
+        padding: 4px 8px 12px;
+    }
+
+    body.navbar-collapsed .cb-client-id__name,
+    body.navbar-collapsed .cb-client-id__change > span {
+        display: none;
+    }
+}
+
+@media (max-width: 991.98px) {
+    /* Petit écran : le menu est une barre, le client reste visible au-dessus. */
+    .cb-client-id {
+        order: 10;
+        flex-wrap: nowrap;
+        padding: 8px 0;
+        border-top: 1px solid rgba(255, 255, 255, 0.22);
+        border-bottom: 0;
+    }
+
+    .cb-client-id ~ #navbar-menu {
+        order: 11;
+    }
+
+    .cb-client-id__letter {
+        width: 32px;
+        height: 32px;
+        font-size: 16px;
+    }
+
+    .cb-client-id__name {
+        font-size: 16px;
+        line-height: 20px;
+    }
+
+    .cb-client-id__change {
+        flex: none;
+        padding: 0 12px;
+    }
+}
+
+/* Menu en haut de page (préférence « Horizontal ») : sur la même ligne que le logo. */
+.topbar .cb-client-id {
+    flex-wrap: nowrap;
+    width: auto;
+    padding: 0 12px;
+    border: 0;
+}
+
+.topbar .cb-client-id__change {
+    flex: none;
+    padding: 0 12px;
+}
+
+/* Le client se choisit sur sa page : sélecteur d'entités du menu utilisateur retiré. */
+html:has(meta[name="custombranding-client"]) [id^="entity-tree-dropdown-"] {
+    display: none !important;
+}
+
+/* Ticket ------------------------------------------------------------------------------------ */
+
+.cb-client-chip {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 7px;
+    min-height: 28px;
+    margin-right: 10px;
+    padding: 0 12px 0 5px;
+    border-radius: 6px;
+    background: var(--cb-client);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 20px;
+    vertical-align: middle;
+}
+
+.cb-client-chip__letter {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    background: #fff;
+    color: var(--cb-client);
+    font-size: 12px;
+}
+
+.cb-reply-head {
+    padding: 9px 18px;
+    border-radius: 3px 3px 0 0;
+    background: var(--cb-client);
+    color: #fff;
+    font-weight: 700;
+}
+
+/* Bulle grise de GLPI, coupée par ce titre. */
+.timeline-content:has(> .cb-reply-head) {
+    background-image: none !important;
+}
+
+/* Note interne : elle ne part pas chez le client, elle n'en porte pas la couleur. */
+.cb-reply-head--internal {
+    background: #565d6b;
+}
+
+.btn.cb-reply-send,
+.btn.cb-reply-send:is(:hover, :focus, :active) {
+    border-color: var(--cb-client);
+    background: var(--cb-client);
+    color: #fff;
+}
+
+.btn.cb-reply-send:hover {
+    filter: brightness(1.15);
+}
+
+/* « Ce ticket est chez… », « Vous travaillez maintenant chez… » ------------------------------- */
+
+.cb-guard {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    max-width: 620px;
+    margin: 8vh auto;
+    padding: 40px 32px;
+    border-radius: 14px;
+    background: var(--tblr-bg-surface, #fff);
+    box-shadow: 0 10px 30px -14px rgba(30, 41, 59, 0.35);
+    color: var(--tblr-body-color, #374151);
+    text-align: center;
+}
+
+.cb-guard__letter {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    margin-bottom: 20px;
+    border-radius: 10px;
+    background: var(--cb-client);
+    color: #fff;
+    font-size: 30px;
+    font-weight: 700;
+}
+
+.cb-guard h1 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 32px;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+}
+
+.cb-guard p {
+    margin: 10px 0 0;
+    font-size: 15px;
+    line-height: 23px;
+    text-wrap: pretty;
+}
+
+.cb-guard__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 26px;
+}
+
+.cb-guard__go,
+.cb-guard__stay {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 20px;
+    border: 1px solid var(--cb-client, #2f3f64);
+    border-radius: 6px;
+    background: var(--cb-client, #2f3f64);
+    color: #fff;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.cb-guard__go:hover {
+    color: #fff;
+    filter: brightness(1.15);
+    text-decoration: none;
+}
+
+.cb-guard__stay {
+    border-color: var(--tblr-border-color, #c8ced8);
+    background: transparent;
+    color: inherit;
+    font-weight: 600;
+}
+
+.cb-guard__stay:disabled {
+    cursor: progress;
+    opacity: 0.6;
+}
+
+.cb-guard__stay:hover {
+    background: rgba(98, 105, 118, 0.1);
+    color: inherit;
+    text-decoration: none;
+}
+
+/* Onglet resté chez un autre client : menu gris et vide, plus rien à lire ni à envoyer. */
+html.cb-tab-locked {
+    overflow: hidden;
+}
+
+.cb-tab-lock {
+    position: fixed;
+    inset: 0;
+    z-index: 100000;
+    display: flex;
+    background: var(--tblr-body-bg, #f5f7fb);
+}
+
+.cb-tab-lock__menu {
+    flex: none;
+    width: 240px;
+    background: #565d6b;
+}
+
+.cb-tab-lock__main {
+    flex: 1;
+    min-width: 0;
+    padding: 0 16px;
+    overflow-y: auto;
+}
+
+@media (max-width: 991.98px) {
+    .cb-tab-lock {
+        flex-direction: column;
+    }
+
+    .cb-tab-lock__menu {
+        width: 100%;
+        height: 56px;
+    }
+}
+
+.cb-client-id__change:focus-visible,
+.cb-guard__go:focus-visible,
+.cb-guard__stay:focus-visible {
+    outline: 2px solid #257de0;
+    outline-offset: 2px;
+}

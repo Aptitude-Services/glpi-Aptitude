@@ -117,7 +117,7 @@ class PluginCustombrandingProfilechoice
     }
 
     /**
-     * Hook « pre_item_form » : formulaire de création d'un utilisateur.
+     * Hook « pre_item_form » : formulaire de création d'un utilisateur, contrat d'un ticket.
      *
      * @param mixed $params ['item' => objet affiché, 'options' => options du formulaire]
      *
@@ -129,6 +129,8 @@ class PluginCustombrandingProfilechoice
         if ($item instanceof User && $item->isNewItem() && PluginCustombrandingClientaccount::isClient()) {
             echo self::getScript('_profiles_id', true);
         }
+        // Un seul hook par plugin.
+        PluginCustombrandingClientspace::preItemForm($params);
     }
 
     /**

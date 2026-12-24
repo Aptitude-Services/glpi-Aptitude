@@ -18,7 +18,9 @@
  *    formule, l'ingénieur responsable d'un contrat est assigné aux tickets de ce contrat : les
  *    autres ingénieurs ne les voient pas ;
  *  - « Ses contrats seulement » : le profil ne voit que les contrats dont l'utilisateur est
- *    responsable (PluginCustombrandingTeamcontracts, plugin formule).
+ *    responsable (PluginCustombrandingTeamcontracts, plugin formule) ;
+ *  - « Un client à la fois » : l'utilisateur choisit chez quel client il va, et tout son écran ne
+ *    concerne que lui (PluginCustombrandingClientspace, plugin formule).
  *
  * Tant que le réglage n'a pas été enregistré, et pour un profil créé depuis, les profils dont le
  * nom contient « ingénieur » (ou « engineer ») ont toutes les options.
@@ -30,7 +32,7 @@
  *
  *  - stockage : clé « team_profiles » de la configuration, JSON
  *    {"<id du profil>": {"hide": ["admin","config"], "own_tickets": true,
- *    "own_contracts": true}} ; vide = réglage d'origine.
+ *    "own_contracts": true, "one_client": true}} ; vide = réglage d'origine.
  */
 class PluginCustombrandingTeamprofiles
 {
@@ -59,7 +61,7 @@ class PluginCustombrandingTeamprofiles
      * @param int    $profiles_id
      * @param string $name        nom du profil, pour le réglage d'origine
      *
-     * @return array{hide: string[], own_tickets: bool, own_contracts: bool}
+     * @return array{hide: string[], own_tickets: bool, own_contracts: bool, one_client: bool}
      */
     public static function getSettings(int $profiles_id, string $name): array
     {
@@ -70,13 +72,19 @@ class PluginCustombrandingTeamprofiles
             return [
                 'hide'        => array_values(array_intersect(self::SECTORS, $hide)),
                 'own_tickets' => !empty($entry['own_tickets']),
-                // Absent d'une configuration enregistrée avant cette option : réglage d'origine.
+                // Absents d'une configuration enregistrée avant ces options : réglage d'origine.
                 'own_contracts' => (bool) ($entry['own_contracts'] ?? self::isEngineerName($name)),
+                'one_client'    => (bool) ($entry['one_client'] ?? self::isEngineerName($name)),
             ];
         }
 
         $is_engineer = self::isEngineerName($name);
-        return ['hide' => $is_engineer ? self::SECTORS : [], 'own_tickets' => $is_engineer, 'own_contracts' => $is_engineer];
+        return [
+            'hide'          => $is_engineer ? self::SECTORS : [],
+            'own_tickets'   => $is_engineer,
+            'own_contracts' => $is_engineer,
+            'one_client'    => $is_engineer,
+        ];
     }
 
     /**
@@ -96,7 +104,7 @@ class PluginCustombrandingTeamprofiles
     }
 
     /**
-     * @return array{hide: string[], own_tickets: bool, own_contracts: bool}|null null hors de l'interface standard, ou
+     * @return array{hide: string[], own_tickets: bool, own_contracts: bool, one_client: bool}|null null hors de l'interface standard, ou
      *                                                       pour un compte client
      */
     private static function forActiveProfile(): ?array
@@ -121,6 +129,15 @@ class PluginCustombrandingTeamprofiles
     {
         $settings = self::forActiveProfile();
         return $settings !== null && $settings['own_contracts'];
+    }
+
+    /**
+     * @return bool le profil actif est réglé sur « Un client à la fois »
+     */
+    public static function hasOneClientAtATime(): bool
+    {
+        $settings = self::forActiveProfile();
+        return $settings !== null && $settings['one_client'];
     }
 
     // ---------------------------------------------------------------------------------------
@@ -316,7 +333,7 @@ class PluginCustombrandingTeamprofiles
     /**
      * Nouvelle configuration à partir du formulaire.
      *
-     * @param mixed $posted [id du profil => ['hide' => [secteur, …], 'own_tickets' => '1', 'own_contracts' => '1']]
+     * @param mixed $posted [id du profil => ['hide' => [secteur, …], 'own_tickets' => '1', 'own_contracts' => '1', 'one_client' => '1']]
      *
      * @return string JSON
      */
@@ -324,6 +341,8 @@ class PluginCustombrandingTeamprofiles
     {
         $posted = is_array($posted) ? $posted : [];
         $values = [];
+        // Cases absentes de la page sans le plugin formule : réglage gardé.
+        $has_contracts = PluginCustombrandingTeamcontracts::isAvailable();
         foreach (self::getProfiles() as $id => $name) {
             $entry = is_array($posted[$id] ?? null) ? $posted[$id] : [];
             $hide  = is_array($entry['hide'] ?? null) ? $entry['hide'] : [];
@@ -332,10 +351,8 @@ class PluginCustombrandingTeamprofiles
             $values[$id] = [
                 'hide'        => array_values(array_intersect($sectors, $hide)),
                 'own_tickets' => !empty($entry['own_tickets']),
-                // Case absente de la page sans le plugin formule : réglage gardé.
-                'own_contracts' => PluginCustombrandingTeamcontracts::isAvailable()
-                    ? !empty($entry['own_contracts'])
-                    : self::getSettings($id, $name)['own_contracts'],
+                'own_contracts' => $has_contracts ? !empty($entry['own_contracts']) : self::getSettings($id, $name)['own_contracts'],
+                'one_client'    => $has_contracts ? !empty($entry['one_client']) : self::getSettings($id, $name)['one_client'],
             ];
         }
         $json = json_encode((object) $values);
@@ -376,6 +393,7 @@ class PluginCustombrandingTeamprofiles
         $has_contracts = PluginCustombrandingTeamcontracts::isAvailable();
         if ($has_contracts) {
             echo '<p class="text-muted mb-2">' . $e(__('"Own contracts only": the contracts whose "Person in charge" field names the user. The profile still needs the right to read contracts.', 'custombranding')) . '</p>';
+            echo '<p class="text-muted mb-2">' . $e(__('"One client at a time": the user first chooses one of their clients, then their whole screen is about this client only. Their clients: those with a contract they are in charge of, or with an open ticket assigned to them.', 'custombranding')) . '</p>';
         }
 
         $columns = [
@@ -385,6 +403,7 @@ class PluginCustombrandingTeamprofiles
         ];
         if ($has_contracts) {
             $columns['own_contracts'] = __('Own contracts only', 'custombranding');
+            $columns['one_client']    = __('One client at a time', 'custombranding');
         }
         echo '<div class="table-responsive"><table class="table table-sm table-vcenter mb-0"><thead><tr>';
         echo '<th scope="col">' . $e(_n('Profile', 'Profiles', 1)) . '</th>';

@@ -971,3 +971,174 @@ msgid "%d ticket to look at"
 msgid_plural "%d tickets to look at"
 msgstr[0] "%d ticket à voir"
 msgstr[1] "%d tickets à voir"
+
+#: inc/clientspace.class.php
+msgid "Change client"
+msgstr "Changer de client"
+
+#: inc/clientspace.class.php
+#, php-format
+msgid "Search at %s"
+msgstr "Rechercher chez %s"
+
+#: inc/clientspace.class.php
+#, php-format
+msgid "Reply to %s"
+msgstr "Réponse à %s"
+
+#: inc/clientspace.class.php
+#, php-format
+msgid "Solution for %s"
+msgstr "Solution pour %s"
+
+#: inc/clientspace.class.php
+#, php-format
+msgid "Internal note, %s will not see it"
+msgstr "Note interne, %s ne la verra pas"
+
+#: inc/clientspace.class.php
+#, php-format
+msgid "Send to %s"
+msgstr "Envoyer à %s"
+
+#: inc/clientchoice.class.php
+msgid "My clients"
+msgstr "Mes clients"
+
+#: inc/clientchoice.class.php
+msgid "Which client are you going to?"
+msgstr "Chez quel client allez-vous ?"
+
+#: inc/clientchoice.class.php
+msgid "Once you are in, your whole screen is about this client only."
+msgstr "Une fois entré, tout votre écran ne concerne que lui."
+
+#: inc/clientchoice.class.php
+msgid "Find a client"
+msgstr "Trouver un client"
+
+#: inc/clientchoice.class.php
+msgid "No client has this name."
+msgstr "Aucun client ne porte ce nom."
+
+#: inc/clientchoice.class.php
+msgid "You are not in charge of any client yet. An administrator can add you to the \"Person in charge\" field of a contract."
+msgstr "Aucun client ne vous est confié pour l'instant. Un administrateur peut vous ajouter au champ « Responsable » d'un contrat."
+
+#: inc/clientchoice.class.php
+#, php-format
+msgid "%d late"
+msgstr "%d en retard"
+
+#: inc/clientchoice.class.php
+msgid "Contract ended"
+msgstr "Contrat terminé"
+
+#: inc/clientchoice.class.php
+msgid "Contract ends today"
+msgstr "Contrat : fin aujourd'hui"
+
+#: inc/clientchoice.class.php
+#, php-format
+msgid "Contract: ends in %d d"
+msgstr "Contrat : fin dans %d j"
+
+#: inc/clientchoice.class.php
+#, php-format
+msgid "This ticket is at %s"
+msgstr "Ce ticket est chez %s"
+
+#: inc/clientchoice.class.php
+#, php-format
+msgid "This item is at %s"
+msgstr "Cet élément est chez %s"
+
+#: inc/clientchoice.class.php
+#, php-format
+msgid "To open ticket %1$d, you have to go to %2$s."
+msgstr "Pour ouvrir le ticket %1$d, il faut passer chez %2$s."
+
+#: inc/clientchoice.class.php
+#, php-format
+msgid "To open it, you have to go to %s."
+msgstr "Pour l'ouvrir, il faut passer chez %s."
+
+#: inc/clientchoice.class.php
+#, php-format
+msgid "You are working at %1$s. To open ticket %2$d, you have to leave %1$s and go to %3$s."
+msgstr "Vous travaillez chez %1$s. Pour ouvrir le ticket %2$d, il faut quitter %1$s et passer chez %3$s."
+
+#: inc/clientchoice.class.php
+#, php-format
+msgid "You are working at %1$s. To open it, you have to leave %1$s and go to %2$s."
+msgstr "Vous travaillez chez %1$s. Pour l'ouvrir, il faut quitter %1$s et passer chez %2$s."
+
+#: inc/clientchoice.class.php
+#, php-format
+msgid "Stay at %s"
+msgstr "Rester chez %s"
+
+#: inc/clientchoice.class.php
+#, php-format
+msgid "Go to %s"
+msgstr "Passer chez %s"
+
+#: inc/clientchoice.class.php
+msgid "Choose a client again"
+msgstr "Choisissez de nouveau un client"
+
+#: inc/clientchoice.class.php
+msgid "Nothing was sent."
+msgstr "Rien n'a été envoyé."
+
+#: inc/clientchoice.class.php
+#, php-format
+msgid "This tab was still on %s. Nothing was sent."
+msgstr "Cet onglet était resté sur %s. Rien n'a été envoyé."
+
+#: inc/clientchoice.class.php
+#, php-format
+msgid "You are now working at %s"
+msgstr "Vous travaillez maintenant chez %s"
+
+#: inc/clientchoice.class.php
+#, php-format
+msgid "This tab is still on %s. Nothing can be sent from here."
+msgstr "Cet onglet est resté sur %s. Rien ne peut être envoyé d'ici."
+
+#: inc/clientchoice.class.php
+#, php-format
+msgid "Continue at %s"
+msgstr "Continuer chez %s"
+
+#: inc/clientchoice.class.php
+#, php-format
+msgid "Back to %s"
+msgstr "Revenir chez %s"
+
+#: inc/clientchoice.class.php
+#, php-format
+msgid "You are no longer at %s"
+msgstr "Vous n'êtes plus chez %s"
+
+#: inc/clientchoice.class.php
+msgid "Nothing can be sent from here until you choose a client again."
+msgstr "Rien ne peut être envoyé d'ici tant que vous n'avez pas choisi de nouveau un client."
+
+#: front/clientspace.php
+msgid "You are no longer in charge of this client."
+msgstr "Ce client ne vous est plus confié."
+
+#: inc/teamprofiles.class.php
+msgid "One client at a time"
+msgstr "Un client à la fois"
+
+#: inc/teamprofiles.class.php
+msgid "\"One client at a time\": the user first chooses one of their clients, then their whole screen is about this client only. Their clients: those with a contract they are in charge of, or with an open ticket assigned to them."
+msgstr "« Un client à la fois » : l'utilisateur choisit d'abord un de ses clients, puis tout son écran ne concerne que lui. Ses clients : ceux qui ont un contrat dont il est responsable, ou un ticket non clos qui lui est assigné."
+
+#: inc/clientchoice.class.php
+msgid "open ticket"
+msgid_plural "open tickets"
+msgstr[0] "ticket en cours"
+msgstr[1] "tickets en cours"

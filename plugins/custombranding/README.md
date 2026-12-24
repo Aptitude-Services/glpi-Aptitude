@@ -137,14 +137,50 @@ que les clients créent pour leur entité :
   Il ne crée pas de contrat, puisqu'il ne peut pas en désigner le responsable.
   Limites : le nombre à côté du titre d'un onglet *Contrats* compte tous les contrats, et une
   colonne de contrat ajoutée à la liste des matériels les nomme tous.
+- *Un client à la fois* (avec le plugin formule) : voir [ci-dessous](#un-client-à-la-fois).
 - Réglage d'origine : toutes les options pour les profils dont le nom contient « ingénieur » ou
   « engineer », rien pour les autres.
 - Un compte client n'est jamais concerné, même avec un profil réglé ici.
 - Qui reçoit les tickets d'un contrat : plugin formule, champ *Responsable* de la
   fiche contrat.
 - Stockage : clé `team_profiles`, ex.
-  `{"9":{"hide":["admin","config"],"own_tickets":true,"own_contracts":true}}`,
+  `{"9":{"hide":["admin","config"],"own_tickets":true,"own_contracts":true,"one_client":true}}`,
   vide = réglage d'origine (`inc/teamprofiles.class.php`).
+
+### Un client à la fois
+
+Pour un ingénieur responsable de plusieurs clients : il va chez un client, et tout son écran ne
+concerne que lui. Pour s'occuper d'un autre, il en part et va chez l'autre. Option de la carte
+*Profils de l'équipe* (GLPI 12, plugin formule).
+
+- **Ses clients** (`inc/clientlist.class.php`) : les entités où il est *Responsable* d'un contrat, et
+  celles où un ticket non clos lui est assigné (à lui ou à un de ses groupes). Les sous-entités d'un
+  client en font partie, sauf celles qui ont leur propre contrat : ce sont d'autres clients.
+  L'entité racine est à part, sans ses sous-entités. Sans aucun client, la page le dit et rien
+  d'autre ne s'ouvre : désigner les responsables avant d'activer l'option.
+- **Page de choix** (`front/clientspace.php`, `inc/clientchoice.class.php`) : la première page après la
+  connexion. Une porte par client, à sa couleur, avec le nombre de tickets en cours, ceux en retard,
+  et un contrat terminé ou qui finit dans les 60 jours (hors reconduction tacite). Jamais de ticket.
+  Un ingénieur qui n'a qu'un client y entre directement.
+- **Chez un client** (`inc/clientspace.class.php`) : son entité est l'entité active de GLPI, et rien
+  d'autre que la page de choix ne la change (ni le sélecteur d'entités, ni `force_entity` dans une
+  adresse, ni le lien d'un courriel). Listes, fiches, compteurs, planning, recherche et cloche
+  suivent. Le menu prend sa couleur et son nom, avec *Changer de client* ; son nom est devant le titre
+  d'un ticket, sur la réponse et sur son bouton (*Envoyer à…*). Une réponse privée s'annonce comme une
+  note interne. Le contrat du ticket est en tête de ses champs.
+- **Lien vers la fiche d'un autre de ses clients** : la fiche ne s'ouvre pas, une page propose d'aller
+  chez lui.
+- **Plusieurs onglets** : la session de GLPI est la même pour tous. Quand un onglet passe chez un
+  autre client, ceux restés chez le premier se bloquent (`public/js/clientspace.js`). Le serveur refuse
+  aussi ce qu'ils envoient (code 409) : chaque requête dit de quel client est la page. Le texte commencé
+  est retrouvé avec *Revenir chez…*.
+- **Couleurs** : dix, dans `public/css/clientspace.css`. Un client garde la sienne partout et pour tout
+  le monde (clé `client_tones`, `{"<entité>": numéro}`). Un nouveau client reçoit la moins utilisée.
+- Un ticket urgent chez un autre client ne se voit que sur la page de choix.
+- L'API n'est pas concernée.
+- Vérifier : avec un profil réglé ici, responsable d'un contrat chez deux clients, ouvrir un onglet chez
+  chacun. Le premier doit se bloquer ; *Revenir chez…* doit rendre le texte commencé et bloquer le second.
+  Le lien d'un ticket de l'autre client doit proposer d'aller chez lui.
 
 ### En-tête : cloche, recherche unique
 
@@ -828,7 +864,10 @@ custombranding/
 ├── inc/
 │   ├── bell.class.php         Cloche de l'en-tête : groupes et tickets affichés
 │   ├── clientaccount.class.php  Espace client : compte client (sans habilitation sur la racine)
+│   ├── clientchoice.class.php  Un client à la fois : page de choix et pages de blocage
+│   ├── clientlist.class.php   Un client à la fois : clients d'un ingénieur, couleurs, nombres de tickets
 │   ├── clientpages.class.php  Espace client : menus et pages fermés à l'admin client, son accueil
+│   ├── clientspace.class.php  Un client à la fois : client choisi, contrôle de chaque requête
 │   ├── config.class.php       Configuration (API Config de GLPI) + formulaire
 │   ├── contractlabels.class.php  Colonnes des contrats dans les listes : référence, statut calculé
 │   ├── contractlinks.class.php  Espace client : ni matériel ni document rattaché à un contrat
@@ -872,6 +911,7 @@ custombranding/
 │   └── uservisibility.class.php Espace client : utilisateurs de ses entités visibles
 ├── front/
 │   ├── bell.php               Contenu de la cloche, en JSON (session requise)
+│   ├── clientspace.php        Page de choix du client (session requise)
 │   ├── config.form.php        Page d'administration (clé à molette)
 │   ├── contracttabs.js.php    Script des onglets retirés de la fiche contrat (session requise)
 │   ├── entitylogo.form.php    Enregistrement de l'onglet « Logo » d'une entité (session requise)
@@ -895,6 +935,10 @@ custombranding/
 ├── public/images/login-illustration.jpg   Illustration par défaut
 ├── public/css/header.css      En-tête : recherche unique, « Find menu » masqué, style de la cloche
 ├── public/js/bell.js          Cloche de l'en-tête
+├── public/js/clientspace.js   Un client à la fois : nom du client, blocage d'un onglet
+├── public/js/clientchoice.js  Page de choix : champ « Trouver un client »
+├── public/css/clientspace.css Un client à la fois : couleurs, menu, ticket, blocages
+├── public/css/clientchoice.css  Page de choix du client
 ├── public/js/contracttabsorder.js  Ordre des onglets de la fiche contrat
 ├── public/css/progress.css    Espace client : style de la frise d'étapes
 ├── public/css/formula.css     Espace client : style du badge de la formule

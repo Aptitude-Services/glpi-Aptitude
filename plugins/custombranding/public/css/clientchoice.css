@@ -1,0 +1,348 @@
+/**
+ * -------------------------------------------------------------------------
+ * Custom Branding – plugin GLPI
+ * -------------------------------------------------------------------------
+ *
+ * Page « Chez quel client allez-vous ? » (voir inc/clientchoice.class.php) : un bandeau, puis une
+ * porte par client, à sa couleur (public/css/clientspace.css).
+ *
+ * @license   GPLv3+ https://www.gnu.org/licenses/gpl-3.0.html
+ * -------------------------------------------------------------------------
+ */
+
+body:has(> #page > .cb-doors) {
+    background: var(--tblr-body-bg, #f5f7fb);
+}
+
+.cb-doors {
+    min-height: 100vh;
+    font-weight: 500;
+}
+
+.cb-doors__band {
+    background: var(--glpi-mainmenu-bg, #2f3f64);
+    color: var(--glpi-mainmenu-fg, #fff);
+}
+
+.cb-doors__topbar,
+.cb-doors__head,
+.cb-doors__main {
+    width: 100%;
+    max-width: 1264px;
+    margin: 0 auto;
+    padding: 0 32px;
+}
+
+.cb-doors__topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-top: 18px;
+    padding-bottom: 18px;
+}
+
+.cb-doors__logo.page {
+    display: block;
+    min-height: 0;
+}
+
+.cb-doors__logo .glpi-logo {
+    display: block;
+}
+
+.cb-doors__user {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 4px 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    font-weight: 500;
+    line-height: 18px;
+    text-align: end;
+}
+
+.cb-doors__user:hover,
+.cb-doors__user.show {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.cb-doors__user small {
+    display: block;
+    font-size: 12px;
+    opacity: 0.85;
+}
+
+.cb-doors__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px 40px;
+    padding-top: 34px;
+    padding-bottom: 48px;
+}
+
+.cb-doors__intro {
+    flex: 1 1 420px;
+    min-width: 0;
+}
+
+.cb-doors__intro h1 {
+    margin: 0;
+    font-size: 34px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 42px;
+    text-wrap: balance;
+}
+
+.cb-doors__intro p {
+    margin: 8px 0 0;
+    font-size: 16px;
+    line-height: 24px;
+    opacity: 0.85;
+}
+
+.cb-doors__find {
+    display: flex;
+    flex: 0 1 300px;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    height: 46px;
+    padding: 0 14px;
+    border-radius: 8px;
+    background: #fff;
+    color: #606f91;
+}
+
+.cb-doors__find:focus-within {
+    box-shadow: 0 0 0 3px #84b9f3;
+}
+
+.cb-doors__find > .ti {
+    font-size: 18px;
+}
+
+.cb-doors__find input,
+.cb-doors__find input:focus {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0 !important;
+    outline: 0;
+    box-shadow: none !important;
+    background: transparent;
+    color: #374151;
+    font: inherit;
+    font-size: 15px;
+}
+
+.cb-doors__find input::placeholder {
+    color: #606f91;
+    opacity: 1;
+}
+
+.cb-doors__main {
+    padding-top: 36px;
+    padding-bottom: 48px;
+}
+
+.cb-doors__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 262px), 1fr));
+    gap: 20px;
+}
+
+.cb-doors__empty {
+    max-width: 640px;
+    margin: 0;
+    font-size: 16px;
+    line-height: 24px;
+}
+
+/* Porte d'un client ------------------------------------------------------------------------- */
+
+.cb-door__form {
+    display: flex;
+}
+
+.cb-door__form[hidden] {
+    display: none;
+}
+
+.cb-door {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-height: 324px;
+    padding: 20px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--cb-client);
+    color: #fff;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    transition: transform 0.18s ease-out, box-shadow 0.18s ease-out;
+}
+
+.cb-door:hover,
+.cb-door:focus-visible {
+    box-shadow: 0 14px 28px -10px rgba(30, 41, 59, 0.45);
+    transform: translateY(-4px);
+}
+
+.cb-door:focus-visible {
+    outline: 3px solid #257de0;
+    outline-offset: 3px;
+}
+
+.cb-door__top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 60px;
+}
+
+.cb-door__letter {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 60px;
+    height: 60px;
+    overflow: hidden;
+    border-radius: 10px;
+    background: #fff;
+    color: var(--cb-client);
+    font-size: 30px;
+    font-weight: 700;
+}
+
+.cb-door__letter img {
+    width: 100%;
+    height: 100%;
+    padding: 6px;
+    object-fit: contain;
+}
+
+.cb-door__pills {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+}
+
+.cb-door__pill {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #fff;
+    color: #7a4f00;
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 18px;
+}
+
+.cb-door__pill--late {
+    color: #b42324;
+}
+
+.cb-door__name {
+    padding-top: 20px;
+    font-size: 23px;
+    font-weight: 700;
+    line-height: 30px;
+    overflow-wrap: anywhere;
+}
+
+.cb-door__contracts {
+    padding: 4px 0 16px;
+    font-size: 13.5px;
+    line-height: 21px;
+    opacity: 0.92;
+}
+
+.cb-door__contracts > span {
+    display: block;
+    overflow-wrap: anywhere;
+}
+
+.cb-door__bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: auto;
+}
+
+.cb-door__count {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 13.5px;
+}
+
+.cb-door__count strong {
+    font-size: 36px;
+    font-variant-numeric: tabular-nums;
+    line-height: 44px;
+}
+
+.cb-door__go {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.18);
+    font-size: 20px;
+    transition: background-color 0.18s ease-out;
+}
+
+.cb-door:hover .cb-door__go,
+.cb-door:focus-visible .cb-door__go {
+    background: rgba(255, 255, 255, 0.34);
+}
+
+@media (max-width: 575.98px) {
+    .cb-doors__topbar,
+    .cb-doors__head,
+    .cb-doors__main {
+        padding-right: 16px;
+        padding-left: 16px;
+    }
+
+    .cb-doors__intro h1 {
+        font-size: 28px;
+        line-height: 36px;
+    }
+
+    .cb-doors__find {
+        flex: 1 1 100%;
+    }
+
+    .cb-door {
+        min-height: 260px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cb-door,
+    .cb-door__go {
+        transition: none;
+    }
+
+    .cb-door:hover,
+    .cb-door:focus-visible {
+        transform: none;
+    }
+}
