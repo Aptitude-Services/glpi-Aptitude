@@ -5,6 +5,7 @@
  *
  * En-tête de GLPI, pour tous les profils (GLPI 12) : sans « Chercher dans le menu », une seule
  * recherche par page, et la cloche (voir public/js/bell.js et inc/bell.class.php).
+ * Listes : icônes de droite sur une seule ligne.
  *
  * @license   GPLv3+ https://www.gnu.org/licenses/gpl-3.0.html
  * -------------------------------------------------------------------------
@@ -30,6 +31,28 @@ body:has(#page :is(.search-form.border, .cb-portal, [data-glpi-service-catalog-f
 /* Barre du haut du portail sans sa recherche : la cloche et le bouton restent à droite. */
 body:has(#page :is(.search-form.border, .cb-portal, [data-glpi-service-catalog-filter-items], [data-glpi-kb-aside-search-input])) .cb-topbar {
     justify-content: flex-end;
+}
+
+/*
+ * Barre d'une liste : tableau / carte, corbeille, actualiser, exporter… restent sur une ligne. Sans
+ * cela, une règle « .btn » venue d'ailleurs (feuille d'un autre plugin, CSS personnalisé d'une
+ * entité) suffit à les empiler et à les couper en haut du cadre.
+ */
+.search-card .search-header .search-controls > .secondary-controls {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    flex-wrap: nowrap !important;
+    align-items: center;
+    gap: 0.25rem;
+    width: auto !important;
+}
+
+.search-card .search-header .search-controls > .secondary-controls .btn:not(.d-none) {
+    display: inline-flex !important;
+    flex: 0 0 auto;
+    flex-wrap: nowrap !important;
+    align-items: center;
+    white-space: nowrap !important;
 }
 
 /* Cloche ------------------------------------------------------------------------------------ */
