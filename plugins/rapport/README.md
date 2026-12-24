@@ -71,7 +71,8 @@ Trois signatures sur chaque rapport, curatif, préventif et trimestriel : **inte
 1. Copier le dossier `rapport` dans `plugins/`.
 2. *Configuration > Plugins* : installer, puis activer.
 3. *Administration > Profils > (profil) > onglet Rapports* : attribuer les droits.
-   - Ingénieurs : Lire, Créer, Modifier.
+   - Ingénieurs : Lire, Créer, Modifier. Un profil limité à ses contrats (plugin custombranding) ne crée un
+     préventif ou un trimestriel que pour les siens.
    - Responsables : la même chose, plus **Valider**.
    - Clients (profil Self-Service) : **Lire** et **Confirmer la réception** (seuls droits proposés
      sur un profil de l'interface simplifiée). Le client doit se reconnecter.

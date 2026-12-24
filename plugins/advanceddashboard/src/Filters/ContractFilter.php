@@ -12,8 +12,10 @@
 namespace GlpiPlugin\Advanceddashboard\Filters;
 
 use Contract;
+use DBConnection;
 use Glpi\Dashboard\Filters\AbstractFilter;
 use Glpi\DBAL\QuerySubQuery;
+use Glpi\Search\Provider\SQLProvider;
 use Ticket;
 use Ticket_Contract;
 
@@ -84,7 +86,28 @@ class ContractFilter extends AbstractFilter
             self::getName(),
             is_scalar($value) ? (string) $value : '',
             self::getId(),
-            Contract::class
+            Contract::class,
+            ['used' => self::getUnreachable()]
         );
+    }
+
+    /**
+     * Contrats que la liste des contrats ne montre pas à l'utilisateur (restrictions posées par
+     * les autres plugins) : pas proposés non plus dans le filtre.
+     *
+     * @return list<int>
+     */
+    private static function getUnreachable(): array
+    {
+        $criteria = SQLProvider::getDefaultWhereCriteria(Contract::class);
+        if ($criteria === []) {
+            return [];
+        }
+        $rows = DBConnection::getReadConnection()->request([
+            'SELECT' => 'id',
+            'FROM'   => Contract::getTable(),
+            'WHERE'  => ['NOT' => $criteria],
+        ]);
+        return array_map('intval', array_column(iterator_to_array($rows, false), 'id'));
     }
 }

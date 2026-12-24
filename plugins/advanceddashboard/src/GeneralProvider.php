@@ -22,6 +22,7 @@ use DBmysql;
 use Glpi\Dashboard\Provider as GlpiProvider;
 use Glpi\DBAL\QueryExpression;
 use Glpi\DBAL\QuerySubQuery;
+use Glpi\Search\Provider\SQLProvider;
 use GlpiPlugin\Rapport\Report;
 use Group_Ticket;
 use Html;
@@ -1269,6 +1270,8 @@ final class GeneralProvider
                 ["$table.renewal" => ['<>', 1]],
                 new QueryExpression("$end >= " . DBmysql::quoteValue($today->format('Y-m-d'))),
                 new QueryExpression("$end < " . DBmysql::quoteValue($limit->format('Y-m-d'))),
+                // Comme la liste des contrats : restrictions posées par les autres plugins.
+                ...array_values(array_filter([SQLProvider::getDefaultWhereCriteria(Contract::class)])),
             ]),
             'ORDER'  => [new QueryExpression("$end ASC")],
         ]);

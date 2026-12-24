@@ -16,6 +16,8 @@ use CommonITILObject;
 use Contract;
 use Dropdown;
 use Entity;
+use Glpi\DBAL\QueryExpression;
+use Glpi\Search\Provider\SQLProvider;
 use Html;
 use Log;
 use NotificationEvent;
@@ -724,6 +726,7 @@ class Report extends CommonDBTM
             !$contract->getFromDB((int) ($input['contracts_id'] ?? 0))
             || !$contract->canViewItem()
             || (int) $contract->fields['is_deleted'] === 1
+            || countElementsInTable(Contract::getTable(), ['id' => $contract->getID(), self::contractScope()]) === 0
         ) {
             Session::addMessageAfterRedirect(__('Contrat introuvable.', 'rapport'), false, ERROR);
             return null;
@@ -1666,6 +1669,17 @@ class Report extends CommonDBTM
     }
 
     /**
+     * Restrictions posées par les autres plugins sur la liste des contrats, par exemple un
+     * ingénieur limité à ceux dont il est responsable.
+     *
+     * @return array<mixed>
+     */
+    private static function contractScope(): array
+    {
+        return SQLProvider::getDefaultWhereCriteria(Contract::class) ?: [new QueryExpression('true')];
+    }
+
+    /**
      * Choix « Contrat — ESN → client final » (valeur « contrat:client »).
      *
      * @return array<string, string>
@@ -1675,7 +1689,8 @@ class Report extends CommonDBTM
         /** @var \DBmysql $DB */
         global $DB;
 
-        $where = ['is_deleted' => 0, 'is_template' => 0] + getEntitiesRestrictCriteria(Contract::getTable(), '', '', true);
+        $where   = ['is_deleted' => 0, 'is_template' => 0] + getEntitiesRestrictCriteria(Contract::getTable(), '', '', true);
+        $where[] = self::contractScope();
         if ($only_contract !== null) {
             $where['id'] = $only_contract;
         }

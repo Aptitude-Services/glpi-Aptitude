@@ -98,6 +98,7 @@ du plugin custombranding : GLPI n'y affiche pas de tableau de bord.
 non attribués depuis plus de 2 h, clients sous l'objectif de délai (au moins 5 tickets résolus sur la
 période), rapports à valider (droit Valider), contrats sans reconduction tacite à échéance dans les
 60 jours ; pour qui peut modifier la configuration, notifications en échec et actions automatiques bloquées.
+Un profil limité à ses contrats (plugin custombranding) n'y voit que les siens, comme dans le filtre « Contrat ».
 Les alertes de supervision sont les tickets dont le titre commence par « [Zabbix] » (media type Zabbix → GLPI).
 
 ## Objectifs
