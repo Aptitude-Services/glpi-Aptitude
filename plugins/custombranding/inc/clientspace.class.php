@@ -68,7 +68,7 @@ class PluginCustombrandingClientspace
     /**
      * Client chez qui se trouve l'utilisateur.
      *
-     * @return array{id: int, recursive: bool, name: string, letter: string, tone: int, at: int, user: int, profile: int}|null
+     * @return array{id: int, recursive: bool, name: string, letter: string, at: int, user: int, profile: int}|null
      */
     public static function getCurrent(): ?array
     {
@@ -389,7 +389,7 @@ class PluginCustombrandingClientspace
     // ---------------------------------------------------------------------------------------
 
     /**
-     * Balise lue par public/js/clientspace.js et par public/css/clientspace.css (couleur), vide
+     * Balise lue par public/js/clientspace.js et par public/css/clientspace.css, vide
      * hors de chez un client et sur la page de choix, qui n'est à aucun d'eux.
      *
      * @return array<int, array{tag: string, properties: array<string, string>}>
@@ -422,10 +422,15 @@ class PluginCustombrandingClientspace
             ] + PluginCustombrandingClientchoice::oldTabTexts($name),
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
-        return $json === false ? [] : [[
-            'tag'        => 'meta',
-            'properties' => ['name' => self::META_NAME, 'data-tone' => (string) $current['tone'], 'content' => $json],
-        ]];
+        if ($json === false) {
+            return [];
+        }
+        $properties = ['name' => self::META_NAME, 'content' => $json];
+        if (PluginCustombrandingEntitylogo::getOwner($current['id']) === $current['id']) {
+            // Le logo du menu est le sien, et non celui d'une entité parente : il suffit à le nommer.
+            $properties['data-logo'] = '1';
+        }
+        return [['tag' => 'meta', 'properties' => $properties]];
     }
 
     /**
@@ -456,11 +461,11 @@ class PluginCustombrandingClientspace
     /**
      * @param array|null $current voir getCurrent()
      *
-     * @return array{id: int, name: string, letter: string, tone: int, at: int}|null
+     * @return array{id: int, name: string, letter: string, at: int}|null
      */
     public static function describe(?array $current): ?array
     {
-        return $current === null ? null : array_intersect_key($current, array_flip(['id', 'name', 'letter', 'tone', 'at']));
+        return $current === null ? null : array_intersect_key($current, array_flip(['id', 'name', 'letter', 'at']));
     }
 
     /**

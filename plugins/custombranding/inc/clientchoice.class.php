@@ -110,8 +110,7 @@ class PluginCustombrandingClientchoice
         }
 
         return self::openForm($client['id'], '', 'cb-door__form')
-            . '<button type="submit" class="cb-door" data-tone="' . $client['tone'] . '"'
-            . ' data-cb-door="' . self::e($client['name'] . ' ' . implode(' ', array_column($client['contracts'], 'name'))) . '">'
+            . '<button type="submit" class="cb-door" data-cb-door="' . self::e($client['name'] . ' ' . implode(' ', array_column($client['contracts'], 'name'))) . '">'
             . '<span class="cb-door__top">' . self::renderBadge($client, 'cb-door__letter')
             . ($pills !== '' ? '<span class="cb-door__pills">' . $pills . '</span>' : '') . '</span>'
             . '<span class="cb-door__name">' . self::e($client['name']) . '</span>'
@@ -141,8 +140,8 @@ class PluginCustombrandingClientchoice
     }
 
     /**
-     * Bandeau de la page de choix : logo, et menu de l'utilisateur (autres profils, déconnexion),
-     * à la place de l'en-tête de GLPI.
+     * Bandeau de la page de choix : logo de l'entité de l'utilisateur, jamais celui du client d'où il
+     * vient, et menu de l'utilisateur (autres profils, déconnexion), à la place de l'en-tête de GLPI.
      *
      * @return string
      */
@@ -166,9 +165,10 @@ class PluginCustombrandingClientchoice
         if ($entries !== '') {
             $entries = '<span class="dropdown-header">' . self::e(__('Change profile')) . '</span>' . $entries . '<div class="dropdown-divider"></div>';
         }
+        $logo   = PluginCustombrandingEntitylogo::getHomeLogoUrl() ?? $root . '/pics/logos/logo-GLPI-100-white.png';
         $logout = $root . '/front/logout.php' . (!empty($_SESSION['glpiextauth']) ? '?noAUTO=1' : '');
 
-        return '<header class="cb-doors__topbar"><span class="cb-doors__logo page" aria-hidden="true"><span class="glpi-logo"></span></span>'
+        return '<header class="cb-doors__topbar"><img class="cb-doors__logo" src="' . self::e($logo) . '" alt="">'
             . '<div class="dropdown"><button type="button" class="cb-doors__user" data-bs-toggle="dropdown" aria-expanded="false">'
             . '<span>' . self::e($name) . '<small>' . self::e($_SESSION['glpiactiveprofile']['name'] ?? '') . '</small></span>'
             . '<i class="ti ti-chevron-down" aria-hidden="true"></i></button>'
@@ -279,7 +279,7 @@ class PluginCustombrandingClientchoice
     }
 
     /**
-     * @param array|null $client  client dont le message porte la couleur et l'initiale
+     * @param array|null $client  client dont le message porte l'initiale
      * @param string     $title
      * @param string     $text
      * @param string     $actions HTML
@@ -288,7 +288,7 @@ class PluginCustombrandingClientchoice
      */
     private static function renderGuard(?array $client, string $title, string $text, string $actions): string
     {
-        return '<section class="cb-guard"' . ($client === null ? '' : ' data-tone="' . (int) $client['tone'] . '"') . '>'
+        return '<section class="cb-guard">'
             . ($client === null ? '' : '<span class="cb-guard__letter" aria-hidden="true">' . self::e($client['letter']) . '</span>')
             . '<h1>' . self::e($title) . '</h1><p>' . self::e($text) . '</p>'
             . '<div class="cb-guard__actions">' . $actions . '</div></section>';

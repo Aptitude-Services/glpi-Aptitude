@@ -65,6 +65,9 @@ function plugin_custombranding_install()
         Config::setConfigurationValues(PluginCustombrandingConfig::CONTEXT, $missing);
     }
 
+    // Couleurs par client, abandonnées : l'application garde partout les siennes.
+    Config::deleteConfigurationValues(PluginCustombrandingConfig::CONTEXT, ['client_tones']);
+
     PluginCustombrandingContractfields::hideSupportHoursOnce();
 
     if (PluginCustombrandingToolbox::isGlpi12OrLater()) {
@@ -229,7 +232,6 @@ function plugin_custombranding_item_purge_entity($item)
             if (PluginCustombrandingToolbox::isGlpi12OrLater()) {
                 PluginCustombrandingEntityprofiles::onPurge($item);
                 PluginCustombrandingEntitytitles::onPurge($item);
-                PluginCustombrandingClientlist::onPurge((int) $item->getID());
             }
         }
     } catch (\Throwable $e) {

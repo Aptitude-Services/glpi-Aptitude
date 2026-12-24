@@ -162,23 +162,24 @@ concerne que lui. Pour s'occuper d'un autre, il en part et va chez l'autre. Opti
   une entité parente avec *Récursif*. Sinon la page de choix nomme le client fermé, et le champ
   *Responsable* de la fiche contrat le signale.
 - **Page de choix** (`front/clientspace.php`, `inc/clientchoice.class.php`) : la première page après la
-  connexion. Une porte par client, à sa couleur, avec le nombre de tickets en cours, ceux en retard,
+  connexion. Une porte par client, avec son logo, le nombre de tickets en cours, ceux en retard,
   et un contrat terminé ou qui finit dans les 60 jours (hors reconduction tacite). Jamais de ticket.
-  Un ingénieur qui n'a qu'un client y entre directement.
+  Un ingénieur qui n'a qu'un client y entre directement. Le logo du bandeau est toujours celui de
+  l'entité de l'ingénieur (la plus haute où son profil est habilité), à défaut le logo général.
 - **Chez un client** (`inc/clientspace.class.php`) : son entité est l'entité active de GLPI, et rien
   d'autre que la page de choix ne la change (ni le sélecteur d'entités, ni `force_entity` dans une
   adresse, ni le lien d'un courriel). Listes, fiches, compteurs, planning, recherche et cloche
-  suivent. Le menu prend sa couleur et son nom, avec *Changer de client* ; son nom est devant le titre
-  d'un ticket, sur la réponse et sur son bouton (*Envoyer à…*). Une réponse privée s'annonce comme une
-  note interne. Le contrat du ticket est en tête de ses champs.
+  suivent. Le menu porte *Changer de client* sous le logo du client ; un client sans logo à lui
+  y est nommé. Son nom est devant le titre d'un ticket, sur la réponse et sur son bouton (*Envoyer à…*).
+  Une réponse privée s'annonce comme une note interne. Le contrat du ticket est en tête de ses champs.
 - **Lien vers la fiche d'un autre de ses clients** : la fiche ne s'ouvre pas, une page propose d'aller
   chez lui.
 - **Plusieurs onglets** : la session de GLPI est la même pour tous. Quand un onglet passe chez un
   autre client, ceux restés chez le premier se bloquent (`public/js/clientspace.js`). Le serveur refuse
   aussi ce qu'ils envoient (code 409) : chaque requête dit de quel client est la page. Le texte commencé
   est retrouvé avec *Revenir chez…*.
-- **Couleurs** : dix, dans `public/css/clientspace.css`. Un client garde la sienne partout et pour tout
-  le monde (clé `client_tones`, `{"<entité>": numéro}`). Un nouveau client reçoit la moins utilisée.
+- **Couleurs** : celles de l'application, les mêmes chez tous les clients. Un client se reconnaît à son
+  nom et à son logo.
 - Un ticket urgent chez un autre client ne se voit que sur la page de choix.
 - L'API n'est pas concernée.
 - Vérifier : avec un profil réglé ici, responsable d'un contrat chez deux clients, ouvrir un onglet chez
@@ -868,7 +869,7 @@ custombranding/
 │   ├── bell.class.php         Cloche de l'en-tête : groupes et tickets affichés
 │   ├── clientaccount.class.php  Espace client : compte client (sans habilitation sur la racine)
 │   ├── clientchoice.class.php  Un client à la fois : page de choix et pages de blocage
-│   ├── clientlist.class.php   Un client à la fois : clients d'un ingénieur, couleurs, nombres de tickets
+│   ├── clientlist.class.php   Un client à la fois : clients d'un ingénieur, nombres de tickets
 │   ├── clientpages.class.php  Espace client : menus et pages fermés à l'admin client, son accueil
 │   ├── clientspace.class.php  Un client à la fois : client choisi, contrôle de chaque requête
 │   ├── config.class.php       Configuration (API Config de GLPI) + formulaire
@@ -940,7 +941,7 @@ custombranding/
 ├── public/js/bell.js          Cloche de l'en-tête
 ├── public/js/clientspace.js   Un client à la fois : nom du client, blocage d'un onglet
 ├── public/js/clientchoice.js  Page de choix : champ « Trouver un client »
-├── public/css/clientspace.css Un client à la fois : couleurs, menu, ticket, blocages
+├── public/css/clientspace.css Un client à la fois : menu, ticket, blocages
 ├── public/css/clientchoice.css  Page de choix du client
 ├── public/js/contracttabsorder.js  Ordre des onglets de la fiche contrat
 ├── public/css/progress.css    Espace client : style de la frise d'étapes

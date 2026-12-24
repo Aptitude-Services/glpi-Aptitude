@@ -10,8 +10,6 @@
  *  - bloque cet onglet quand un autre onglet est passé chez un autre client. Le texte commencé
  *    reste dans la page : il est retrouvé en revenant chez le client.
  *
- * La couleur vient de public/css/clientspace.css.
- *
  * @license   GPLv3+ https://www.gnu.org/licenses/gpl-3.0.html
  * -------------------------------------------------------------------------
  */
@@ -125,7 +123,6 @@
 
         var box = el('section', 'cb-guard');
         if (client) {
-            box.setAttribute('data-tone', String(client.tone));
             box.appendChild(letter('cb-guard__letter', client));
         }
         var title = el('h1', '', client ? texts.old_title.replace('%s', client.name) : texts.none_title);
@@ -292,15 +289,17 @@
     // Nom du client
     // -----------------------------------------------------------------------------------------
 
-    /** Menu : nom du client, et retour à la page de choix. */
+    /** Menu : nom du client, sauf si son logo est déjà au-dessus, et retour à la page de choix. */
     function addIdentity() {
         var brand = document.querySelector('.sidebar .navbar-brand, .topbar .navbar-brand');
         if (!brand || document.querySelector('.cb-client-id')) {
             return;
         }
         var box = el('div', 'cb-client-id');
-        box.appendChild(letter('cb-client-id__letter', self));
-        box.appendChild(el('span', 'cb-client-id__name', self.name));
+        if (!meta.hasAttribute('data-logo')) {
+            box.appendChild(letter('cb-client-id__letter', self));
+            box.appendChild(el('span', 'cb-client-id__name', self.name));
+        }
 
         var change = el('a', 'cb-client-id__change');
         change.href = config.url;
@@ -355,7 +354,6 @@
             ? texts.internal
             : (block.id === 'new-ITILSolution-block' ? texts.solution : texts.reply);
         head.classList.toggle('cb-reply-head--internal', internal);
-        button.classList.toggle('cb-reply-send', !internal);
         if (label) {
             label.textContent = text;
         }

@@ -21,25 +21,16 @@ if (!defined('GLPI_ROOT')) {
  *  - ses sous-entités (des sites) en font partie, sauf si l'une d'elles a son propre contrat :
  *    c'est alors un autre client, et chacune se visite à part ;
  *  - l'entité racine est à part, sans ses sous-entités.
- *
- * Chaque client garde la même couleur partout et pour tout le monde. Les couleurs sont dans
- * public/css/clientspace.css ; la clé « client_tones » de la configuration retient le numéro de
- * chacun : {"<id de l'entité>": numéro}.
  */
 class PluginCustombrandingClientlist
 {
-    public const TONES_KEY = 'client_tones';
-
-    /** Nombre de couleurs de public/css/clientspace.css (« data-tone » de 1 à 10). */
-    private const TONES = 10;
-
     /** Un contrat qui se termine dans ce délai est signalé, comme sur le tableau de bord. */
     private const ENDING_DAYS = 60;
 
     /** Mots qui commencent le nom de beaucoup de clients : l'initiale est celle du mot suivant. */
     private const COMMON_WORDS = '/^(?:client|soci[ée]t[ée]|entreprise|groupe|sarl|sas|sa|ste)\s+(?=\S)/iu';
 
-    /** @var array<int, array{id: int, recursive: bool, name: string, letter: string, tone: int, contracts: list<array{name: string, days: int|null}>}>|null */
+    /** @var array<int, array{id: int, recursive: bool, name: string, letter: string, contracts: list<array{name: string, days: int|null}>}>|null */
     private static $clients = null;
 
     /** @var list<array{name: string, contracts: list<string>}> rempli par getAll() */
@@ -55,7 +46,7 @@ class PluginCustombrandingClientlist
      * « days » : jours avant la fin du contrat (négatif s'il est terminé), null s'il n'a pas de
      * fin ou s'il est reconduit.
      *
-     * @return array<int, array{id: int, recursive: bool, name: string, letter: string, tone: int, contracts: list<array{name: string, days: int|null}>}>
+     * @return array<int, array{id: int, recursive: bool, name: string, letter: string, contracts: list<array{name: string, days: int|null}>}>
      */
     public static function getAll(): array
     {
@@ -88,7 +79,6 @@ class PluginCustombrandingClientlist
                     'recursive' => $recursive,
                     'name'      => $names[$id],
                     'letter'    => self::getLetter($names[$id]),
-                    'tone'      => 1,
                     'contracts' => $contracts[$id] ?? [],
                 ];
             } elseif (isset($names[$id], $contracts[$id])) {
@@ -98,9 +88,6 @@ class PluginCustombrandingClientlist
         uasort($clients, static function (array $a, array $b): int {
             return strnatcasecmp($a['name'], $b['name']);
         });
-        foreach (self::getTones(array_keys($clients)) as $id => $tone) {
-            $clients[$id]['tone'] = $tone;
-        }
 
         return self::$clients = $clients;
     }
@@ -291,7 +278,7 @@ class PluginCustombrandingClientlist
     }
 
     // ---------------------------------------------------------------------------------------
-    // Nom, initiale, couleur
+    // Nom, initiale
     // ---------------------------------------------------------------------------------------
 
     /**
@@ -334,44 +321,6 @@ class PluginCustombrandingClientlist
     {
         $name = (string) preg_replace(self::COMMON_WORDS, '', $name);
         return preg_match('/[\p{L}\p{N}]/u', $name, $match) === 1 ? mb_strtoupper($match[0]) : '?';
-    }
-
-    /**
-     * Numéro de couleur de chaque client. Un nouveau client reçoit la couleur la moins portée par
-     * les autres clients de l'utilisateur, puis par tous.
-     *
-     * @param int[] $ids
-     *
-     * @return array<int, int> entité => numéro, de 1 à TONES
-     */
-    private static function getTones(array $ids): array
-    {
-        $stored = json_decode(PluginCustombrandingConfig::get(self::TONES_KEY), true);
-        $stored = is_array($stored)
-            ? array_filter(array_map('intval', $stored), static function (int $tone): bool {
-                return $tone >= 1 && $tone <= self::TONES;
-            })
-            : [];
-
-        $new = array_diff($ids, array_keys($stored));
-        if ($new !== []) {
-            $free = array_fill(1, self::TONES, 0);
-            $used = array_count_values($stored) + $free;
-            $mine = array_count_values(array_intersect_key($stored, array_flip($ids))) + $free;
-            foreach ($new as $id) {
-                $best = 1;
-                foreach (array_keys($free) as $tone) {
-                    if ([$mine[$tone], $used[$tone]] < [$mine[$best], $used[$best]]) {
-                        $best = $tone;
-                    }
-                }
-                $stored[$id] = $best;
-                $mine[$best]++;
-                $used[$best]++;
-            }
-            PluginCustombrandingConfig::setValues([self::TONES_KEY => (string) json_encode((object) $stored)]);
-        }
-        return array_intersect_key($stored, array_flip($ids));
     }
 
     // ---------------------------------------------------------------------------------------
@@ -516,21 +465,5 @@ class PluginCustombrandingClientlist
         return array_map(static function (array $list): string {
             return implode(', ', array_filter($list));
         }, $names);
-    }
-
-    /**
-     * Entité supprimée définitivement : sa couleur est libérée.
-     *
-     * @param int $entities_id
-     *
-     * @return void
-     */
-    public static function onPurge(int $entities_id): void
-    {
-        $stored = json_decode(PluginCustombrandingConfig::get(self::TONES_KEY), true);
-        if (is_array($stored) && isset($stored[$entities_id])) {
-            unset($stored[$entities_id]);
-            PluginCustombrandingConfig::setValues([self::TONES_KEY => (string) json_encode((object) $stored)]);
-        }
     }
 }

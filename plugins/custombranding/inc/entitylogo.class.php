@@ -187,7 +187,7 @@ class PluginCustombrandingEntitylogo extends CommonGLPI
         $owner       = $entities_id >= 0
             && PluginCustombrandingImage::isValidEntitySlot($slot)
             && Session::getLoginUserID() !== false
-            && (Session::haveAccessToEntity($entities_id) || self::isOwnClient($entities_id))
+            && (Session::haveAccessToEntity($entities_id) || self::isOnChoicePage($entities_id))
             ? self::getOwner($entities_id)
             : null;
 
@@ -199,17 +199,57 @@ class PluginCustombrandingEntitylogo extends CommonGLPI
     }
 
     /**
-     * Page de choix d'« Un client à la fois » : logos de tous les clients de l'utilisateur, même
-     * quand il est déjà chez l'un d'eux.
+     * Page de choix d'« Un client à la fois » : logos de tous les clients de l'utilisateur et de sa
+     * propre entité, même quand il est déjà chez l'un d'eux.
      *
      * @param int $entities_id
      *
      * @return bool
      */
-    private static function isOwnClient(int $entities_id): bool
+    private static function isOnChoicePage(int $entities_id): bool
     {
         return PluginCustombrandingClientspace::isActive()
-            && isset(PluginCustombrandingClientlist::getAll()[$entities_id]);
+            && ($entities_id === self::getHomeEntity() || isset(PluginCustombrandingClientlist::getAll()[$entities_id]));
+    }
+
+    /**
+     * Logo principal de l'entité de l'utilisateur, quelle que soit l'entité active.
+     *
+     * @return string|null null sans logo d'entité ni logo général
+     */
+    public static function getHomeLogoUrl(): ?string
+    {
+        $home = self::getHomeEntity();
+        return ($home === null ? null : self::getImageUrl('logo_main', $home))
+            ?? PluginCustombrandingConfig::getImageUrl('logo_main')
+            ?? PluginCustombrandingConfig::getImageUrl('logo_reduced');
+    }
+
+    /**
+     * Entité de l'utilisateur : la plus haute de celles où son profil est habilité.
+     *
+     * @return int|null
+     */
+    private static function getHomeEntity(): ?int
+    {
+        /** @var \DBmysql $DB */
+        global $DB;
+
+        $ids = array_map('intval', array_column($_SESSION['glpiactiveprofile']['entities'] ?? [], 'id'));
+        if (count($ids) < 2) {
+            return $ids === [] ? null : (int) reset($ids);
+        }
+        $rows = $DB->request([
+            'SELECT' => 'id',
+            'FROM'   => 'glpi_entities',
+            'WHERE'  => ['id' => $ids],
+            'ORDER'  => ['level', 'id'],
+            'LIMIT'  => 1,
+        ]);
+        foreach ($rows as $row) {
+            return (int) $row['id'];
+        }
+        return null;
     }
 
     // ---------------------------------------------------------------------------------------

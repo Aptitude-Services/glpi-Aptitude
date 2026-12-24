@@ -3,35 +3,15 @@
  * Custom Branding – plugin GLPI
  * -------------------------------------------------------------------------
  *
- * « Un client à la fois » (voir inc/clientspace.class.php) : couleur du client sur toute la page.
- * Le numéro de couleur est porté par la balise <meta name="custombranding-client"> de la page, ou
- * par l'élément lui-même : pas de script, donc pas de changement de couleur au chargement.
- *
- * Les dix couleurs se distinguent entre elles, du bleu de GLPI et du gris d'un onglet bloqué, et
- * gardent un texte blanc lisible (contraste d'au moins 6,4). En ajouter une : changer aussi
- * PluginCustombrandingClientlist::TONES.
+ * « Un client à la fois » (voir inc/clientspace.class.php) : nom du client sur la page, blocages.
+ * Couleurs de l'application, les mêmes chez tous les clients : le menu pour ce qui nomme le client,
+ * la couleur primaire pour ce qui part chez lui.
  *
  * @license   GPLv3+ https://www.gnu.org/licenses/gpl-3.0.html
  * -------------------------------------------------------------------------
  */
 
-[data-tone="1"], html:has(meta[name="custombranding-client"][data-tone="1"]) { --cb-client: #1d5c63; }
-[data-tone="2"], html:has(meta[name="custombranding-client"][data-tone="2"]) { --cb-client: #8a3b1e; }
-[data-tone="3"], html:has(meta[name="custombranding-client"][data-tone="3"]) { --cb-client: #5a3d8a; }
-[data-tone="4"], html:has(meta[name="custombranding-client"][data-tone="4"]) { --cb-client: #3d5a1f; }
-[data-tone="5"], html:has(meta[name="custombranding-client"][data-tone="5"]) { --cb-client: #8a1f4b; }
-[data-tone="6"], html:has(meta[name="custombranding-client"][data-tone="6"]) { --cb-client: #0b5394; }
-[data-tone="7"], html:has(meta[name="custombranding-client"][data-tone="7"]) { --cb-client: #7a5200; }
-[data-tone="8"], html:has(meta[name="custombranding-client"][data-tone="8"]) { --cb-client: #1b6b45; }
-[data-tone="9"], html:has(meta[name="custombranding-client"][data-tone="9"]) { --cb-client: #7b2d7b; }
-[data-tone="10"], html:has(meta[name="custombranding-client"][data-tone="10"]) { --cb-client: #5c4033; }
-
 /* Menu -------------------------------------------------------------------------------------- */
-
-html:has(meta[name="custombranding-client"]) {
-    --glpi-mainmenu-bg: var(--cb-client) !important;
-    --glpi-mainmenu-fg: #fff !important;
-}
 
 .cb-client-id {
     display: flex;
@@ -40,8 +20,8 @@ html:has(meta[name="custombranding-client"]) {
     gap: 12px;
     width: 100%;
     padding: 4px 16px 14px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.22);
-    color: #fff;
+    border-bottom: 1px solid color-mix(in srgb, currentcolor 22%, transparent);
+    color: var(--glpi-mainmenu-fg, #f4f6fa);
 }
 
 .cb-client-id__letter {
@@ -52,8 +32,8 @@ html:has(meta[name="custombranding-client"]) {
     width: 44px;
     height: 44px;
     border-radius: 8px;
-    background: #fff;
-    color: var(--cb-client);
+    background: var(--glpi-mainmenu-fg, #f4f6fa);
+    color: var(--glpi-mainmenu-bg, #2f3f64);
     font-size: 22px;
     font-weight: 700;
 }
@@ -74,16 +54,16 @@ html:has(meta[name="custombranding-client"]) {
     justify-content: center;
     gap: 8px;
     min-height: 40px;
-    border: 1px solid rgba(255, 255, 255, 0.6);
+    border: 1px solid color-mix(in srgb, currentcolor 60%, transparent);
     border-radius: 6px;
-    color: #fff;
+    color: inherit;
     font-weight: 500;
 }
 
 .cb-client-id__change:hover,
 .cb-client-id__change:focus-visible {
-    background: #fff;
-    color: var(--cb-client);
+    background: var(--glpi-mainmenu-fg, #f4f6fa);
+    color: var(--glpi-mainmenu-bg, #2f3f64);
     text-decoration: none;
 }
 
@@ -93,13 +73,18 @@ html:has(meta[name="custombranding-client"]) {
         margin-bottom: 115px;
     }
 
+    /* Client qui a son logo : le bouton seul. */
+    html:has(meta[name="custombranding-client"][data-logo]) .sidebar .navbar-brand:not(:has(~ .cb-client-id)) {
+        margin-bottom: 59px;
+    }
+
     /* « Rechercher chez… » : assez de place pour le nom du client. */
     html:has(meta[name="custombranding-client"]) #global-search {
         min-width: 250px;
         text-overflow: ellipsis;
     }
 
-    /* Menu réduit : l'initiale, et le bouton sans son texte. */
+    /* Menu réduit : l'initiale (sans logo du client), et le bouton sans son texte. */
     body.navbar-collapsed .cb-client-id {
         justify-content: center;
         padding: 4px 8px 12px;
@@ -117,7 +102,7 @@ html:has(meta[name="custombranding-client"]) {
         order: 10;
         flex-wrap: nowrap;
         padding: 8px 0;
-        border-top: 1px solid rgba(255, 255, 255, 0.22);
+        border-top: 1px solid color-mix(in srgb, currentcolor 22%, transparent);
         border-bottom: 0;
     }
 
@@ -171,8 +156,8 @@ html:has(meta[name="custombranding-client"]) [id^="entity-tree-dropdown-"] {
     margin-right: 10px;
     padding: 0 12px 0 5px;
     border-radius: 6px;
-    background: var(--cb-client);
-    color: #fff;
+    background: var(--glpi-mainmenu-bg, #2f3f64);
+    color: var(--glpi-mainmenu-fg, #f4f6fa);
     font-size: 14px;
     font-weight: 700;
     line-height: 20px;
@@ -186,16 +171,16 @@ html:has(meta[name="custombranding-client"]) [id^="entity-tree-dropdown-"] {
     width: 20px;
     height: 20px;
     border-radius: 4px;
-    background: #fff;
-    color: var(--cb-client);
+    background: var(--glpi-mainmenu-fg, #f4f6fa);
+    color: var(--glpi-mainmenu-bg, #2f3f64);
     font-size: 12px;
 }
 
 .cb-reply-head {
     padding: 9px 18px;
     border-radius: 3px 3px 0 0;
-    background: var(--cb-client);
-    color: #fff;
+    background: var(--tblr-primary, #fec95c);
+    color: var(--tblr-primary-fg, #1e293b);
     font-weight: 700;
 }
 
@@ -204,20 +189,10 @@ html:has(meta[name="custombranding-client"]) [id^="entity-tree-dropdown-"] {
     background-image: none !important;
 }
 
-/* Note interne : elle ne part pas chez le client, elle n'en porte pas la couleur. */
+/* Note interne : elle ne part pas chez le client, elle n'a pas la couleur d'un envoi. */
 .cb-reply-head--internal {
     background: #565d6b;
-}
-
-.btn.cb-reply-send,
-.btn.cb-reply-send:is(:hover, :focus, :active) {
-    border-color: var(--cb-client);
-    background: var(--cb-client);
     color: #fff;
-}
-
-.btn.cb-reply-send:hover {
-    filter: brightness(1.15);
 }
 
 /* « Ce ticket est chez… », « Vous travaillez maintenant chez… » ------------------------------- */
@@ -244,8 +219,8 @@ html:has(meta[name="custombranding-client"]) [id^="entity-tree-dropdown-"] {
     height: 64px;
     margin-bottom: 20px;
     border-radius: 10px;
-    background: var(--cb-client);
-    color: #fff;
+    background: var(--glpi-mainmenu-bg, #2f3f64);
+    color: var(--glpi-mainmenu-fg, #f4f6fa);
     font-size: 30px;
     font-weight: 700;
 }
@@ -281,17 +256,17 @@ html:has(meta[name="custombranding-client"]) [id^="entity-tree-dropdown-"] {
     justify-content: center;
     min-height: 44px;
     padding: 0 20px;
-    border: 1px solid var(--cb-client, #2f3f64);
+    border: 1px solid var(--tblr-primary, #fec95c);
     border-radius: 6px;
-    background: var(--cb-client, #2f3f64);
-    color: #fff;
+    background: var(--tblr-primary, #fec95c);
+    color: var(--tblr-primary-fg, #1e293b);
     font-weight: 700;
     text-decoration: none;
 }
 
 .cb-guard__go:hover {
-    color: #fff;
-    filter: brightness(1.15);
+    color: var(--tblr-primary-fg, #1e293b);
+    filter: brightness(0.94);
     text-decoration: none;
 }
 

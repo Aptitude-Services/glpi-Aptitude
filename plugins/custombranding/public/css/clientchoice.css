@@ -4,7 +4,7 @@
  * -------------------------------------------------------------------------
  *
  * Page « Chez quel client allez-vous ? » (voir inc/clientchoice.class.php) : un bandeau, puis une
- * porte par client, à sa couleur (public/css/clientspace.css).
+ * porte par client. Couleurs de l'application : le menu pour le bandeau, la couleur primaire pour entrer.
  *
  * @license   GPLv3+ https://www.gnu.org/licenses/gpl-3.0.html
  * -------------------------------------------------------------------------
@@ -42,13 +42,12 @@ body:has(> #page > .cb-doors) {
     padding-bottom: 18px;
 }
 
-.cb-doors__logo.page {
+.cb-doors__logo {
     display: block;
-    min-height: 0;
-}
-
-.cb-doors__logo .glpi-logo {
-    display: block;
+    max-width: 180px;
+    height: 48px;
+    object-fit: contain;
+    object-position: left center;
 }
 
 .cb-doors__user {
@@ -213,18 +212,19 @@ body:has(> #page > .cb-doors) {
     width: 100%;
     min-height: 324px;
     padding: 20px;
-    border: 0;
+    border: 1px solid var(--tblr-border-color, #c8ced8);
     border-radius: 14px;
-    background: var(--cb-client);
-    color: #fff;
+    background: var(--tblr-bg-surface, #fff);
+    color: var(--tblr-body-color, #374151);
     font: inherit;
     text-align: start;
     cursor: pointer;
-    transition: transform 0.18s ease-out, box-shadow 0.18s ease-out;
+    transition: transform 0.18s ease-out, box-shadow 0.18s ease-out, border-color 0.18s ease-out;
 }
 
 .cb-door:hover,
 .cb-door:focus-visible {
+    border-color: var(--tblr-primary, #fec95c);
     box-shadow: 0 14px 28px -10px rgba(30, 41, 59, 0.45);
     transform: translateY(-4px);
 }
@@ -251,10 +251,15 @@ body:has(> #page > .cb-doors) {
     height: 60px;
     overflow: hidden;
     border-radius: 10px;
-    background: #fff;
-    color: var(--cb-client);
+    background: var(--glpi-mainmenu-bg, #2f3f64);
+    color: var(--glpi-mainmenu-fg, #f4f6fa);
     font-size: 30px;
     font-weight: 700;
+}
+
+.cb-door__letter:has(img) {
+    border: 1px solid var(--tblr-border-color, #c8ced8);
+    background: #fff;
 }
 
 .cb-door__letter img {
@@ -274,7 +279,7 @@ body:has(> #page > .cb-doors) {
 .cb-door__pill {
     padding: 4px 10px;
     border-radius: 999px;
-    background: #fff;
+    background: #fff1d6;
     color: #7a4f00;
     font-size: 12.5px;
     font-weight: 700;
@@ -282,6 +287,7 @@ body:has(> #page > .cb-doors) {
 }
 
 .cb-door__pill--late {
+    background: #fde8e8;
     color: #b42324;
 }
 
@@ -334,14 +340,9 @@ body:has(> #page > .cb-doors) {
     width: 44px;
     height: 44px;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.18);
+    background: var(--tblr-primary, #fec95c);
+    color: var(--tblr-primary-fg, #1e293b);
     font-size: 20px;
-    transition: background-color 0.18s ease-out;
-}
-
-.cb-door:hover .cb-door__go,
-.cb-door:focus-visible .cb-door__go {
-    background: rgba(255, 255, 255, 0.34);
 }
 
 @media (max-width: 575.98px) {
@@ -367,8 +368,7 @@ body:has(> #page > .cb-doors) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .cb-door,
-    .cb-door__go {
+    .cb-door {
         transition: none;
     }
 
