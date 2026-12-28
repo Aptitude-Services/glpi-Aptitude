@@ -26,23 +26,28 @@ class PluginCustombrandingFont
     /** Clé de configuration de la famille. */
     public const CONFIG_KEY = 'font_family';
 
+    /** Clé de configuration de la taille : chaîne vide = adaptée à la police, « original » = non. */
+    public const SIZE_KEY = 'font_size';
+
     /**
      * Polices embarquées (public/fonts/<clé>/) : nom de famille CSS, première et dernière
-     * graisse disponibles. Deux formes de fichiers :
+     * graisse disponibles, taille en % qui donne à un texte la largeur qu'il a en Inter, la
+     * police pour laquelle les écrans de GLPI sont dessinés (moyenne mesurée sur des textes
+     * français en 400, 500 et 600). Deux formes de fichiers :
      *  - « otf » : un fichier par graisse, « <otf>-Light.otf » ;
      *  - sinon : un fichier par graisse et par jeu de caractères, « <clé>-latin-300.woff2 ».
      */
     public const FONTS = [
-        'dm-sans'               => ['name' => 'DM Sans', 'weights' => [100, 900]],
-        'inter'                 => ['name' => 'Inter', 'weights' => [100, 900]],
-        'manrope'               => ['name' => 'Manrope', 'weights' => [200, 800]],
-        'montserrat'            => ['name' => 'Montserrat', 'weights' => [100, 900], 'otf' => 'Montserrat'],
-        'montserrat-alternates' => ['name' => 'Montserrat Alternates', 'weights' => [100, 900], 'otf' => 'MontserratAlternates'],
-        'open-sans'             => ['name' => 'Open Sans', 'weights' => [300, 800]],
-        'plus-jakarta-sans'     => ['name' => 'Plus Jakarta Sans', 'weights' => [200, 800]],
-        'poppins'               => ['name' => 'Poppins', 'weights' => [100, 900]],
-        'roboto'                => ['name' => 'Roboto', 'weights' => [100, 900]],
-        'work-sans'             => ['name' => 'Work Sans', 'weights' => [100, 900]],
+        'dm-sans'               => ['name' => 'DM Sans', 'weights' => [100, 900], 'size' => 101],
+        'inter'                 => ['name' => 'Inter', 'weights' => [100, 900], 'size' => 100],
+        'manrope'               => ['name' => 'Manrope', 'weights' => [200, 800], 'size' => 102],
+        'montserrat'            => ['name' => 'Montserrat', 'weights' => [100, 900], 'size' => 94, 'otf' => 'Montserrat'],
+        'montserrat-alternates' => ['name' => 'Montserrat Alternates', 'weights' => [100, 900], 'size' => 94, 'otf' => 'MontserratAlternates'],
+        'open-sans'             => ['name' => 'Open Sans', 'weights' => [300, 800], 'size' => 100],
+        'plus-jakarta-sans'     => ['name' => 'Plus Jakarta Sans', 'weights' => [200, 800], 'size' => 101],
+        'poppins'               => ['name' => 'Poppins', 'weights' => [100, 900], 'size' => 95],
+        'roboto'                => ['name' => 'Roboto', 'weights' => [100, 900], 'size' => 107],
+        'work-sans'             => ['name' => 'Work Sans', 'weights' => [100, 900], 'size' => 97],
     ];
 
     /**
@@ -83,6 +88,16 @@ class PluginCustombrandingFont
     public static function getFont(): string
     {
         return self::cleanFont(PluginCustombrandingConfig::get(self::CONFIG_KEY));
+    }
+
+    /**
+     * Taille adaptée à la police ?
+     *
+     * @return bool
+     */
+    public static function isSizeAdapted(): bool
+    {
+        return PluginCustombrandingConfig::get(self::SIZE_KEY) !== 'original';
     }
 
     /**
@@ -155,7 +170,8 @@ class PluginCustombrandingFont
      */
     public static function getFontFaces(string $font): string
     {
-        $css = '';
+        $css  = '';
+        $size = self::isSizeAdapted() ? self::FONTS[$font]['size'] : 100;
         foreach (self::getWeightMap($font) as $css_weight => $weight) {
             foreach (self::getFiles($font, $weight) as $subset => $url) {
                 $css .= "@font-face {\n"
@@ -165,6 +181,7 @@ class PluginCustombrandingFont
                     . "    font-weight: {$css_weight};\n"
                     . "    font-style: normal;\n"
                     . "    font-display: swap;\n"
+                    . ($size === 100 ? '' : "    size-adjust: {$size}%;\n")
                     . ($subset === '' ? '' : '    unicode-range: ' . self::RANGES[$subset] . ";\n")
                     . "}\n";
             }
@@ -185,6 +202,8 @@ class PluginCustombrandingFont
         $values = [];
         if (array_key_exists(self::CONFIG_KEY, $post)) {
             $values[self::CONFIG_KEY] = self::cleanFont($post[self::CONFIG_KEY]);
+            // Case non cochée : absente de l'envoi.
+            $values[self::SIZE_KEY]   = empty($post['font_size_adapted']) ? 'original' : '';
         }
         foreach (array_keys(self::USES) as $key) {
             if (array_key_exists($key, $post)) {
@@ -239,7 +258,7 @@ class PluginCustombrandingFont
         echo '<div class="small text-muted">'
             . PluginCustombrandingToolbox::e(__('All pages, including login.', 'custombranding')) . '</div>';
         echo '</div>';
-        echo '<div class="col-12 col-lg-8">';
+        echo '<div class="col-12 col-lg-8 d-flex flex-wrap align-items-center gap-3">';
         echo '<select class="form-select" id="custombranding_font_family" name="' . self::CONFIG_KEY . '" style="max-width: 20rem;">';
         echo '<option value=""' . ($current === '' ? ' selected' : '') . '>'
             . PluginCustombrandingToolbox::e(__('GLPI default', 'custombranding')) . '</option>';
@@ -248,6 +267,12 @@ class PluginCustombrandingFont
                 . PluginCustombrandingToolbox::e($meta['name']) . '</option>';
         }
         echo '</select>';
+        echo '<label class="form-check form-switch mb-0" style="flex: 1 1 0; min-width: 12rem;">'
+            . '<input type="checkbox" class="form-check-input" id="custombranding_font_size_adapted"'
+            . ' name="font_size_adapted" value="1"' . (self::isSizeAdapted() ? ' checked' : '') . '>'
+            . '<span class="form-check-label">'
+            . PluginCustombrandingToolbox::e(__('Adapt the size automatically', 'custombranding')) . '</span>'
+            . '</label>';
         echo '</div>';
         echo '</div>';
 
@@ -314,10 +339,14 @@ class PluginCustombrandingFont
                 . PluginCustombrandingToolbox::e($name($weight)) . '</option>';
         }
         echo '</select>';
+        // À droite de la liste tant qu'il reste 12rem, un exemple long passe alors à la ligne.
+        echo '<div aria-hidden="true" style="flex: 1 1 0; min-width: 12rem;">';
+        echo '<div class="small text-muted mb-1">' . PluginCustombrandingToolbox::e(__('Preview', 'custombranding')) . '</div>';
         echo sprintf(
             $sample,
-            'aria-hidden="true" data-font-use="' . PluginCustombrandingToolbox::e($id) . '" data-font-default="' . $defaults[0] . '"'
+            'data-font-use="' . PluginCustombrandingToolbox::e($id) . '" data-font-default="' . $defaults[0] . '"'
         );
+        echo '</div>';
         echo '</div>';
         echo '</div>';
     }
@@ -325,22 +354,28 @@ class PluginCustombrandingFont
     /**
      * Fichiers de toutes les polices, pour l'aperçu.
      *
-     * @return string JSON { ranges: {jeu: caractères}, files: {police: {graisse: {jeu: URL}}} }
+     * @return string JSON { ranges: {jeu: caractères}, sizes: {police: %}, files: {police: {graisse: {jeu: URL}}} }
      */
     private static function getPreviewData(): string
     {
         $files = [];
-        foreach (array_keys(self::FONTS) as $font) {
+        $sizes = [];
+        foreach (self::FONTS as $font => $meta) {
+            $sizes[$font] = $meta['size'];
             foreach (self::getWeights($font) as $weight) {
                 $files[$font][$weight] = self::getFiles($font, $weight);
             }
         }
-        return (string) json_encode(['ranges' => self::RANGES, 'files' => $files], JSON_UNESCAPED_SLASHES);
+        return (string) json_encode(
+            ['ranges' => self::RANGES, 'sizes' => $sizes, 'files' => $files],
+            JSON_UNESCAPED_SLASHES
+        );
     }
 
     /**
      * Aperçu immédiat : le script déclare les fichiers de la police choisie au moment où elle
-     * l'est (une famille CSS par graisse, « cb-poppins-300 ») et n'offre que ses graisses.
+     * l'est (une famille CSS par graisse et taille, « cb-poppins-300-95 ») et n'offre que ses
+     * graisses.
      *
      * @return void
      */
@@ -352,18 +387,22 @@ class PluginCustombrandingFont
                 var family = document.getElementById('custombranding_font_family');
                 var weights = document.getElementById('custombranding_font_weights');
                 var data = JSON.parse(weights.dataset.fonts);
+                var adapted = document.getElementById('custombranding_font_size_adapted');
+                var sheet = document.head.appendChild(document.createElement('style')).sheet;
                 var declared = {};
 
                 function declare(font, weight) {
-                    var name = 'cb-' + font + '-' + weight;
+                    var size = adapted.checked ? data.sizes[font] : 100;
+                    var name = 'cb-' + font + '-' + weight + '-' + size;
                     if (!declared[name]) {
                         declared[name] = true;
                         Object.entries(data.files[font][weight]).forEach(function (file) {
-                            document.fonts.add(new FontFace(
-                                name,
-                                'url("' + file[1] + '")',
-                                { unicodeRange: data.ranges[file[0]], display: 'swap' }
-                            ));
+                            sheet.insertRule(
+                                '@font-face { font-family: "' + name + '"; src: url("' + file[1] + '");'
+                                    + ' unicode-range: ' + data.ranges[file[0]] + ';'
+                                    + ' size-adjust: ' + size + '%; font-display: swap; }',
+                                sheet.cssRules.length
+                            );
                         });
                     }
                     return name;
@@ -386,6 +425,7 @@ class PluginCustombrandingFont
                 function refresh() {
                     var files = data.files[family.value];
                     weights.classList.toggle('d-none', !files);
+                    adapted.closest('label').classList.toggle('d-none', !files);
                     if (!files) {
                         return;
                     }
@@ -399,6 +439,7 @@ class PluginCustombrandingFont
                 }
 
                 family.addEventListener('change', refresh);
+                adapted.addEventListener('change', refresh);
                 weights.addEventListener('change', refresh);
                 refresh();
             })();

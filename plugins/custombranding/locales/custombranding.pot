@@ -1542,3 +1542,11 @@ msgstr ""
 #: inc/font.class.php
 msgid "Your request is being handled."
 msgstr ""
+
+#: inc/font.class.php
+msgid "Preview"
+msgstr ""
+
+#: inc/font.class.php
+msgid "Adapt the size automatically"
+msgstr ""

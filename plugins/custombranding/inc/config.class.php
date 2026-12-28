@@ -25,6 +25,7 @@ if (!defined('GLPI_ROOT')) {
  *  - color_* : couleur « #rrggbb » ou chaîne vide (= couleur native de GLPI) ;
  *  - font_family, font_weight_* : police embarquée et graisse de chaque usage
  *    (voir PluginCustombrandingFont), chaîne vide = police de GLPI, graisse d'origine ;
+ *  - font_size : « original » pour ne pas adapter la taille à la police, chaîne vide = adaptée ;
  *  - login_hide_help : « 1 » pour masquer le lien « Aide » des pages anonymes, sinon chaîne vide ;
  *  - login_footer_text : texte affiché à la place du copyright de GLPI sur la page de connexion
  *    (« {year} » = année en cours), chaîne vide = texte de GLPI ;
@@ -93,7 +94,7 @@ class PluginCustombrandingConfig
         $keys = array_merge(
             PluginCustombrandingImage::getSlotKeys(),
             array_keys(self::COLORS),
-            [PluginCustombrandingFont::CONFIG_KEY],
+            [PluginCustombrandingFont::CONFIG_KEY, PluginCustombrandingFont::SIZE_KEY],
             array_keys(PluginCustombrandingFont::USES),
             ['login_hide_help', 'login_footer_text', 'login_hide_copyright', 'login_layout', 'menu_hidden', 'portal_layout', 'app_name', 'languages', 'dropdowns_hidden', PluginCustombrandingPortalmenu::CONFIG_KEY, PluginCustombrandingHometabs::CONFIG_KEY, PluginCustombrandingUserfields::CONFIG_KEY, PluginCustombrandingUsertabs::CONFIG_KEY, PluginCustombrandingContractfields::CONFIG_KEY, PluginCustombrandingContracttabs::CONFIG_KEY, PluginCustombrandingAssettabs::CONFIG_KEY, PluginCustombrandingComputerfields::CONFIG_KEY, PluginCustombrandingNetworkfields::CONFIG_KEY,PluginCustombrandingTicketfields::CONFIG_KEY, PluginCustombrandingTeamprofiles::CONFIG_KEY]
         );

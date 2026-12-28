@@ -87,13 +87,24 @@ règlent sa graisse, avec un exemple mis à jour à chaque choix, avant l'enregi
 | Boutons et noms des champs | 500 | Medium |
 | Texte | 400 | Regular |
 
-Polices proposées et graisses disponibles :
+*Adapter la taille automatiquement* (coché d'origine) donne à chaque police une taille qui
+lui fait occuper la même place qu'Inter, la police pour laquelle les écrans de GLPI sont
+dessinés : les menus, boutons et colonnes gardent leurs proportions. Décoché, la police
+garde sa taille propre.
 
-| Police | Graisses |
-|---|---|
-| DM Sans, Inter, Montserrat, Montserrat Alternates, Poppins, Roboto, Work Sans | 100 à 900 |
-| Manrope, Plus Jakarta Sans | 200 à 800 |
-| Open Sans | 300 à 800 |
+Polices proposées, graisses disponibles et taille adaptée :
+
+| Police | Graisses | Taille |
+|---|---|---|
+| DM Sans | 100 à 900 | 101 % |
+| Inter | 100 à 900 | 100 % |
+| Manrope | 200 à 800 | 102 % |
+| Montserrat, Montserrat Alternates | 100 à 900 | 94 % |
+| Open Sans | 300 à 800 | 100 % |
+| Plus Jakarta Sans | 200 à 800 | 101 % |
+| Poppins | 100 à 900 | 95 % |
+| Roboto | 100 à 900 | 107 % |
+| Work Sans | 100 à 900 | 97 % |
 
 La liste n'offre que les graisses de la police choisie. Inter est la police d'origine de
 GLPI : la choisir ici sert à régler ses graisses.
@@ -108,7 +119,9 @@ grec…), le navigateur prend une police du poste. Les italiques ne sont pas emb
 navigateur penche lui-même le texte.
 
 Ajouter une police : déposer ses fichiers et sa licence dans `public/fonts/<clé>/`, puis
-ajouter une ligne à `PluginCustombrandingFont::FONTS`.
+ajouter une ligne à `PluginCustombrandingFont::FONTS`. Sa taille est la largeur moyenne de
+quelques phrases en Inter divisée par leur largeur dans cette police. Elle passe par
+`size-adjust` (Chrome et Edge 92, Firefox 92, Safari 17) ; un navigateur plus ancien l'ignore.
 
 ### Entrées du menu masquées
 

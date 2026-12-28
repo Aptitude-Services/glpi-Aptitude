@@ -1542,3 +1542,11 @@ msgstr "Titres et texte en gras"
 #: inc/font.class.php
 msgid "Your request is being handled."
 msgstr "Votre demande est en cours de traitement."
+
+#: inc/font.class.php
+msgid "Preview"
+msgstr "Aperçu"
+
+#: inc/font.class.php
+msgid "Adapt the size automatically"
+msgstr "Adapter la taille automatiquement"
