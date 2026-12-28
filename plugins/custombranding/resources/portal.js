@@ -242,6 +242,23 @@
         });
     }
 
+    /** Page d'un formulaire renommé dans le menu (« Créer un ticket ») : même nom en titre. */
+    function renameFormPage() {
+        var heading = document.querySelector('[data-glpi-form-renderer-form-header] .form-title');
+        if (!heading) {
+            return;
+        }
+        var current = normalizePath(window.location.pathname);
+        (Array.isArray(config.renamed) ? config.renamed : []).forEach(function (link) {
+            if (normalizePath(link.url) !== current) {
+                return;
+            }
+            var before = heading.textContent.trim();
+            heading.textContent = link.title;
+            document.title = document.title.split(before).join(link.title);
+        });
+    }
+
     /** Bouton « Nouveau ticket » : lien direct s'il n'y a qu'un formulaire, sinon menu déroulant. */
     function buildNewTicket() {
         var links = Array.isArray(config.newTicket) ? config.newTicket : [];
@@ -545,6 +562,7 @@
 
         var home = document.querySelector('[data-cb-portal]');
         enhanceMenu();
+        renameFormPage();
         var topSearch = buildTopbar();
 
         if (home) {

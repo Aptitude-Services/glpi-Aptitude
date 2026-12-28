@@ -56,7 +56,7 @@ class PluginCustombrandingPortal
     /** Pages des tuiles « page de GLPI » déjà présentes dans le menu natif du self-service. */
     private const NATIVE_MENU_PAGES = ['service_catalog', 'faq', 'reservation', 'tickets'];
 
-    /** @var array<int, array{key: string, kind: string, title: string, path: string, url: string, icon: string}>|null */
+    /** @var array<int, array{key: string, kind: string, title: string, path: string, url: string, icon: string, renamed: bool}>|null */
     private static $tile_links = null;
 
     /**
@@ -238,7 +238,7 @@ class PluginCustombrandingPortal
      * natif (catalogue, FAQ, réservations, tickets) et hors pages externes : le menu de GLPI
      * préfixe chaque adresse par la racine de l'application.
      *
-     * @return array<int, array{key: string, kind: string, title: string, path: string, url: string, icon: string}>
+     * @return array<int, array{key: string, kind: string, title: string, path: string, url: string, icon: string, renamed: bool}>
      */
     public static function getTileLinks(): array
     {
@@ -301,7 +301,7 @@ class PluginCustombrandingPortal
      *
      * @param mixed $tile
      *
-     * @return array{key: string, kind: string, title: string, path: string, url: string, icon: string}|null
+     * @return array{key: string, kind: string, title: string, path: string, url: string, icon: string, renamed: bool}|null
      *         null si la tuile n'a pas d'entrée à elle dans le menu ; « key » : voir PluginCustombrandingPortalmenu
      */
     public static function describeTile($tile): ?array
@@ -315,17 +315,35 @@ class PluginCustombrandingPortal
         if ($path === null) {
             return null;
         }
-        $title = trim((string) $tile->getTitle());
+        $title   = trim((string) $tile->getTitle());
+        $renamed = $kind === 'form' && self::isDefaultIncidentTitle($title);
         return [
-            'key'   => $kind === 'form'
+            'key'     => $kind === 'form'
                 ? PluginCustombrandingPortalmenu::getFormKey((int) ($tile->fields['forms_forms_id'] ?? 0))
                 : PluginCustombrandingPortalmenu::APPROVAL,
-            'kind'  => $kind,
-            'title' => $title,
-            'path'  => $path,
-            'url'   => $url,
-            'icon'  => self::guessIcon($title, $kind),
+            'kind'    => $kind,
+            'title'   => $renamed ? __('Create a ticket', 'custombranding') : $title,
+            'path'    => $path,
+            'url'     => $url,
+            'icon'    => self::guessIcon($title, $kind),
+            'renamed' => $renamed,
         ];
+    }
+
+    /**
+     * Nom d'origine du formulaire d'incident de GLPI ? Il est affiché « Créer un ticket » : ce
+     * formulaire sert à toutes les demandes. Un nom choisi par l'administrateur est gardé.
+     *
+     * Le nom est enregistré dans la langue de l'installation, d'où les deux noms en dur.
+     *
+     * @param string $title
+     *
+     * @return bool
+     */
+    private static function isDefaultIncidentTitle(string $title): bool
+    {
+        $defaults = ['Report an issue', 'Signaler un incident', __('Report an issue')];
+        return in_array(self::fold($title), array_map([self::class, 'fold'], $defaults), true);
     }
 
     /**
@@ -1133,6 +1151,10 @@ class PluginCustombrandingPortal
             'unread'      => count(PluginCustombrandingBellread::getUnread($waiting)),
             'readUrl'     => PluginCustombrandingBellread::isReady() ? PluginCustombrandingToolbox::getFrontUrl('bell.php') : '',
             'newTicket'   => self::getNewTicketLinks(),
+            // Formulaires affichés sous un autre nom : le titre de leur page doit être le même.
+            'renamed'     => array_values(array_filter(self::getTileLinks(), static function (array $link): bool {
+                return $link['renamed'];
+            })),
             'texts'       => [
                 'search'        => __('Search a ticket by title or number…', 'custombranding'),
                 'searchLabel'   => __('Search a ticket', 'custombranding'),

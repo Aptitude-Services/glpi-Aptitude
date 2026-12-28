@@ -493,7 +493,7 @@ Elle ne change que l'interface simplifiée (profil Self-Service) :
 
 - **menu en colonne à gauche** (écrans ≥ 992 px) aux couleurs « Fond du menu » et « Texte
   du menu » : logo, *Tableau de bord*, les formulaires des tuiles de l'accueil
-  (« Signaler un incident », « Demander un service »…), *Catalogue de services*,
+  (« Créer un ticket », « Demander un service »…), *Catalogue de services*,
   *Mes tickets*, *Réservations*, *FAQ*, les rubriques des plugins (« Rapports » se déplie
   dans la colonne) ; l'utilisateur, son profil et son entité en bas. L'entrée de la page
   courante est surlignée (un ticket ouvert surligne *Mes tickets*). Sous 992 px, le menu
@@ -520,7 +520,10 @@ récemment ; au-delà, un message renvoie vers la recherche avancée.
 - Éléments natifs de l'accueil (bandeau de recherche, tuiles, onglets) masqués en CSS
   seulement si le tableau de bord est présent (`:has(.cb-portal)`) : en cas d'erreur,
   l'accueil de GLPI réapparaît.
-- Menu : hook `redefine_menus` (libellés, formulaires des tuiles).
+- Menu : hook `redefine_menus` (libellés, formulaires des tuiles). Le formulaire d'incident
+  de GLPI, s'il a gardé son nom d'origine (« Signaler un incident »), s'affiche « Créer un
+  ticket » dans le menu, le bouton « Nouveau ticket » et le titre de sa page ; un formulaire
+  renommé par l'administrateur garde le nom choisi.
 - *Entrées masquées du menu* (`inc/portalmenu.class.php`) : une case par formulaire des
   tuiles (de toutes les entités), plus *Catalogue de services*, *Réservations* et *FAQ*. Les
   entrées cochées disparaissent du menu des utilisateurs Self-Service et des admins clients,
