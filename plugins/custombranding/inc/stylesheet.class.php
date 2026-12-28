@@ -86,6 +86,7 @@ class PluginCustombrandingStylesheet
                 PluginCustombrandingUsertabs::getCssRules(),
                 PluginCustombrandingContractfields::getCssRules(),
                 PluginCustombrandingContracttabs::getCssRules(),
+                PluginCustombrandingAssettabs::getCssRules(),
                 PluginCustombrandingComputerfields::getCssRules(),
                 PluginCustombrandingTicketfields::getCssRules(),
             ],

@@ -35,11 +35,9 @@ class PluginCustombrandingUsertabs extends PluginCustombrandingFormtabs
     /** Onglets retirés tant que le réglage n'a pas été enregistré : Réservations, Liens, Certificats. */
     public const DEFAULTS = ['Reservation$1', 'ManualLink$1', 'Certificate_Item$1'];
 
-    protected const ITEMTYPE = 'User';
+    protected const FORMS = ['User' => 'user.form.php'];
 
-    protected const FORM_FILE = 'user.form.php';
-
-    protected const PROTECTED_TABS = ['User$main', 'Profile_User$1'];
+    protected const PROTECTED_TABS = ['Profile_User$1'];
 
     protected static function getCardTitle(): string
     {
@@ -49,13 +47,13 @@ class PluginCustombrandingUsertabs extends PluginCustombrandingFormtabs
     /**
      * Fiche de l'administrateur lui-même.
      *
-     * @return CommonGLPI|null
+     * @return CommonGLPI[]
      */
-    protected static function getSampleItem(): ?CommonGLPI
+    protected static function getSampleItems(): array
     {
         $user    = new User();
         $user_id = Session::getLoginUserID();
-        return $user_id !== false && $user->getFromDB((int) $user_id) ? $user : null;
+        return $user_id !== false && $user->getFromDB((int) $user_id) ? [$user] : [];
     }
 
     protected static function getFallbackChoices(): array

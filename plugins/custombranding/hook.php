@@ -21,7 +21,7 @@
  */
 function plugin_custombranding_load_classes()
 {
-    foreach (['toolbox', 'image', 'config', 'hometabs', 'formfields', 'formtabs', 'userfields', 'usertabs', 'contractfields', 'contracttabs', 'computerfields', 'ticketfields', 'userlabels', 'idprivacy', 'ticketref', 'entityprofiles', 'entitytitles', 'teamprofiles', 'teamcontracts', 'clientlist', 'bellread'] as $name) {
+    foreach (['toolbox', 'image', 'config', 'hometabs', 'formfields', 'formtabs', 'userfields', 'usertabs', 'contractfields', 'contracttabs', 'assettabs', 'computerfields', 'ticketfields', 'userlabels', 'idprivacy', 'ticketref', 'entityprofiles', 'entitytitles', 'teamprofiles', 'teamcontracts', 'clientlist', 'bellread'] as $name) {
         $class = 'PluginCustombranding' . ucfirst($name);
         if (!class_exists($class)) {
             require_once __DIR__ . '/inc/' . $name . '.class.php';
@@ -327,7 +327,7 @@ function plugin_custombranding_post_show_item($params)
 }
 
 /**
- * Hook « pre_show_tab » : avant le contenu d'un onglet. Fiches utilisateur et contrat : le
+ * Hook « pre_show_tab » : avant le contenu d'un onglet. Fiches utilisateur, contrat et matériel : le
  * contenu d'un onglet retiré est mis de côté (voir PluginCustombrandingFormtabs). Contrat : types masqués
  * du menu retirés de l'onglet « Éléments affectés » (voir PluginCustombrandingContracttypes). Espace
  * client : profils proposés dans l'onglet Habilitations (voir PluginCustombrandingProfilechoice).
@@ -346,6 +346,7 @@ function plugin_custombranding_pre_show_tab($params)
     }
     PluginCustombrandingUsertabs::preShowTab($params);
     PluginCustombrandingContracttabs::preShowTab($params);
+    PluginCustombrandingAssettabs::preShowTab($params);
     PluginCustombrandingContracttypes::preShowTab($params);
     // Espace client : onglets « Contrats » d'un matériel et « Documents » d'un contrat en lecture
     // seule. Capture ouverte en dernier, refermée en premier (post_show_tab) : un onglet retiré
@@ -359,7 +360,7 @@ function plugin_custombranding_pre_show_tab($params)
 }
 
 /**
- * Hook « post_show_tab » : après le contenu d'un onglet. Fiches utilisateur et contrat : le
+ * Hook « post_show_tab » : après le contenu d'un onglet. Fiches utilisateur, contrat et matériel : le
  * contenu d'un onglet retiré est jeté.
  *
  * @param mixed $params voir plugin_custombranding_pre_show_tab()
@@ -376,6 +377,7 @@ function plugin_custombranding_post_show_tab($params)
     PluginCustombrandingContracttypes::postShowTab($params);
     PluginCustombrandingUsertabs::postShowTab($params);
     PluginCustombrandingContracttabs::postShowTab($params);
+    PluginCustombrandingAssettabs::postShowTab($params);
     if (PluginCustombrandingToolbox::isGlpi12OrLater()) {
         PluginCustombrandingEntityprofiles::postShowTab($params);
         PluginCustombrandingEntityprivacy::postShowTab($params);

@@ -35,11 +35,7 @@ class PluginCustombrandingContracttabs extends PluginCustombrandingFormtabs
     /** Onglets retirés tant que le réglage n'a pas été enregistré : Coûts, Fournisseurs, Liens, Notes, Base de connaissances. */
     public const DEFAULTS = ['ContractCost$1', 'Contract_Supplier$1', 'ManualLink$1', 'Notepad$1', 'KnowbaseItem_Item$1'];
 
-    protected const ITEMTYPE = 'Contract';
-
-    protected const FORM_FILE = 'contract.form.php';
-
-    protected const PROTECTED_TABS = ['Contract$main'];
+    protected const FORMS = ['Contract' => 'contract.form.php'];
 
     protected static function getCardTitle(): string
     {
@@ -47,30 +43,11 @@ class PluginCustombrandingContracttabs extends PluginCustombrandingFormtabs
     }
 
     /**
-     * Premier contrat (hors corbeille et gabarits) : GLPI ne montre certains onglets que sur
-     * un contrat enregistré.
-     *
-     * @return CommonGLPI|null
+     * @return CommonGLPI[]
      */
-    protected static function getSampleItem(): ?CommonGLPI
+    protected static function getSampleItems(): array
     {
-        /** @var \DBmysql $DB */
-        global $DB;
-
-        $rows = $DB->request([
-            'SELECT' => 'id',
-            'FROM'   => Contract::getTable(),
-            'WHERE'  => ['is_deleted' => 0, 'is_template' => 0],
-            'ORDER'  => 'id',
-            'LIMIT'  => 1,
-        ]);
-        foreach ($rows as $row) {
-            $contract = new Contract();
-            if ($contract->getFromDB((int) $row['id'])) {
-                return $contract;
-            }
-        }
-        return null;
+        return array_filter([self::getFirstItem('Contract')]);
     }
 
     protected static function getFallbackChoices(): array

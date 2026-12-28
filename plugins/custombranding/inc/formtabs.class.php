@@ -15,7 +15,8 @@ if (!defined('GLPI_ROOT')) {
 
 /**
  * Onglets retirés d'une fiche de GLPI, pour tous les profils (GLPI 11 et 12). Base commune
- * des fiches utilisateur (PluginCustombrandingUsertabs) et contrat (PluginCustombrandingContracttabs).
+ * des fiches utilisateur (PluginCustombrandingUsertabs), contrat (PluginCustombrandingContracttabs)
+ * et matériel (PluginCustombrandingAssettabs).
  *
  * GLPI ne laisse pas un plugin retirer un onglet du cœur. Pour chaque onglet coché :
  *  - son contenu n'est plus envoyé, même par l'adresse directe de l'onglet ou par la vue
@@ -32,8 +33,8 @@ if (!defined('GLPI_ROOT')) {
  *  - script : resources/formtabs.js, servi par front/<fiche>tabs.js.php précédé des clés des
  *    onglets retirés, sur la seule page de la fiche.
  *
- * Chaque fiche déclare ses constantes (CONFIG_KEY, SECTION, DEFAULTS, ITEMTYPE, FORM_FILE,
- * PROTECTED_TABS) et ses méthodes getCardTitle(), getSampleItem() et getFallbackChoices().
+ * Chaque fiche déclare ses constantes (CONFIG_KEY, SECTION, DEFAULTS, FORMS, PROTECTED_TABS) et
+ * ses méthodes getCardTitle(), getSampleItems() et getFallbackChoices().
  */
 abstract class PluginCustombrandingFormtabs
 {
@@ -49,13 +50,10 @@ abstract class PluginCustombrandingFormtabs
     /** Repère laissé à la place d'un contenu jeté (vue « Tous » : son titre se cache). */
     public const MARKER_CLASS = 'custombranding-hidden-tab';
 
-    /** Type d'objet de la fiche (ex. « User »). */
-    protected const ITEMTYPE = '';
+    /** Fiches visées : type d'objet => script du dossier front/ de GLPI (ex. « User » => « user.form.php »). */
+    protected const FORMS = [];
 
-    /** Script de la fiche dans le dossier front/ de GLPI (ex. « user.form.php »). */
-    protected const FORM_FILE = '';
-
-    /** Onglets jamais retirés. */
+    /** Onglets jamais retirés, en plus de l'onglet principal (« User$main »). */
     protected const PROTECTED_TABS = [];
 
     /** Script du filtre. */
@@ -72,14 +70,14 @@ abstract class PluginCustombrandingFormtabs
     abstract protected static function getCardTitle(): string;
 
     /**
-     * Fiche dont les onglets sont proposés dans la configuration, null si aucune.
+     * Fiches dont les onglets sont proposés dans la configuration.
      *
-     * @return CommonGLPI|null
+     * @return CommonGLPI[]
      */
-    abstract protected static function getSampleItem(): ?CommonGLPI;
+    abstract protected static function getSampleItems(): array;
 
     /**
-     * Intitulés et icônes des onglets d'origine, proposés quand la fiche modèle ne les montre pas.
+     * Intitulés et icônes des onglets d'origine, proposés quand aucune fiche modèle ne les montre.
      *
      * @return array<string, array{title: string, icon: string}>
      */
@@ -106,7 +104,7 @@ abstract class PluginCustombrandingFormtabs
     }
 
     /**
-     * La requête en cours affiche la fiche (front/<FORM_FILE> de GLPI, pas celui d'un plugin) ?
+     * La requête en cours affiche une des fiches (script front/ de GLPI, pas celui d'un plugin) ?
      *
      * @return bool
      */
@@ -115,7 +113,8 @@ abstract class PluginCustombrandingFormtabs
         $uri  = $_SERVER['REQUEST_URI'] ?? '';
         $path = is_string($uri) ? parse_url($uri, PHP_URL_PATH) : null;
         return is_string($path)
-            && preg_match('#/front/' . preg_quote(static::FORM_FILE, '#') . '$#', $path) === 1
+            && preg_match('#/front/([^/]+)$#', $path, $matches) === 1
+            && in_array($matches[1], static::FORMS, true)
             && preg_match('#/(plugins|marketplace)/#', $path) === 0;
     }
 
@@ -131,8 +130,8 @@ abstract class PluginCustombrandingFormtabs
     }
 
     /**
-     * Onglets proposés : ceux de la fiche modèle, dans l'ordre de GLPI, avec ses intitulés et
-     * icônes, plus les onglets déjà retirés qu'elle ne montre pas (et, sans fiche modèle, les
+     * Onglets proposés : ceux des fiches modèles, dans l'ordre de GLPI, avec leurs intitulés et
+     * icônes, plus les onglets déjà retirés qu'elles ne montrent pas (et, sans fiche modèle, les
      * onglets d'origine).
      *
      * @return array<string, array{title: string, icon: string}>
@@ -140,11 +139,10 @@ abstract class PluginCustombrandingFormtabs
     public static function getChoices(): array
     {
         $choices = [];
-        $item    = static::getSampleItem();
-        if ($item !== null) {
+        foreach (static::getSampleItems() as $item) {
             foreach ($item->defineAllTabs() as $key => $title) {
                 $key = (string) $key;
-                if (in_array($key, static::PROTECTED_TABS, true) || !self::isTabKey($key) || !is_string($title)) {
+                if (isset($choices[$key]) || !self::isHideable($key) || !is_string($title)) {
                     continue;
                 }
                 $choices[$key] = self::parseTitle($title);
@@ -267,7 +265,7 @@ abstract class PluginCustombrandingFormtabs
     }
 
     /**
-     * Règles de la feuille de style : titres des onglets retirés dans la barre de la fiche
+     * Règles de la feuille de style : titres des onglets retirés dans la barre des fiches
      * (lien direct « …/front/user.form.php?…&forcetab=Reservation$1 »), et titre d'un contenu
      * jeté dans la vue « Tous ».
      *
@@ -279,15 +277,22 @@ abstract class PluginCustombrandingFormtabs
             return '';
         }
 
-        $selectors = [];
-        foreach (array_keys(static::getHidden()) as $key) {
-            $link        = 'a[href*="/front/' . static::FORM_FILE . '"][href$="forcetab=' . addcslashes($key, '"\\') . '"]';
-            $selectors[] = '#tabspanel .nav-item:has(> ' . $link . ')';
-            $selectors[] = '#tabspanel ' . $link;
+        $forms = [];
+        foreach (static::FORMS as $file) {
+            $forms[] = '[href*="/front/' . $file . '"]';
         }
-        $selectors[] = '.alltab:has(+ .' . self::MARKER_CLASS . ')';
+        $tabs = [];
+        foreach (array_keys(static::getHidden()) as $key) {
+            $tabs[] = '[href$="forcetab=' . addcslashes($key, '"\\') . '"]';
+        }
+        $link      = 'a:is(' . implode(', ', $forms) . '):is(' . implode(', ', $tabs) . ')';
+        $selectors = [
+            '#tabspanel .nav-item:has(> ' . $link . ')',
+            '#tabspanel ' . $link,
+            '.alltab:has(+ .' . self::MARKER_CLASS . ')',
+        ];
 
-        return '/* Onglets retirés : fiche ' . static::ITEMTYPE . " */\n"
+        return '/* Onglets retirés : ' . static::SECTION . " */\n"
             . implode(",\n", $selectors) . " {\n    display: none !important;\n}\n";
     }
 
@@ -302,7 +307,7 @@ abstract class PluginCustombrandingFormtabs
         $keys   = static::isEnabled() ? array_keys(static::getHidden()) : [];
         if (count($keys) === 0 || !is_string($source)) {
             // Script vide mais valide : jamais d'erreur dans la console du navigateur.
-            $js = '/* Custom Branding : aucun onglet retiré de la fiche ' . static::ITEMTYPE . '. */' . "\n";
+            $js = '/* Custom Branding : aucun onglet retiré (' . static::SECTION . '). */' . "\n";
         } else {
             $json = json_encode(
                 ['tabs' => $keys],
@@ -332,7 +337,7 @@ abstract class PluginCustombrandingFormtabs
      */
     protected static function isHiddenTab($params): bool
     {
-        if (!is_array($params) || !is_a($params['item'] ?? null, static::ITEMTYPE) || !static::isSupported()) {
+        if (!is_array($params) || !self::isTargetItem($params['item'] ?? null) || !static::isSupported()) {
             return false;
         }
         $itemtype = $params['options']['itemtype'] ?? null;
@@ -341,6 +346,54 @@ abstract class PluginCustombrandingFormtabs
             return false;
         }
         return isset(static::getHidden()[$itemtype . '$' . $tabnum]);
+    }
+
+    /**
+     * @param mixed $item
+     *
+     * @return bool objet d'une des fiches visées
+     */
+    private static function isTargetItem($item): bool
+    {
+        foreach (array_keys(static::FORMS) as $itemtype) {
+            if (is_a($item, $itemtype)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Fiche modèle : premier objet enregistré de ce type (hors corbeille et gabarits), car GLPI
+     * ne montre certains onglets que sur un objet enregistré. De préférence un objet
+     * inventorié, qui en a plus (verrous…).
+     *
+     * @param string $itemtype
+     *
+     * @return CommonDBTM|null
+     */
+    protected static function getFirstItem(string $itemtype): ?CommonDBTM
+    {
+        /** @var \DBmysql $DB */
+        global $DB;
+
+        $item = getItemForItemtype($itemtype);
+        if (!$item instanceof CommonDBTM) {
+            return null;
+        }
+        $rows = $DB->request([
+            'SELECT' => 'id',
+            'FROM'   => $item::getTable(),
+            'WHERE'  => ($item->maybeDeleted() ? ['is_deleted' => 0] : []) + ($item->maybeTemplate() ? ['is_template' => 0] : []),
+            'ORDER'  => array_merge($item->maybeDynamic() ? ['is_dynamic DESC'] : [], ['id']),
+            'LIMIT'  => 1,
+        ]);
+        foreach ($rows as $row) {
+            if ($item->getFromDB((int) $row['id'])) {
+                return $item;
+            }
+        }
+        return null;
     }
 
     /**
@@ -363,11 +416,13 @@ abstract class PluginCustombrandingFormtabs
     /**
      * @param string $key
      *
-     * @return bool clé d'onglet de GLPI (« Reservation$1 », « GlpiPlugin\Foo\Bar$2 »)
+     * @return bool clé d'onglet de GLPI bien formée (« Reservation$1 », « GlpiPlugin\Foo\Bar$2 »),
+     *              ni l'onglet principal ni un onglet protégé
      */
-    private static function isTabKey(string $key): bool
+    private static function isHideable(string $key): bool
     {
-        return preg_match('/^[A-Za-z0-9_\\\\]+\$[A-Za-z0-9_]+$/', $key) === 1;
+        return preg_match('/^[A-Za-z0-9_\\\\]+\$(?!main$)[A-Za-z0-9_]+$/', $key) === 1
+            && !in_array($key, static::PROTECTED_TABS, true);
     }
 
     /**
@@ -384,7 +439,7 @@ abstract class PluginCustombrandingFormtabs
         }
         $hidden = [];
         foreach ($raw as $key) {
-            if (is_string($key) && self::isTabKey($key) && !in_array($key, static::PROTECTED_TABS, true)) {
+            if (is_string($key) && self::isHideable($key)) {
                 $hidden[$key] = true;
             }
         }

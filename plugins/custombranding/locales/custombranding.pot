@@ -218,6 +218,10 @@ msgstr ""
 msgid "Contract form fields"
 msgstr ""
 
+#: inc/assettabs.class.php
+msgid "Equipment form tabs"
+msgstr ""
+
 #: inc/contracttabs.class.php
 msgid "Contract form tabs"
 msgstr ""

@@ -296,6 +296,23 @@ que pour la fiche utilisateur (mêmes classes de base `formfields.class.php` et
   `contract_tabs_hidden` (ex. `["ContractCost$1","Notepad$1"]`) ; script
   `front/contracttabs.js.php` sur la seule fiche contrat.
 
+### Fiches de matériel : onglets retirés
+
+Carte *Onglets des fiches de matériel* : même fonctionnement que pour les fiches utilisateur et
+contrat (même classe de base `formtabs.class.php`), pour tous les profils.
+
+- Un seul réglage pour tous les types : ordinateurs, matériels réseau, moniteurs, imprimantes,
+  téléphones, périphériques, baies, châssis, PDU, équipements passifs et matériels non gérés.
+- Onglets proposés : ceux d'un matériel de chaque type enregistré, plugins compris. Toujours
+  affiché : l'onglet principal.
+- Réglage d'origine (choix du 2026-12-24) : *Lignes téléphoniques*, *Base de connaissances*,
+  *Problèmes*, *Changements*, *Projets*, *Liens*, *Notes*, *Réservations*, *Certificats*,
+  *Domaines* et *Applicatifs*.
+- Les données ne changent pas : un problème, une note ou un certificat reste lié au matériel.
+- Stockage : clé `asset_tabs_hidden` (ex. `["Item_Line$1","Notepad$1"]`), `[]` = aucun onglet
+  retiré, vide = réglage d'origine ; script `front/assettabs.js.php` sur les seules fiches de
+  matériel.
+
 ### Fiche ordinateur : champs masqués
 
 Carte *Champs de la fiche ordinateur* : même fonctionnement que pour les fiches utilisateur et
@@ -914,6 +931,7 @@ custombranding/
 │   ├── contractfields.class.php Champs masqués de la fiche contrat
 │   ├── ticketfields.class.php Champs masqués du ticket
 │   ├── contracttabs.class.php Onglets retirés de la fiche contrat
+│   ├── assettabs.class.php    Onglets retirés des fiches de matériel
 │   ├── contracttypes.class.php Contrat : types masqués du menu absents du choix d'un élément
 │   ├── userfields.class.php   Champs masqués de la fiche utilisateur
 │   ├── userlabels.class.php   Traduction locale « Titre » → « Fonction », « Numéro » → « Référence de contrat »
@@ -924,6 +942,7 @@ custombranding/
 │   ├── bell.php               Contenu de la cloche, en JSON (session requise)
 │   ├── clientspace.php        Page de choix du client (session requise)
 │   ├── config.form.php        Page d'administration (clé à molette)
+│   ├── assettabs.js.php       Script des onglets retirés des fiches de matériel (session requise)
 │   ├── contracttabs.js.php    Script des onglets retirés de la fiche contrat (session requise)
 │   ├── entitylogo.form.php    Enregistrement de l'onglet « Logo » d'une entité (session requise)
 │   ├── asset.php              Diffusion sécurisée des images (public ; logos d'entité : session requise)
@@ -942,7 +961,7 @@ custombranding/
 │   ├── login-split.js         Titre, œil du mot de passe, alerte majuscules, lien déplacé
 │   ├── portal.css             Style du portail self-service moderne
 │   ├── portal.js              Barre du haut, menu actif, filtres / tri / pagination de l'accueil
-│   └── formtabs.js            Liste des petits écrans et onglet ouvert, fiches utilisateur et contrat
+│   └── formtabs.js            Liste des petits écrans et onglet ouvert, fiches utilisateur, contrat et matériel
 ├── public/images/login-illustration.jpg   Illustration par défaut
 ├── public/css/header.css      En-tête : recherche unique, « Find menu » masqué, style de la cloche
 ├── public/js/bell.js          Cloche de l'en-tête

@@ -218,6 +218,10 @@ msgstr "Coordonnées"
 msgid "Contract form fields"
 msgstr "Champs de la fiche contrat"
 
+#: inc/assettabs.class.php
+msgid "Equipment form tabs"
+msgstr "Onglets des fiches de matériel"
+
 #: inc/contracttabs.class.php
 msgid "Contract form tabs"
 msgstr "Onglets de la fiche contrat"
