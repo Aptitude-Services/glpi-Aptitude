@@ -20,7 +20,8 @@ if (!defined('GLPI_ROOT')) {
  * Reste toujours affiché : le nom.
  *
  *  - stockage : clé « computer_fields_hidden » de la configuration (ex. ["uuid","networks_id"]),
- *    chaîne vide = réglage d'origine (DEFAULTS, choix du 2026-12-23).
+ *    chaîne vide = réglage d'origine (DEFAULTS, choix du 2026-12-23 ; « Type » réaffiché le
+ *    2026-12-28 pour distinguer les portables des postes de bureau).
  *
  * L'inventaire automatique continue de remplir les champs masqués. Le type sert au plugin
  * perimetre pour reconnaître les serveurs : masqué, il ne se choisit plus à la main.
@@ -32,7 +33,7 @@ class PluginCustombrandingComputerfields extends PluginCustombrandingFormfields
     public const SECTION = 'computer_fields';
 
     public const DEFAULTS = [
-        'computertypes_id', 'groups_id', 'users_id_tech', 'groups_id_tech',
+        'groups_id', 'users_id_tech', 'groups_id_tech',
         'networks_id', 'uuid', 'autoupdatesystems_id',
     ];
 

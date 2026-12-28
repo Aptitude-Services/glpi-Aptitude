@@ -323,9 +323,10 @@ modification, gabarits et lecture seule.
   modèle, numéros de série et d'inventaire), *Utilisateurs et responsables* (utilisateur, groupe,
   usager, usager numéro, technicien et groupe responsables) et *Réseau et inventaire* (réseau, UUID,
   source de mise à jour). Jamais proposé : le nom.
-- Réglage d'origine (choix du 2026-12-23) : *Type*, *Groupe*, *Technicien responsable*, *Groupe
-  responsable*, *Réseau*, *UUID* et *Source de mise à jour*.
-- *Type* est la sous-catégorie de l'ordinateur (portable, serveur, machine virtuelle…). Le plugin
+- Réglage d'origine (choix du 2026-12-23) : *Groupe*, *Technicien responsable*, *Groupe
+  responsable*, *Réseau*, *UUID* et *Source de mise à jour*. *Type* en faisait partie jusqu'au
+  2026-12-28 ; un réglage déjà enregistré le garde masqué tant qu'on ne le décoche pas.
+- *Type* est la sous-catégorie de l'ordinateur (bureau, portable, serveur, machine virtuelle…). Le plugin
   perimetre s'en sert pour reconnaître les serveurs : masqué, il n'est plus rempli que par
   l'inventaire, un gabarit, un import ou une action groupée.
 - *Utilisateur* est un compte GLPI ; *Usager* est un texte libre, rempli par l'inventaire avec le
@@ -1164,9 +1165,9 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
     *Liens*, *Notes* et *Base de connaissances* ; l'adresse directe d'un de ces onglets
     renvoie un contenu vide. Décocher *Notes*, enregistrer : l'onglet revient.
 20 ter. **Fiche ordinateur** (GLPI 11/12) : sans réglage enregistré, *Parc > Ordinateurs >
-    Ajouter* ne montre ni *Type*, ni *Groupe*, ni *Technicien responsable*, ni *Groupe
+    Ajouter* montre *Type*, mais ni *Groupe*, ni *Technicien responsable*, ni *Groupe
     responsable*, ni *Réseau*, ni *UUID*, ni *Source de mise à jour*. Modifier le nom d'un
-    ordinateur qui a un type et un groupe, enregistrer : ils sont conservés. Décocher *Type*,
+    ordinateur qui a un groupe et un UUID, enregistrer : ils sont conservés. Décocher *Groupe*,
     enregistrer : il revient. Un matériel réseau garde tous ses champs.
 20 ter bis. **Ticket** (GLPI 11/12) : sans réglage enregistré, *Assistance > Créer un ticket* ne
     montre ni *Catégorie*, ni *ID externe*, ni *Éléments*, ni *Niveaux de services*, ni *Liaisons* ; ces trois
