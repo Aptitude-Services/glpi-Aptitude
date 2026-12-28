@@ -47,13 +47,7 @@ class PluginCustombrandingComputerfields extends PluginCustombrandingFormfields
         'networks_id', 'uuid', 'autoupdatesystems_id',
     ];
 
-    /** Listes à choix multiple : GLPI ajoute « [] » au nom du champ. */
-    private const MULTIPLE = ['groups_id', 'groups_id_tech'];
-
-    protected static function getSelector(string $field): string
-    {
-        return parent::getSelector(in_array($field, self::MULTIPLE, true) ? $field . '[]' : $field);
-    }
+    protected const MULTIPLE = ['groups_id', 'groups_id_tech'];
 
     protected static function getCardTitle(): string
     {

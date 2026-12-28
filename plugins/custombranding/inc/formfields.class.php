@@ -16,7 +16,8 @@ if (!defined('GLPI_ROOT')) {
 /**
  * Champs masqués d'un formulaire de GLPI, pour tous les profils (GLPI 11 et 12). Base commune
  * des fiches utilisateur (PluginCustombrandingUserfields), contrat (PluginCustombrandingContractfields),
- * ordinateur (PluginCustombrandingComputerfields) et ticket (PluginCustombrandingTicketfields).
+ * ordinateur (PluginCustombrandingComputerfields), matériel réseau (PluginCustombrandingNetworkfields)
+ * et ticket (PluginCustombrandingTicketfields).
  *
  * GLPI n'offre aucun moyen de retirer un champ d'un formulaire du cœur : la feuille de style du
  * plugin cache le bloc de chaque champ coché (« .form-field » qui contient le champ), dès le
@@ -47,6 +48,9 @@ abstract class PluginCustombrandingFormfields
 
     /** Noms des champs proposés, dans l'ordre du formulaire (sans libellés : aucune traduction chargée). */
     protected const FIELD_NAMES = [];
+
+    /** Listes à choix multiple parmi ces champs : GLPI ajoute « [] » à leur nom. */
+    protected const MULTIPLE = [];
 
     /**
      * Titre de la carte du formulaire de configuration.
@@ -187,7 +191,8 @@ abstract class PluginCustombrandingFormfields
      */
     protected static function getSelector(string $field): string
     {
-        return '.form-field:has([name="' . $field . '"])';
+        $name = in_array($field, static::MULTIPLE, true) ? $field . '[]' : $field;
+        return '.form-field:has([name="' . $name . '"])';
     }
 
     /**

@@ -369,10 +369,25 @@ modification, gabarits et lecture seule.
   l'inventaire, un gabarit, un import ou une action groupée.
 - *Utilisateur* est un compte GLPI ; *Usager* est un texte libre, rempli par l'inventaire avec le
   nom de la session ouverte sur le poste.
-- Seule la fiche change : les colonnes des listes et la recherche gardent ces champs. Les autres
-  matériels (réseau, imprimantes, téléphones…) ne sont pas concernés.
+- Seule la fiche change : les colonnes des listes et la recherche gardent ces champs. Le matériel
+  réseau a sa propre carte (ci-dessous) ; les autres matériels (imprimantes, téléphones…) ne sont
+  pas concernés.
 - Stockage : clé `computer_fields_hidden` (ex. `["uuid","networks_id"]`), `[]` = aucun champ
   masqué, vide = réglage d'origine.
+
+### Fiche matériel réseau : champs masqués
+
+Carte *Champs de la fiche matériel réseau* : même fonctionnement que pour la fiche ordinateur
+(classe `networkfields.class.php`), pour tous les profils : création, modification, gabarits et
+lecture seule.
+
+- Champs proposés : ceux de la fiche ordinateur, plus la mémoire (*Matériel*), *Sysdescr* et
+  l'identifiant SNMP (*Réseau et inventaire*). Jamais proposé : le nom.
+- Réglage d'origine : aucun champ masqué. Le réglage de la fiche ordinateur ne change rien ici, et
+  inversement.
+- *Sysdescr*, l'identifiant SNMP, l'UUID, la mémoire et la source de mise à jour sont remplis par
+  l'inventaire réseau, qui continue de le faire quand ils sont masqués.
+- Stockage : clé `network_fields_hidden` (ex. `["uuid","ram"]`), `[]` ou vide = aucun champ masqué.
 
 ### Ticket : champs masqués
 
@@ -970,6 +985,7 @@ custombranding/
 │   ├── formfields.class.php   Champs masqués d'une fiche : base commune (configuration, style)
 │   ├── formtabs.class.php     Onglets retirés d'une fiche : base commune (configuration, style, script, hooks)
 │   ├── computerfields.class.php Champs masqués de la fiche ordinateur
+│   ├── networkfields.class.php Champs masqués de la fiche matériel réseau
 │   ├── contractfields.class.php Champs masqués de la fiche contrat
 │   ├── ticketfields.class.php Champs masqués du ticket
 │   ├── contracttabs.class.php Onglets retirés de la fiche contrat
@@ -1216,7 +1232,9 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
     Ajouter* montre *Type*, mais ni *Groupe*, ni *Technicien responsable*, ni *Groupe
     responsable*, ni *Réseau*, ni *UUID*, ni *Source de mise à jour*. Modifier le nom d'un
     ordinateur qui a un groupe et un UUID, enregistrer : ils sont conservés. Décocher *Groupe*,
-    enregistrer : il revient. Un matériel réseau garde tous ses champs.
+    enregistrer : il revient. Sans réglage enregistré, un matériel réseau garde tous ses champs.
+    Cocher *UUID*, *Sysdescr* et *Groupe* dans *Champs de la fiche matériel réseau*, enregistrer :
+    ils disparaissent de *Parc > Matériels réseau > Ajouter*, et la fiche ordinateur ne change pas.
 20 ter bis. **Ticket** (GLPI 11/12) : sans réglage enregistré, *Assistance > Créer un ticket* ne
     montre ni *Catégorie*, ni *ID externe*, ni *Éléments*, ni *Niveaux de services*, ni *Liaisons* ; ces trois
     rubriques sont là sur un ticket existant. Enregistrer un ticket qui a une catégorie : elle est
@@ -1290,7 +1308,7 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
   conserver l'icône native de GLPI.
 - Intitulés masqués : filtre d'affichage par script sur la page *Intitulés* ; sans
   JavaScript, toute la liste reste affichée.
-- Fiches utilisateur, contrat (champs et onglets) et ordinateur (champs) : GLPI 11/12 uniquement (cartes grisées en GLPI 10).
+- Fiches utilisateur, contrat (champs et onglets), ordinateur et matériel réseau (champs) : GLPI 11/12 uniquement (cartes grisées en GLPI 10).
   Les champs masqués et les titres d'onglets reposent sur `:has()` ; un navigateur plus
   ancien les affiche, mais le contenu d'un onglet retiré n'est jamais envoyé.
 - Champs masqués : ils restent dans la page et sont renvoyés tels quels (enregistrer une
