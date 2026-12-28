@@ -120,6 +120,11 @@ Grille de départ de chaque SLA (celle de l'application, identique pour les 5 fo
 
 Pas encore dans GLPI : forfait de tickets, mode de facturation, engagement contractuel.
 
+### Mise à jour 0.8.0 → 0.8.1
+
+`plugin:install` puis `plugin:activate` (la mise à jour désactive le plugin). La catégorie de critères « Supervision &
+Monitoring », deux fois le même mot, s'appelle « Supervision ». Les critères, les formules et les contrats ne changent pas.
+
 ### Mise à jour 0.7.x → 0.8.0
 
 `plugin:install` crée la table `glpi_plugin_formule_contractengineers` et ajoute la colonne « Ingénieurs

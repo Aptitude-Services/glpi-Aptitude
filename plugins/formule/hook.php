@@ -257,6 +257,7 @@ function plugin_formule_install(): bool
     }
 
     plugin_formule_seed();
+    plugin_formule_rename_supervision_category();
     plugin_formule_seed_criteria();
     plugin_formule_apply_excel();
     plugin_formule_apply_sla_objectives();
@@ -411,7 +412,7 @@ function plugin_formule_seed(): void
     $now = date('Y-m-d H:i:s');
     $categories = [
         'Support & Niveaux',
-        'Supervision & Monitoring',
+        'Supervision',
         'Sécurité, SOC & Incidents',
         'Gestion des changements',
         'Gouvernance & Conformité',
@@ -425,6 +426,23 @@ function plugin_formule_seed(): void
             'date_mod'      => $now,
         ]);
     }
+}
+
+/**
+ * « Supervision & Monitoring » disait deux fois la même chose, en français et en anglais : la catégorie
+ * s'appelle « Supervision ». Ses critères et les formules qui les incluent ne changent pas. Une
+ * catégorie déjà renommée à la main garde son nom.
+ */
+function plugin_formule_rename_supervision_category(): void
+{
+    /** @var \DBmysql $DB */
+    global $DB;
+
+    $DB->update(
+        'glpi_plugin_formule_criterioncategories',
+        ['name' => 'Supervision', 'date_mod' => date('Y-m-d H:i:s')],
+        ['name' => 'Supervision & Monitoring']
+    );
 }
 
 /**
@@ -448,7 +466,7 @@ function plugin_formule_seed_criteria(): void
             'support_n1_n2'     => 'Support N1 / N2',
             'support_n3_expert' => 'Support N3 expert',
         ],
-        'Supervision & Monitoring' => [
+        'Supervision' => [
             'supervision_disponibilite' => 'Supervision disponibilité',
             'supervision_performance'   => 'Supervision performance',
         ],

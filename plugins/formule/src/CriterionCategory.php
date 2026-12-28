@@ -13,7 +13,7 @@ namespace GlpiPlugin\Formule;
 use CommonDropdown;
 
 /**
- * Catégorie du catalogue (Support & Niveaux, Supervision & Monitoring…).
+ * Catégorie du catalogue (Support & Niveaux, Supervision…).
  * Sert à regrouper les cases à cocher dans les formules et les contrats.
  */
 class CriterionCategory extends CommonDropdown
