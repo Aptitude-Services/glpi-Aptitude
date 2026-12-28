@@ -66,9 +66,10 @@ body.helpdesk {
         display: none;
     }
 
+    /* Logo de l'entité au centre de la colonne. */
     body.helpdesk .page > header.topbar .navbar-brand {
-        align-self: flex-start;
-        margin: 0 0 26px 10px;
+        align-self: center;
+        margin: 0 0 26px;
         padding: 0;
     }
 

@@ -84,6 +84,11 @@
         text-overflow: ellipsis;
     }
 
+    /* Au centre de la colonne, comme le logo (voir header.css) : la barre de défilement compte dans la marge. */
+    body:not(.navbar-collapsed) .sidebar .cb-client-id {
+        padding-right: clamp(0px, 16px - (15rem - 100%), 16px);
+    }
+
     /* Menu réduit : l'initiale (sans logo du client), et le bouton sans son texte. */
     body.navbar-collapsed .cb-client-id {
         justify-content: center;

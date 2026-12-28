@@ -5,11 +5,23 @@
  *
  * En-tête de GLPI, pour tous les profils (GLPI 12) : sans « Chercher dans le menu », une seule
  * recherche par page, et la cloche (voir public/js/bell.js et inc/bell.class.php).
- * Listes : icônes de droite sur une seule ligne.
+ * Menu : logo au centre de la colonne. Listes : icônes de droite sur une seule ligne.
  *
  * @license   GPLv3+ https://www.gnu.org/licenses/gpl-3.0.html
  * -------------------------------------------------------------------------
  */
+
+/*
+ * Logo du menu : au centre de la colonne (15rem dans GLPI). GLPI le centre dans la place que laisse
+ * la barre de défilement, toujours affichée, donc un peu trop à gauche. Sans cette barre (écran
+ * tactile, macOS), le décalage est nul. Limite de 9px : le logo ne saute pas quand le menu s'ouvre.
+ */
+@media (min-width: 992px) {
+    body:not(.navbar-collapsed) .sidebar .navbar-brand > .glpi-logo {
+        position: relative;
+        left: clamp(0px, (15rem - 100%) / 2, 9px);
+    }
+}
 
 /* « Chercher dans le menu » : le bouton seulement, son raccourci clavier reste. */
 .trigger-fuzzy {
