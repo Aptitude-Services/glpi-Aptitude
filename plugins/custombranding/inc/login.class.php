@@ -88,7 +88,6 @@ class PluginCustombrandingLogin
     public static function getScriptTexts(): array
     {
         return [
-            'title'        => __('Log in', 'custombranding'),
             'showPassword' => __('Show password', 'custombranding'),
             'hidePassword' => __('Hide password', 'custombranding'),
             'capsLock'     => __('Caps Lock is on', 'custombranding'),

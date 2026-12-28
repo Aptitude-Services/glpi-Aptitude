@@ -40,8 +40,8 @@ body.welcome-anonymous .page-anonymous:has(#login_name) > .flex-fill {
 body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) {
     display: grid !important;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    /* logo, formulaire, copyright (poussé en bas), lien « Aide » */
-    grid-template-rows: auto auto 1fr auto;
+    /* logo (prend la place libre), formulaire, copyright, lien « Aide » */
+    grid-template-rows: 1fr auto auto auto;
     width: 100%;
     max-width: 56.25rem !important;
     min-height: 34rem;
@@ -68,10 +68,12 @@ body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) > * {
     min-width: 0;
 }
 
-/* ---------- Logo ---------- */
+/* ---------- Logo : centré entre le haut de la carte et le formulaire ---------- */
 body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) > .text-center:first-child {
+    display: grid;
+    align-items: center;
     margin: 0 !important;
-    padding: 34px 40px 0 !important;
+    padding: 44px 40px !important;
     background: none !important;
     border: 0 !important;
     border-radius: 0 !important;
@@ -81,7 +83,7 @@ body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) .glpi-l
     width: auto !important;
     max-width: 100% !important;
     height: 38px !important;
-    margin: 4px auto 0 !important;
+    margin: 0 auto !important;
     object-fit: contain;
 }
 
@@ -113,23 +115,13 @@ body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) .card-b
     padding: 0 !important;
 }
 
-/* Titre « Connexion » (le texte court est posé par le script du plugin) */
+/* Titre « Connexion à votre compte » masqué : le logo suffit. */
 body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) .card-header.mb-4 {
-    display: block !important;
-    min-height: 0;
-    margin: 44px 0 24px !important;
-    padding: 0 !important;
-    text-align: center;
-    background: none !important;
-    border: 0 !important;
+    display: none !important;
 }
-body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) .card-header.mb-4 h2 {
-    margin: 0 !important;
-    font-size: 1.625rem;
-    font-weight: 700;
-    line-height: 1.2;
-    letter-spacing: -0.01em;
-    color: #1f2937;
+/* Texte d'accueil de GLPI (facultatif), au-dessus des champs */
+body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) .card-body > form > .rich_text_container {
+    margin-bottom: 20px;
 }
 
 /* Champs */
@@ -329,16 +321,13 @@ body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) > .text
         grid-column: 1;
     }
     body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) > .text-center:first-child {
-        padding: 28px 22px 0 !important;
+        padding: 32px 22px !important;
     }
     body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) .glpi-logo {
         height: 32px !important;
     }
     body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) > main {
         padding: 0 22px;
-    }
-    body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) .card-header.mb-4 {
-        margin: 32px 0 20px !important;
     }
     body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) > .text-center.text-muted {
         padding: 24px 22px 18px;

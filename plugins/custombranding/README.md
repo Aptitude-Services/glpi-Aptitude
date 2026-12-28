@@ -58,8 +58,9 @@ une carte blanche posée sur un fond crème :
   `public/images/login-illustration.jpg`) ou l'image déposée dans *Illustration de la page
   de connexion* (environ 900 × 1100 px, portrait) ; masquée sur les écrans étroits ;
 - à droite, le logo de la page de connexion (affiché à 38 px de haut : préférer le logo
-  horizontal), le titre « Connexion », les champs avec leur icône, « Se souvenir de moi »
-  et « Mot de passe oublié ? » sur une même ligne, le bouton orange, puis le copyright ;
+  horizontal), centré au-dessus du formulaire et sans titre, les champs avec leur icône,
+  « Se souvenir de moi » et « Mot de passe oublié ? » sur une même ligne, le bouton orange,
+  puis le copyright ;
 - un bouton pour afficher le mot de passe et une alerte « Majuscules verrouillées ».
 
 La couleur et l'image d'arrière-plan de la page de connexion ne sont alors pas utilisées.
@@ -70,8 +71,8 @@ anonymes (mot de passe oublié, erreur de connexion…) gardent la présentation
   elle ne vise que le cadre qui contient `#login_name`.
 - Script : `resources/login-split.js`, servi par `front/login.js.php` avec ses textes
   traduits (les traductions du plugin ne sont chargées qu'après `plugin_init`). Sans
-  JavaScript, la page reste utilisable : le titre reste celui de GLPI et le lien
-  « Mot de passe oublié ? » reste sous le bouton.
+  JavaScript, la page reste utilisable : le lien « Mot de passe oublié ? » reste sous le
+  bouton.
 
 ### Entrées du menu masquées
 
@@ -1017,7 +1018,7 @@ custombranding/
 │   ├── hometabs.js            Retrait des onglets masqués de la page d'accueil
 │   ├── languages.js           Retrait des langues non retenues des listes de langues
 │   ├── login-split.css        Style de la page de connexion en deux colonnes
-│   ├── login-split.js         Titre, œil du mot de passe, alerte majuscules, lien déplacé
+│   ├── login-split.js         Œil du mot de passe, alerte majuscules, lien déplacé
 │   ├── portal.css             Style du portail self-service moderne
 │   ├── portal.js              Barre du haut, menu actif, filtres / tri / pagination de l'accueil
 │   └── formtabs.js            Liste des petits écrans et onglet ouvert, fiches utilisateur, contrat et matériel
@@ -1143,7 +1144,7 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
    ≥ 992 px), passer en menu horizontal (préférences utilisateur).
 4. **Page de connexion** : déposer logo et arrière-plan, se déconnecter, vérifier le rendu.
    Activer ensuite *Mise en page en deux colonnes* : carte avec l'illustration à gauche,
-   titre « Connexion », œil du mot de passe, « Mot de passe oublié ? » à droite de
+   logo centré sans titre, œil du mot de passe, « Mot de passe oublié ? » à droite de
    « Se souvenir de moi » ; formulaire seul sous 768 px de large ; page « Mot de passe
    oublié » inchangée ; `front/login.js.php` répond 200 sans session.
 5. **Favicon** : déposer une icône, recharger : l'onglet affiche la nouvelle icône

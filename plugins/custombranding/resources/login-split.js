@@ -8,7 +8,6 @@
  * Servi par front/login.js.php, qui le précède des textes traduits
  * (« window.customBrandingLogin ») ; chargé seulement quand l'option est active.
  *
- *  - titre court (« Connexion » au lieu de « Connexion à votre compte ») ;
  *  - « Mot de passe oublié ? » sur la ligne de « Se souvenir de moi » ;
  *  - bouton pour afficher ou masquer le mot de passe ;
  *  - alerte quand les majuscules sont verrouillées.
@@ -33,13 +32,6 @@
 
     function text(key, fallback) {
         return typeof texts[key] === 'string' && texts[key] !== '' ? texts[key] : fallback;
-    }
-
-    function setTitle(container) {
-        var title = container.querySelector('.main-content-card .card-header.mb-4 h2');
-        if (title) {
-            title.textContent = text('title', title.textContent);
-        }
     }
 
     function moveForgottenPasswordLink(container, passwordBlock) {
@@ -130,7 +122,6 @@
         }
         var passwordBlock = password.closest('.mb-4') || password.parentNode;
 
-        setTitle(container);
         moveForgottenPasswordLink(container, passwordBlock);
         addCapsLockWarning(password, addPasswordToggle(password));
     }
