@@ -239,6 +239,10 @@ function plugin_init_custombranding()
     // Logos par entité : onglet « Logo » sur la fiche des entités ; les logos d'une entité
     // supprimée définitivement sont effacés avec elle.
     Plugin::registerClass('PluginCustombrandingEntitylogo', ['addtabon' => ['Entity']]);
+    // Types de matériel visibles par client : onglet « Types », sous « Logo ».
+    if (PluginCustombrandingToolbox::isGlpi12OrLater()) {
+        Plugin::registerClass('PluginCustombrandingClienttypes', ['addtabon' => ['Entity']]);
+    }
     $PLUGIN_HOOKS['item_purge']['custombranding']['Entity'] = 'plugin_custombranding_item_purge_entity';
 
     // Clé à molette dans « Configuration > Plugins » : uniquement pour les administrateurs.
@@ -380,6 +384,9 @@ function plugin_custombranding_init_client_space(array &$hooks, callable $js)
 
     // Profils de l'équipe limités à leurs tickets (carte « Profils de l'équipe » de la configuration).
     PluginCustombrandingTeamprofiles::applyToSession();
+
+    // Admin client : sans les types de matériel masqués pour son entité (onglet « Types »).
+    PluginCustombrandingClienttypes::applyToSession();
 
     // En-tête, pour tous les profils : sans « Chercher dans le menu », une seule recherche par page,
     // et la cloche (le portail a la sienne).

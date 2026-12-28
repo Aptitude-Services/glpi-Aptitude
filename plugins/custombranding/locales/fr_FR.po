@@ -1550,3 +1550,27 @@ msgstr "Aperçu"
 #: inc/font.class.php
 msgid "Adapt the size automatically"
 msgstr "Adapter la taille automatiquement"
+
+#: inc/clienttypes.class.php
+msgid "Types"
+msgstr "Types"
+
+#: inc/clienttypes.class.php
+msgid "Same setting as the parent entity"
+msgstr "Même réglage que l'entité parente"
+
+#: inc/clienttypes.class.php
+msgid "Types visible to the client"
+msgstr "Types visibles par le client"
+
+#: inc/clienttypes.class.php
+msgid "\"Assets\" menu of the administrators of the clients that do not have their own setting."
+msgstr "Menu « Parc » des admins des clients qui n'ont pas leur propre réglage."
+
+#: inc/clienttypes.class.php
+msgid "\"Assets\" menu of the administrators of this client."
+msgstr "Menu « Parc » des admins de ce client."
+
+#: inc/clienttypes.class.php
+msgid "Types saved."
+msgstr "Types enregistrés."

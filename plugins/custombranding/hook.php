@@ -21,7 +21,7 @@
  */
 function plugin_custombranding_load_classes()
 {
-    foreach (['toolbox', 'image', 'config', 'hometabs', 'formfields', 'formtabs', 'userfields', 'usertabs', 'contractfields', 'contracttabs', 'assettabs', 'computerfields', 'networkfields', 'ticketfields', 'userlabels', 'idprivacy', 'ticketref', 'entityprofiles', 'entitytitles', 'teamprofiles', 'teamcontracts', 'clientlist', 'bellread'] as $name) {
+    foreach (['toolbox', 'image', 'config', 'hometabs', 'formfields', 'formtabs', 'userfields', 'usertabs', 'contractfields', 'contracttabs', 'assettabs', 'computerfields', 'networkfields', 'ticketfields', 'userlabels', 'idprivacy', 'ticketref', 'entityprofiles', 'entitytitles', 'teamprofiles', 'clienttypes', 'teamcontracts', 'clientlist', 'bellread'] as $name) {
         $class = 'PluginCustombranding' . ucfirst($name);
         if (!class_exists($class)) {
             require_once __DIR__ . '/inc/' . $name . '.class.php';
@@ -201,6 +201,7 @@ function plugin_custombranding_change_profile()
     PluginCustombrandingIdprivacy::applyToSession();
     PluginCustombrandingPortal::applyLayoutToSession();
     PluginCustombrandingTeamprofiles::applyToSession();
+    PluginCustombrandingClienttypes::applyToSession();
     PluginCustombrandingClientspace::forget();
 }
 
@@ -211,6 +212,7 @@ function plugin_custombranding_change_entity($params = null)
         if (PluginCustombrandingToolbox::isGlpi12OrLater()) {
             PluginCustombrandingEntityprivacy::applyToSession();
             PluginCustombrandingClientspace::nameEntity();
+            PluginCustombrandingClienttypes::applyToSession();
         }
     } catch (\Throwable $e) {
         // Un libellé ne doit jamais empêcher la connexion : GLPI garde son nom d'origine.
@@ -236,6 +238,7 @@ function plugin_custombranding_item_purge_entity($item)
             if (PluginCustombrandingToolbox::isGlpi12OrLater()) {
                 PluginCustombrandingEntityprofiles::onPurge($item);
                 PluginCustombrandingEntitytitles::onPurge($item);
+                PluginCustombrandingClienttypes::forget((int) $item->getID());
             }
         }
     } catch (\Throwable $e) {
@@ -266,6 +269,7 @@ function plugin_custombranding_post_init()
     PluginCustombrandingEntitytitles::postInit();
     PluginCustombrandingTicketlist::postInit();
     PluginCustombrandingTeamprofiles::postInit();
+    PluginCustombrandingClienttypes::postInit();
     PluginCustombrandingTeamcontracts::postInit();
     PluginCustombrandingClientspace::postInit();
 }

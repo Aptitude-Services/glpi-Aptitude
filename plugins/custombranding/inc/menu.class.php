@@ -186,6 +186,21 @@ class PluginCustombrandingMenu
     }
 
     /**
+     * Types de matériel du menu « Parc », dans l'ordre du menu, sans ceux masqués pour tous.
+     *
+     * @return array<int, string>
+     */
+    public static function getAssetTypes(): array
+    {
+        return self::visibleTypes(array_values(array_filter(
+            self::getMenuTypes()['assets'] ?? [],
+            static function ($type): bool {
+                return is_string($type) && is_subclass_of($type, CommonDBTM::class);
+            }
+        )));
+    }
+
+    /**
      * Entrées proposées dans le formulaire, dans l'ordre du menu de l'utilisateur courant,
      * complété des entrées que son profil ne voit pas faute de droit (ex. « Changements »
      * pour un profil sans droit sur les changements) : elles restent masquables pour les

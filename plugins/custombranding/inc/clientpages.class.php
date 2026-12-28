@@ -22,6 +22,8 @@ if (!defined('GLPI_ROOT')) {
  *    adresses sont refusées (erreur 403) ;
  *  - « Profils » n'est ouvert qu'à l'admin d'une entité, pour les profils de son entité
  *    (PluginCustombrandingEntityprofiles) ;
+ *  - les types de matériel masqués pour son entité quittent le menu « Parc », et leurs pages sont
+ *    refusées (PluginCustombrandingClienttypes) ;
  *  - « Nouveau ticket » ouvre les mêmes formulaires que pour un utilisateur, d'où qu'il parte
  *    (PluginCustombrandingPortal::getNewTicketUrl()) ;
  *  - son accueil est celui du portail (PluginCustombrandingPortal), si l'option est active.
@@ -261,7 +263,7 @@ class PluginCustombrandingClientpages
         if ($name === 'profile' && PluginCustombrandingEntityprofiles::canManage()) {
             return false;
         }
-        return preg_match(self::CLOSED_PAGES, $name) === 1;
+        return preg_match(self::CLOSED_PAGES, $name) === 1 || PluginCustombrandingClienttypes::isHidden($name);
     }
 
     /**
@@ -314,6 +316,9 @@ class PluginCustombrandingClientpages
         }
         if (PluginCustombrandingEntityprofiles::canManage()) {
             unset($hidden['admin']['profile']);
+        }
+        foreach (PluginCustombrandingClienttypes::forSession() as $type) {
+            $hidden['assets'][strtolower($type)] = true;
         }
         return $hidden;
     }

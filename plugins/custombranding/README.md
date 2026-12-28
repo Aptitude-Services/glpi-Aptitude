@@ -914,6 +914,28 @@ ne changent pas : GLPI les compare à ceux du profil qu'un admin attribue.
 Le bouton « + » d'une liste déroulante (créer une fonction, un lieu) reste permis, selon les
 droits du profil.
 
+### Types de matériel visibles, client par client
+
+Onglet **Types** de la fiche d'une entité (*Administration > Entités*), sous *Logo* : les types de
+matériel que l'admin de ce client voit dans le menu *Parc* (`inc/clienttypes.class.php`). Le nombre
+à côté d'un type est celui des matériels de l'entité et de ses sous-entités.
+
+- **D'origine, les ordinateurs sont masqués** à tous les admins clients.
+- L'onglet de l'**entité racine** règle tous les clients qui n'ont pas leur propre réglage. Pour un
+  client différent, désactiver *Même réglage que l'entité parente* sur sa fiche et cocher ses types.
+  Un sous-site suit son client, sauf s'il a son propre réglage.
+- Un type masqué quitte le menu, la recherche, *Global* et les tableaux de bord du plugin
+  advanceddashboard ; ses pages sont refusées (erreur 403). Rien n'est supprimé.
+- L'équipe Aptitude voit toujours tout, et elle seule a cet onglet. L'interface simplifiée, qui n'a
+  pas de menu *Parc*, n'est pas concernée.
+- Le formulaire de ticket ne change pas : un client peut toujours y choisir un ordinateur. Pour le
+  régler par client, voir le plugin `perimetre`.
+- Technique : le droit du type est retiré de la session du compte client, sauf sur les requêtes qui
+  portent sur des utilisateurs ou des profils, où GLPI compare ce droit à celui du profil attribué.
+  Le profil enregistré ne change pas. Baies, PDU et équipements passifs partagent un même droit : ils
+  sont seulement retirés du menu et leurs pages refusées.
+- Stockage : clé `client_types` de la configuration (types masqués par entité).
+
 ### Même formulaire de ticket pour l'admin client
 
 L'admin client ouvre les mêmes formulaires qu'un utilisateur, jamais le grand formulaire de
@@ -1003,6 +1025,7 @@ custombranding/
 │   ├── clientlist.class.php   Un client à la fois : clients d'un ingénieur, nombres de tickets
 │   ├── clientpages.class.php  Espace client : menus et pages fermés à l'admin client, son accueil
 │   ├── clientspace.class.php  Un client à la fois : client choisi, contrôle de chaque requête
+│   ├── clienttypes.class.php  Espace client : types de matériel visibles par l'admin, onglet « Types » des entités
 │   ├── config.class.php       Configuration (API Config de GLPI) + formulaire
 │   ├── contractlabels.class.php  Colonnes des contrats dans les listes : référence, statut calculé
 │   ├── contractlinks.class.php  Espace client : ni matériel ni document rattaché à un contrat
@@ -1051,6 +1074,7 @@ custombranding/
 │   ├── assetimport.php        Importer un parc : page, modèle à télécharger (session requise)
 │   ├── bell.php               Contenu de la cloche, en JSON (session requise)
 │   ├── clientspace.php        Page de choix du client (session requise)
+│   ├── clienttypes.form.php   Enregistrement de l'onglet « Types » d'une entité (session requise)
 │   ├── config.form.php        Page d'administration (clé à molette)
 │   ├── assettabs.js.php       Script des onglets retirés des fiches de matériel (session requise)
 │   ├── contracttabs.js.php    Script des onglets retirés de la fiche contrat (session requise)
@@ -1326,6 +1350,10 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
     chez un client qui a un contrat : l'aperçu annonce deux créations et deux erreurs, les deux
     équipements sont rattachés au contrat, et un second import du même fichier ne crée rien. Un
     admin client n'a pas l'entrée de menu, et l'adresse de la page répond 403.
+    **Types par client** : sans réglage, un admin client n'a pas *Ordinateurs* dans *Parc*, et
+    `front/computer.php` répond 403. Sur l'onglet *Types* de son entité, cocher *Ordinateurs* et
+    décocher *Imprimantes* : l'inverse à sa page suivante, sans se reconnecter ; un autre client ne
+    change pas. L'admin client peut toujours créer un utilisateur de profil Admin.
 
 ## Limites connues
 
@@ -1338,6 +1366,8 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
 - Espace client, contrats : « Ajouter / Retirer un document » reste dans les actions groupées
   de la liste des contrats, et un contrat reste proposé dans l'onglet *Éléments* d'un
   document ; GLPI n'offre pas de point d'accroche pour les retirer, l'enregistrement est refusé.
+- Types par client : un tableau de bord de GLPI (*Parc > Tableau de bord*) compte tous les types ; il
+  n'apparaît que si le profil a le droit de lire les tableaux de bord.
 - Profils de l'équipe : une page masquée du menu reste accessible par son adresse si le profil en a
   le droit. « Ses tickets seulement » limite les tickets, pas les contrats ni les équipements.
 - Import d'un parc : crée, ne met jamais à jour un équipement existant. Pas d'adresse IP, de garantie
