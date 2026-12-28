@@ -33,6 +33,8 @@ Personnalise l'identité visuelle de GLPI **sans modifier le cœur** de l'applic
   profils, et limiter un profil à ses tickets (voir ci-dessous) ;
 - en-tête (GLPI 12) : une cloche de notifications pour tous les profils, une seule recherche
   par page, plus de bouton *Find menu* (voir ci-dessous) ;
+- import d'un parc (GLPI 12) : créer les équipements d'un client depuis un fichier Excel
+  (voir ci-dessous) ;
 - onglets de l'accueil : masquer *Vue personnelle*, *Vue globale*, *Flux RSS*, *Tous*…
   pour tous les profils (voir ci-dessous) ;
 - intitulés : masquer des groupes ou des intitulés de la page *Configuration > Intitulés*
@@ -206,6 +208,42 @@ concerne que lui. Pour s'occuper d'un autre, il en part et va chez l'autre. Opti
   formulaire de recherche*), celle de l'en-tête est masquée. Une liste dont la recherche est repliée
   derrière son icône garde celle de l'en-tête.
 - ***Find menu*** : le bouton est masqué pour tous ; le raccourci clavier de GLPI reste.
+
+### Importer un parc depuis un fichier Excel
+
+Menu *Parc > Importer un parc* : les équipements d'un client sont créés depuis un fichier rempli à
+part, au lieu d'être saisis un par un.
+
+1. **Modèle** : *Télécharger le modèle Excel*. Un onglet par type d'équipement (postes de travail,
+   serveurs, matériels réseau, imprimantes, téléphones, moniteurs, périphériques), sauf les types
+   masqués du menu, et un mode d'emploi. Il peut être envoyé au client : il ne contient ni lieu, ni
+   utilisateur, ni nom de client.
+2. **Client, contrat, fichier** : le contrat est facultatif ; seuls les contrats en cours du client
+   sont proposés, et le seul est choisi d'office.
+3. **Aperçu** : lignes à créer, déjà dans le parc, en erreur, et valeurs qui seront ajoutées aux
+   listes. Rien n'est créé avant *Importer*.
+4. **Compte rendu** : nombre d'équipements créés, lignes à corriger. Le fichier corrigé peut être
+   importé de nouveau.
+
+Règles :
+
+- colonnes : nom (obligatoire), numéro de série, numéro d'inventaire, type, fabricant, modèle, lieu
+  (« Site > Salle »), statut, utilisateur, commentaires. Un autre fichier que le modèle convient si
+  ses onglets et ses titres ont un nom reconnu (« PC », « Marque », « N° de série »…) ;
+- une ligne est ignorée si son numéro de série est déjà chez le client, ou son nom quand elle n'a pas
+  de numéro de série (corbeille et sous-entités comprises). Un numéro de série connu d'une autre
+  entité est signalé, sans la nommer ;
+- fabricant, type, modèle et lieu absents sont créés si le profil en a le droit, après les
+  dictionnaires de GLPI ; un statut inconnu est laissé vide ;
+- utilisateur : identifiant, e-mail ou prénom et nom d'un compte habilité sur l'entité ; sinon le
+  texte est noté dans *Usager* ;
+- onglet *Serveurs*, type vide : « Serveur », sinon la fiche passerait pour un poste ;
+- 1000 équipements et 5 Mio par fichier (et `upload_max_filesize` de PHP).
+
+Accès : notre équipe seulement (ni compte client, ni interface simplifiée), avec le droit de créer au
+moins un type d'équipement. Le client se choisit parmi les entités actives : un ingénieur « un client
+à la fois » n'importe que chez le client où il se trouve. L'entrée se masque comme les autres
+(carte *Menu*).
 
 ### Onglets de l'accueil masqués
 
@@ -890,6 +928,9 @@ custombranding/
 ├── setup.php                  Métadonnées, compatibilité, hooks, droits
 ├── hook.php                   Installation / mise à jour / désinstallation, hooks change_entity, change_profile, redefine_menus et display_central
 ├── inc/
+│   ├── assetimport.class.php  Importer un parc : menu, étapes et page
+│   ├── assetloader.class.php  Importer un parc : contrôle des lignes, création des équipements
+│   ├── assetsheet.class.php   Importer un parc : modèle Excel, lecture du fichier
 │   ├── bell.class.php         Cloche de l'en-tête : groupes et tickets affichés
 │   ├── bellread.class.php     Cloche : ce que chaque utilisateur a déjà vu
 │   ├── clientaccount.class.php  Espace client : compte client (sans habilitation sur la racine)
@@ -940,6 +981,7 @@ custombranding/
 │   ├── usertabs.class.php     Onglets retirés de la fiche utilisateur
 │   └── uservisibility.class.php Espace client : utilisateurs de ses entités visibles
 ├── front/
+│   ├── assetimport.php        Importer un parc : page, modèle à télécharger (session requise)
 │   ├── bell.php               Contenu de la cloche, en JSON (session requise)
 │   ├── clientspace.php        Page de choix du client (session requise)
 │   ├── config.form.php        Page d'administration (clé à molette)
@@ -965,6 +1007,8 @@ custombranding/
 │   └── formtabs.js            Liste des petits écrans et onglet ouvert, fiches utilisateur, contrat et matériel
 ├── public/images/login-illustration.jpg   Illustration par défaut
 ├── public/css/header.css      En-tête : recherche unique, « Find menu » masqué, style de la cloche
+├── public/js/assetimport.js   Importer un parc : contrats du client choisi
+├── public/css/assetimport.css Importer un parc : style de la page
 ├── public/js/bell.js          Cloche de l'en-tête
 ├── public/js/clientspace.js   Un client à la fois : nom du client, blocage d'un onglet
 ├── public/js/clientchoice.js  Page de choix : champ « Trouver un client »
@@ -1011,6 +1055,10 @@ custombranding/
   détecté par `finfo` (jamais le type déclaré par le navigateur), `getimagesize()` pour
   les images matricielles (type cohérent, dimensions ≤ 6000 px), analyse XML des SVG
   (racine `<svg>`, refus des scripts, gestionnaires `on*`, entités, ressources externes).
+- **Import d'un parc** : `.xlsx` seulement (archive ZIP contrôlée, taille décompressée limitée),
+  lu par PhpSpreadsheet sans calculer les formules ; lignes gardées dans le dossier temporaire de
+  GLPI sous un nom aléatoire connu de la seule session ; client, contrat et droits revérifiés à la
+  création.
 - **Diffusion** : `slot` comparé à une liste blanche, chemin résolu par `realpath()` et
   contrôlé dans le dossier de stockage, type réel revérifié, `Content-Type` imposé,
   `X-Content-Type-Options: nosniff`, `Content-Security-Policy: … sandbox` (un SVG ouvert
@@ -1203,6 +1251,11 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
     la même page ; en admin client, le « + » de la liste des tickets et l'onglet *Tickets* d'un
     ordinateur y mènent aussi. Recommencer avec le catalogue désactivé pour l'entité, puis avec
     une tuile de formulaire ajoutée au profil User.
+    **Importer un parc** : *Parc > Importer un parc*, télécharger le modèle, y mettre un poste, un
+    serveur sans type, deux lignes de même numéro de série et une ligne sans nom, puis l'importer
+    chez un client qui a un contrat : l'aperçu annonce deux créations et deux erreurs, les deux
+    équipements sont rattachés au contrat, et un second import du même fichier ne crée rien. Un
+    admin client n'a pas l'entrée de menu, et l'adresse de la page répond 403.
 
 ## Limites connues
 
@@ -1217,6 +1270,8 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
   document ; GLPI n'offre pas de point d'accroche pour les retirer, l'enregistrement est refusé.
 - Profils de l'équipe : une page masquée du menu reste accessible par son adresse si le profil en a
   le droit. « Ses tickets seulement » limite les tickets, pas les contrats ni les équipements.
+- Import d'un parc : crée, ne met jamais à jour un équipement existant. Pas d'adresse IP, de garantie
+  ni de logiciel. Tout se fait en une requête : environ 30 s pour 1000 équipements.
 - En-tête : la recherche unique repose sur `:has()` ; un navigateur plus ancien garde les deux.
 - GLPI 13 et au-delà : refusé par la borne `12.0.99` tant que la compatibilité n'a pas été vérifiée.
 - GLPI 10 : les couleurs compilées par Bootstrap 5.1 sont surchargées pour les composants

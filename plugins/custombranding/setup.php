@@ -18,7 +18,7 @@
  */
 
 /** Version du plugin (à incrémenter à chaque publication : sert aussi au cache navigateur). */
-define('PLUGIN_CUSTOMBRANDING_VERSION', '1.5.1');
+define('PLUGIN_CUSTOMBRANDING_VERSION', '1.6.0');
 
 /**
  * Version minimale de GLPI.
@@ -262,7 +262,8 @@ function plugin_init_custombranding()
  *
  * Et, pour tous les profils : cloche et recherche unique de l'en-tête, titres de la liste des
  * tickets, ordre des onglets d'un contrat, profils de l'équipe limités à leurs tickets et à
- * leurs contrats, un client à la fois (PluginCustombrandingClientspace).
+ * leurs contrats, un client à la fois (PluginCustombrandingClientspace), import d'un parc depuis un
+ * fichier Excel (PluginCustombrandingAssetimport).
  *
  * Le « Titre » d'un utilisateur renommé « Fonction » est une traduction locale écrite à
  * l'installation (PluginCustombrandingUserlabels). Les onglets Habilitations passent par le
@@ -410,6 +411,13 @@ function plugin_custombranding_init_client_space(array &$hooks, callable $js)
         if ($path === PluginCustombrandingClientspace::getChoiceUrl()) {
             $hooks['add_javascript']['custombranding'][] = $js('clientchoice.js');
         }
+    }
+
+    // « Importer un parc », dans le menu Parc : équipements d'un client créés depuis un fichier Excel.
+    $hooks['menu_toadd']['custombranding'] = ['assets' => 'PluginCustombrandingAssetimport'];
+    if (preg_match('#/plugins/custombranding/front/assetimport\.php$#', $path) === 1) {
+        $hooks['add_css']['custombranding'][]        = $css('assetimport.css');
+        $hooks['add_javascript']['custombranding'][] = $js('assetimport.js');
     }
 
     // Style de la frise, sur la seule page d'un ticket.

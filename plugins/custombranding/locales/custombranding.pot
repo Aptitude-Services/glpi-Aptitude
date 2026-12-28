@@ -1155,3 +1155,362 @@ msgstr ""
 #: inc/clientchoice.class.php
 msgid "You are in charge of their contract. In the \"Authorizations\" tab of your account, an administrator must add this profile on the client, or on the root entity with \"Recursive\" set to Yes."
 msgstr ""
+
+#: inc/assetsheet.class.php
+msgid "Workstations"
+msgstr ""
+
+#: inc/assetsheet.class.php
+msgid "Servers"
+msgstr ""
+
+#: inc/assetsheet.class.php
+msgid "Equipment to import"
+msgstr ""
+
+#: inc/assetsheet.class.php
+msgid "Lists"
+msgstr ""
+
+#: inc/assetsheet.class.php
+msgid "Choose a value from the list."
+msgstr ""
+
+#: inc/assetsheet.class.php
+msgid "Instructions"
+msgstr ""
+
+#: inc/assetsheet.class.php
+msgid "How to fill in"
+msgstr ""
+
+#: inc/assetsheet.class.php
+#, php-format
+msgid "One tab per kind of equipment, one piece of equipment per line. Leave empty the tabs you do not need. %d pieces of equipment at most per file."
+msgstr ""
+
+#: inc/assetsheet.class.php
+msgid "Do not rename the tabs nor the column titles."
+msgstr ""
+
+#: inc/assetsheet.class.php
+msgid "Column"
+msgstr ""
+
+#: inc/assetsheet.class.php
+msgid "What to write"
+msgstr ""
+
+#: inc/assetsheet.class.php
+msgid "Required. Name of the equipment, for example PC-ACCUEIL-01."
+msgstr ""
+
+#: inc/assetsheet.class.php
+msgid "Recommended: a serial number that is already known is not imported twice."
+msgstr ""
+
+#: inc/assetsheet.class.php
+msgid "Number of your own label, if you have one."
+msgstr ""
+
+#: inc/assetsheet.class.php
+msgid "Choose from the list, or write a new type (Laptop, Switch, Firewall…)."
+msgstr ""
+
+#: inc/assetsheet.class.php
+msgid "Choose from the list, or write a new manufacturer."
+msgstr ""
+
+#: inc/assetsheet.class.php
+msgid "Commercial name of the model."
+msgstr ""
+
+#: inc/assetsheet.class.php
+msgid "Site, building or room. To specify a room inside a site: Site > Room."
+msgstr ""
+
+#: inc/assetsheet.class.php
+msgid "Choose from the list."
+msgstr ""
+
+#: inc/assetsheet.class.php
+msgid "Login, e-mail address, or first name and last name."
+msgstr ""
+
+#: inc/assetsheet.class.php
+msgid "Anything useful to know."
+msgstr ""
+
+#: inc/assetsheet.class.php
+msgid "This file is not an Excel workbook (.xlsx), or it is too large."
+msgstr ""
+
+#: inc/assetsheet.class.php
+msgid "This file cannot be read. Open it in Excel, save it again as .xlsx, then retry."
+msgstr ""
+
+#: inc/assetsheet.class.php
+#, php-format
+msgid "Tab \"%s\" ignored: its name is not one of the template."
+msgstr ""
+
+#: inc/assetsheet.class.php
+#, php-format
+msgid "Tab \"%s\" ignored: no \"Name\" column found."
+msgstr ""
+
+#: inc/assetsheet.class.php
+#, php-format
+msgid "Tab \"%1$s\", columns ignored: %2$s."
+msgstr ""
+
+#: inc/assetsheet.class.php
+#, php-format
+msgid "No known tab in this file. Expected tabs: %s."
+msgstr ""
+
+#: inc/assetsheet.class.php
+#, php-format
+msgid "This file has more than %d lines: split it into several files."
+msgstr ""
+
+#: inc/assetloader.class.php
+msgid "Your profile cannot create this kind of equipment."
+msgstr ""
+
+#: inc/assetloader.class.php
+msgid "The name is missing."
+msgstr ""
+
+#: inc/assetloader.class.php
+#, php-format
+msgid "Text too long: %s."
+msgstr ""
+
+#: inc/assetloader.class.php
+#, php-format
+msgid "Same serial number as: %s."
+msgstr ""
+
+#: inc/assetloader.class.php
+msgid "This serial number is in the trash bin: restore the equipment instead."
+msgstr ""
+
+#: inc/assetloader.class.php
+msgid "Serial number already in the client's equipment."
+msgstr ""
+
+#: inc/assetloader.class.php
+msgid "This name is in the trash bin, and the line has no serial number."
+msgstr ""
+
+#: inc/assetloader.class.php
+msgid "Name already in the client's equipment, and the line has no serial number."
+msgstr ""
+
+#: inc/assetloader.class.php
+msgid "This serial number also exists in another entity."
+msgstr ""
+
+#: inc/assetloader.class.php
+#, php-format
+msgid "Same name as: %s."
+msgstr ""
+
+#: inc/assetloader.class.php
+#, php-format
+msgid "%1$s \"%2$s\" unknown: left empty."
+msgstr ""
+
+#: inc/assetloader.class.php
+#, php-format
+msgid "User \"%s\" not found: written in \"%s\"."
+msgstr ""
+
+#: inc/assetloader.class.php
+msgid "Created, but not attached to the contract."
+msgstr ""
+
+#: inc/assetloader.class.php
+msgid "Server"
+msgstr ""
+
+#: inc/assetloader.class.php
+msgid "Refused by the application."
+msgstr ""
+
+#: inc/assetimport.class.php
+msgid "Import equipment"
+msgstr ""
+
+#: inc/assetimport.class.php
+msgid "Choose the client."
+msgstr ""
+
+#: inc/assetimport.class.php
+msgid "This contract is not one of this client's."
+msgstr ""
+
+#: inc/assetimport.class.php
+msgid "Choose the Excel file to import."
+msgstr ""
+
+#: inc/assetimport.class.php
+msgid "There is no equipment in this file."
+msgstr ""
+
+#: inc/assetimport.class.php
+msgid "The file could not be kept for the next step."
+msgstr ""
+
+#: inc/assetimport.class.php
+msgid "This import has expired: send the file again."
+msgstr ""
+
+#: inc/assetimport.class.php
+msgid "Choose the client"
+msgstr ""
+
+#: inc/assetimport.class.php
+msgid "No contract"
+msgstr ""
+
+#: inc/assetimport.class.php
+msgid "Fill in the template"
+msgstr ""
+
+#: inc/assetimport.class.php
+msgid "One tab per kind of equipment, one piece of equipment per line. You or the client can fill it in."
+msgstr ""
+
+#: inc/assetimport.class.php
+msgid "Download the Excel template"
+msgstr ""
+
+#: inc/assetimport.class.php
+msgid "Client"
+msgstr ""
+
+#: inc/assetimport.class.php
+msgid "The imported equipment will be attached to it."
+msgstr ""
+
+#: inc/assetimport.class.php
+msgid "Send the file"
+msgstr ""
+
+#: inc/assetimport.class.php
+msgid "Excel file (.xlsx)"
+msgstr ""
+
+#: inc/assetimport.class.php
+msgid "Nothing is created yet: the next page shows what will be imported."
+msgstr ""
+
+#: inc/assetimport.class.php
+msgid "Checking…"
+msgstr ""
+
+#: inc/assetimport.class.php
+msgid "Check the file"
+msgstr ""
+
+#: inc/assetimport.class.php
+msgid "Before importing"
+msgstr ""
+
+#: inc/assetimport.class.php
+msgid "to create"
+msgstr ""
+
+#: inc/assetimport.class.php
+msgid "already there"
+msgstr ""
+
+#: inc/assetimport.class.php
+msgid "in error"
+msgstr ""
+
+#: inc/assetimport.class.php
+msgid "New values, added to the lists"
+msgstr ""
+
+#: inc/assetimport.class.php
+msgid "Lines to check"
+msgstr ""
+
+#: inc/assetimport.class.php
+#, php-format
+msgid "%d line without remark"
+msgid_plural "%d lines without remark"
+msgstr[0] ""
+msgstr[1] ""
+
+#: inc/assetimport.class.php
+msgid "Choose another file"
+msgstr ""
+
+#: inc/assetimport.class.php
+msgid "Importing…"
+msgstr ""
+
+#: inc/assetimport.class.php
+#, php-format
+msgid "Import %d piece of equipment"
+msgid_plural "Import %d pieces of equipment"
+msgstr[0] ""
+msgstr[1] ""
+
+#: inc/assetimport.class.php
+msgid "Nothing was imported"
+msgstr ""
+
+#: inc/assetimport.class.php
+#, php-format
+msgid "%d piece of equipment imported"
+msgid_plural "%d pieces of equipment imported"
+msgstr[0] ""
+msgstr[1] ""
+
+#: inc/assetimport.class.php
+msgid "Correct them in the file, then import it again: what is already there is not created twice."
+msgstr ""
+
+#: inc/assetimport.class.php
+msgid "Import another file"
+msgstr ""
+
+#: inc/assetimport.class.php
+msgid "To create"
+msgstr ""
+
+#: inc/assetimport.class.php
+msgid "Ignored"
+msgstr ""
+
+#: inc/assetimport.class.php
+msgid "Error"
+msgstr ""
+
+#: inc/assetimport.class.php
+msgid "Line"
+msgstr ""
+
+#: inc/assetimport.class.php
+msgid "Result"
+msgstr ""
+
+#: inc/assetimport.class.php
+msgid "Created"
+msgstr ""
+
+#: front/assetimport.php
+msgid "equipment-to-import"
+msgstr ""
+
+#: inc/assetimport.class.php
+#, php-format
+msgid "%d attached to the contract."
+msgid_plural "%d attached to the contract."
+msgstr[0] ""
+msgstr[1] ""

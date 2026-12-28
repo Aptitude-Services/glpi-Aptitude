@@ -1,0 +1,165 @@
+/**
+ * -------------------------------------------------------------------------
+ * Custom Branding – plugin GLPI
+ * -------------------------------------------------------------------------
+ *
+ * Page « Importer un parc » (voir inc/assetimport.class.php).
+ *
+ * @license   GPLv3+ https://www.gnu.org/licenses/gpl-3.0.html
+ * -------------------------------------------------------------------------
+ */
+
+.cb-import {
+    width: 100%;
+    max-width: 1264px;
+    margin: 0 auto;
+}
+
+.cb-import form.card {
+    max-width: 820px;
+    margin: 0 auto;
+}
+
+.cb-import h3 {
+    margin: 0 0 8px;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.cb-import__step {
+    display: flex;
+    gap: 16px;
+}
+
+.cb-import__step + .cb-import__step {
+    margin-top: 28px;
+}
+
+.cb-import__step > div {
+    flex: 1;
+    min-width: 0;
+}
+
+.cb-import__number {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--glpi-mainmenu-bg, #2f3f64);
+    color: var(--glpi-mainmenu-fg, #fff);
+    font-weight: 600;
+}
+
+.cb-import__step h3 {
+    line-height: 28px;
+}
+
+.cb-import__fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+}
+
+.cb-import__head {
+    display: block;
+}
+
+.cb-import__head p {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+    margin: 6px 0 0;
+    color: var(--tblr-secondary-color, #626c7a);
+}
+
+.cb-import__counts,
+.cb-import__done {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 0 0 24px;
+    padding: 0;
+    list-style: none;
+}
+
+.cb-import__count,
+.cb-import__done a {
+    display: block;
+    padding: 8px 16px;
+    border: 1px solid var(--tblr-border-color, #dadfe5);
+    border-radius: 8px;
+}
+
+.cb-import__count strong,
+.cb-import__done strong {
+    margin-inline-end: 4px;
+    font-size: 20px;
+}
+
+.cb-import__count--new strong {
+    color: var(--tblr-green, #2fb344);
+}
+
+.cb-import__count--error strong {
+    color: var(--tblr-red, #d63939);
+}
+
+.cb-import__values {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 4px 16px;
+    margin-bottom: 24px;
+}
+
+.cb-import__values dd {
+    margin: 0;
+}
+
+.cb-import__all {
+    margin-top: 16px;
+}
+
+.cb-import__all summary {
+    padding: 8px 0;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.cb-import__line {
+    white-space: nowrap;
+}
+
+.cb-import__result {
+    min-width: 260px;
+}
+
+.cb-import__mark {
+    display: inline-block;
+    padding: 0 8px;
+    border: 1px solid currentColor;
+    border-radius: 10px;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.cb-import__mark--new {
+    color: var(--tblr-green, #2fb344);
+}
+
+.cb-import__mark--error {
+    color: var(--tblr-red, #d63939);
+}
+
+.cb-import__mark--known {
+    color: var(--tblr-secondary-color, #626c7a);
+}
+
+.cb-import__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px;
+}
