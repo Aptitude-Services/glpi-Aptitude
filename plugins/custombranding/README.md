@@ -25,6 +25,8 @@ Personnalise l'identité visuelle de GLPI **sans modifier le cœur** de l'applic
 - palette : couleur primaire, texte sur primaire, liens, fond et texte du menu ; chaque
   couleur se choisit dans la fenêtre du navigateur ou se tape en code hexadécimal
   (`#1a2b3c`, `#abc`, avec ou sans `#`, minuscules acceptées) ;
+- police : dix polices au choix (Montserrat, Inter, Poppins, Roboto…), avec une graisse
+  réglable pour les titres, les boutons et le texte (voir ci-dessous) ;
 - nom de l'entité : un utilisateur voit son entité sans les entités parentes ni
   « (Arborescence) » (voir ci-dessous) ;
 - menu : masquer les entrées inutiles (PDU, Baies, Global…) ou une section entière
@@ -73,6 +75,40 @@ anonymes (mot de passe oublié, erreur de connexion…) gardent la présentation
   traduits (les traductions du plugin ne sont chargées qu'après `plugin_init`). Sans
   JavaScript, la page reste utilisable : le lien « Mot de passe oublié ? » reste sous le
   bouton.
+
+### Police et graisses
+
+Carte **Police** du formulaire de configuration. Une fois la police choisie, trois listes
+règlent sa graisse, avec un exemple mis à jour à chaque choix, avant l'enregistrement :
+
+| Liste | Graisses de GLPI remplacées | D'origine |
+|---|---|---|
+| Titres et texte en gras | 600 et 700 | SemiBold et Bold |
+| Boutons et noms des champs | 500 | Medium |
+| Texte | 400 | Regular |
+
+Polices proposées et graisses disponibles :
+
+| Police | Graisses |
+|---|---|
+| DM Sans, Inter, Montserrat, Montserrat Alternates, Poppins, Roboto, Work Sans | 100 à 900 |
+| Manrope, Plus Jakarta Sans | 200 à 800 |
+| Open Sans | 300 à 800 |
+
+La liste n'offre que les graisses de la police choisie. Inter est la police d'origine de
+GLPI : la choisir ici sert à régler ses graisses.
+
+Le plugin ne change pas les règles de GLPI : il sert un autre fichier pour la graisse
+demandée. Les écrans des autres plugins suivent donc aussi. Les autres graisses gardent leur
+propre fichier. Tout vient du serveur GLPI, rien d'un service extérieur, et le navigateur ne
+télécharge que les fichiers utilisés par la page (5 à 95 Ko chacun).
+
+Caractères couverts : langues d'Europe de l'Ouest et centrale. Pour les autres (cyrillique,
+grec…), le navigateur prend une police du poste. Les italiques ne sont pas embarqués : le
+navigateur penche lui-même le texte.
+
+Ajouter une police : déposer ses fichiers et sa licence dans `public/fonts/<clé>/`, puis
+ajouter une ligne à `PluginCustombrandingFont::FONTS`.
 
 ### Entrées du menu masquées
 
@@ -965,6 +1001,7 @@ custombranding/
 │   ├── entityprofiles.class.php  Espace client : profils créés par l'admin pour son entité
 │   ├── entitytitles.class.php  Espace client : fonctions créées par l'admin pour son entité
 │   ├── entitypath.class.php   Nom de l'entité active sans les entités parentes non habilitées
+│   ├── font.class.php         Police de l'interface : famille, graisse de chaque usage, aperçu
 │   ├── formulabadge.class.php Espace client : formule du client dans l'en-tête (plugin formule)
 │   ├── hometabs.class.php     Onglets de l'accueil masqués (configuration, style, script)
 │   ├── idprivacy.class.php    Espace client : identifiants internes masqués (listes, fiches, historique, courriels)
@@ -1022,6 +1059,7 @@ custombranding/
 │   ├── portal.css             Style du portail self-service moderne
 │   ├── portal.js              Barre du haut, menu actif, filtres / tri / pagination de l'accueil
 │   └── formtabs.js            Liste des petits écrans et onglet ouvert, fiches utilisateur, contrat et matériel
+├── public/fonts/              Polices proposées, un dossier par police avec sa licence
 ├── public/images/login-illustration.jpg   Illustration par défaut
 ├── public/css/header.css      En-tête : recherche unique, « Find menu » masqué, style de la cloche
 ├── public/js/assetimport.js   Importer un parc : contrats du client choisi
@@ -1344,6 +1382,7 @@ msgfmt locales/fr_FR.po -o locales/fr_FR.mo
 
 GPLv3+
 
-La police **Montserrat** (`public/fonts/montserrat/`, graisses 400 à 700) est distribuée
-sous licence SIL Open Font License 1.1 (`public/fonts/montserrat/OFL.txt`). Elle s'active
+Les polices de `public/fonts/` sont distribuées sous licence SIL Open Font License 1.1
+(fichier `OFL.txt` de chaque dossier). Inter, Poppins, Roboto, Open Sans, DM Sans, Plus
+Jakarta Sans, Manrope et Work Sans viennent des paquets npm `@fontsource`. Elles s'activent
 dans la carte **Police** du formulaire de configuration.

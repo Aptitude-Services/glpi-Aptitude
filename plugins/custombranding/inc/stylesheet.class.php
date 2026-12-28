@@ -467,29 +467,13 @@ class PluginCustombrandingStylesheet
      */
     private static function buildFontRules(): string
     {
-        $font = PluginCustombrandingConfig::getFont();
+        $font = PluginCustombrandingFont::getFont();
         if ($font === '') {
             return '';
         }
-        $family = PluginCustombrandingConfig::FONTS[$font];
-
-        // GLPI 11/12 servent « public/ » à la racine web du plugin ; GLPI 10 l'expose tel quel.
-        $base = PluginCustombrandingToolbox::getWebDir()
-            . (PluginCustombrandingToolbox::isGlpi11OrLater() ? '' : '/public')
-            . '/fonts/' . $font . '/';
-
-        $css = "/* Police de l'interface */\n";
-        foreach ([400 => 'Regular', 500 => 'Medium', 600 => 'SemiBold', 700 => 'Bold'] as $weight => $style) {
-            $url  = self::cssUrl($base . $family . '-' . $style . '.otf');
-            $css .= "@font-face {\n"
-                . "    font-family: \"{$family}\";\n"
-                . "    src: {$url} format(\"opentype\");\n"
-                . "    font-weight: {$weight};\n"
-                . "    font-style: normal;\n"
-                . "    font-display: swap;\n"
-                . "}\n";
-        }
-        $stack = '"' . $family . '", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        $family = PluginCustombrandingFont::FONTS[$font]['name'];
+        $css    = "/* Police de l'interface */\n" . PluginCustombrandingFont::getFontFaces($font);
+        $stack  = '"' . $family . '", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
 
         // Les icônes gardent leur police (« ti ti-… » de Tabler, « fa-… » de Font Awesome) :
         // GLPI pose parfois la classe « btn » sur l'icône elle-même (<i class="btn … ti ti-copy">,
@@ -670,7 +654,7 @@ class PluginCustombrandingStylesheet
      *
      * @return string
      */
-    private static function cssUrl(string $url): string
+    public static function cssUrl(string $url): string
     {
         return 'url("' . addcslashes(str_replace(["\r", "\n"], '', $url), "\"\\") . '")';
     }

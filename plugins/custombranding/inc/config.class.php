@@ -23,6 +23,8 @@ if (!defined('GLPI_ROOT')) {
  *  - logo_main, logo_reduced, login_logo, login_background, login_illustration, favicon :
  *    nom du fichier stocké (ex. « logo_main.png ») ou chaîne vide ;
  *  - color_* : couleur « #rrggbb » ou chaîne vide (= couleur native de GLPI) ;
+ *  - font_family, font_weight_* : police embarquée et graisse de chaque usage
+ *    (voir PluginCustombrandingFont), chaîne vide = police de GLPI, graisse d'origine ;
  *  - login_hide_help : « 1 » pour masquer le lien « Aide » des pages anonymes, sinon chaîne vide ;
  *  - login_footer_text : texte affiché à la place du copyright de GLPI sur la page de connexion
  *    (« {year} » = année en cours), chaîne vide = texte de GLPI ;
@@ -72,11 +74,6 @@ class PluginCustombrandingConfig
         'color_login_bg'   => '#f5f7fb',
     ];
 
-    /** Polices embarquées (public/fonts/<clé>/) => nom de famille CSS. */
-    public const FONTS = [
-        'montserrat' => 'Montserrat',
-    ];
-
     /** Longueur maximale du texte de copyright de la page de connexion (caractères). */
     public const FOOTER_MAX_LENGTH = 150;
 
@@ -96,7 +93,9 @@ class PluginCustombrandingConfig
         $keys = array_merge(
             PluginCustombrandingImage::getSlotKeys(),
             array_keys(self::COLORS),
-            ['font_family', 'login_hide_help', 'login_footer_text', 'login_hide_copyright', 'login_layout', 'menu_hidden', 'portal_layout', 'app_name', 'languages', 'dropdowns_hidden', PluginCustombrandingPortalmenu::CONFIG_KEY, PluginCustombrandingHometabs::CONFIG_KEY, PluginCustombrandingUserfields::CONFIG_KEY, PluginCustombrandingUsertabs::CONFIG_KEY, PluginCustombrandingContractfields::CONFIG_KEY, PluginCustombrandingContracttabs::CONFIG_KEY, PluginCustombrandingAssettabs::CONFIG_KEY, PluginCustombrandingComputerfields::CONFIG_KEY, PluginCustombrandingNetworkfields::CONFIG_KEY,PluginCustombrandingTicketfields::CONFIG_KEY, PluginCustombrandingTeamprofiles::CONFIG_KEY]
+            [PluginCustombrandingFont::CONFIG_KEY],
+            array_keys(PluginCustombrandingFont::USES),
+            ['login_hide_help', 'login_footer_text', 'login_hide_copyright', 'login_layout', 'menu_hidden', 'portal_layout', 'app_name', 'languages', 'dropdowns_hidden', PluginCustombrandingPortalmenu::CONFIG_KEY, PluginCustombrandingHometabs::CONFIG_KEY, PluginCustombrandingUserfields::CONFIG_KEY, PluginCustombrandingUsertabs::CONFIG_KEY, PluginCustombrandingContractfields::CONFIG_KEY, PluginCustombrandingContracttabs::CONFIG_KEY, PluginCustombrandingAssettabs::CONFIG_KEY, PluginCustombrandingComputerfields::CONFIG_KEY, PluginCustombrandingNetworkfields::CONFIG_KEY,PluginCustombrandingTicketfields::CONFIG_KEY, PluginCustombrandingTeamprofiles::CONFIG_KEY]
         );
         return array_fill_keys($keys, '');
     }
@@ -188,17 +187,6 @@ class PluginCustombrandingConfig
             return '';
         }
         return mb_substr(trim($text), 0, $max_length, 'UTF-8');
-    }
-
-    /**
-     * Police configurée, revalidée à la lecture.
-     *
-     * @return string clé de self::FONTS ou chaîne vide (police native de GLPI)
-     */
-    public static function getFont(): string
-    {
-        $font = self::get('font_family');
-        return isset(self::FONTS[$font]) ? $font : '';
     }
 
     /**
@@ -382,11 +370,8 @@ class PluginCustombrandingConfig
             $values[$key] = $color;
         }
 
-        // 2. Police : seules les polices embarquées sont acceptées.
-        if (array_key_exists('font_family', $post)) {
-            $font = (string) $post['font_family'];
-            $values['font_family'] = isset(self::FONTS[$font]) ? $font : '';
-        }
+        // 2. Police et graisses : seules les variantes embarquées sont acceptées.
+        $values = array_merge($values, PluginCustombrandingFont::buildFromPost($post));
 
         // 3. Page de connexion : case non cochée => lien « Aide » natif de GLPI.
         $values['login_hide_help']      = empty($post['login_hide_help']) ? '' : '1';
@@ -612,31 +597,7 @@ class PluginCustombrandingConfig
         echo '</div></div>';
 
         // --- Police ---------------------------------------------------------------
-        $current_font = self::getFont();
-        echo '<div class="card mb-3">';
-        echo '<div class="card-header"><h3 class="card-title"><i class="ti ti-typography me-2"></i>'
-            . PluginCustombrandingToolbox::e(__('Font', 'custombranding')) . '</h3></div>';
-        echo '<div class="card-body">';
-        echo '<div class="row g-3 align-items-center py-2">';
-        echo '<div class="col-12 col-lg-4">';
-        echo '<label class="form-label fw-bold mb-1" for="custombranding_font_family">'
-            . PluginCustombrandingToolbox::e(__('Interface font', 'custombranding')) . '</label>';
-        echo '<div class="small text-muted">'
-            . PluginCustombrandingToolbox::e(__('All pages, including login.', 'custombranding')) . '</div>';
-        echo '</div>';
-        echo '<div class="col-12 col-lg-8">';
-        echo '<select class="form-select" id="custombranding_font_family" name="font_family" style="max-width: 20rem;">';
-        echo '<option value=""' . ($current_font === '' ? ' selected' : '') . '>'
-            . PluginCustombrandingToolbox::e(__('GLPI default', 'custombranding')) . '</option>';
-        foreach (self::FONTS as $key => $family) {
-            echo '<option value="' . PluginCustombrandingToolbox::e($key) . '"' . ($current_font === $key ? ' selected' : '')
-                . ' style="font-family: ' . PluginCustombrandingToolbox::e($family) . ', sans-serif;">'
-                . PluginCustombrandingToolbox::e($family) . '</option>';
-        }
-        echo '</select>';
-        echo '</div>';
-        echo '</div>';
-        echo '</div></div>';
+        PluginCustombrandingFont::showFormCard();
 
         // --- Page de connexion ----------------------------------------------------
         $hide_help = self::isHelpLinkHidden();

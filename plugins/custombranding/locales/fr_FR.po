@@ -1518,3 +1518,27 @@ msgid "%d attached to the contract."
 msgid_plural "%d attached to the contract."
 msgstr[0] "%d rattaché au contrat."
 msgstr[1] "%d rattachés au contrat."
+
+#: inc/font.class.php
+msgid "Buttons and field names"
+msgstr "Boutons et noms des champs"
+
+#: inc/font.class.php
+msgid "Create a ticket"
+msgstr "Créer un ticket"
+
+#: inc/font.class.php
+msgid "Text"
+msgstr "Texte"
+
+#: inc/font.class.php
+msgid "Tickets in progress"
+msgstr "Tickets en cours"
+
+#: inc/font.class.php
+msgid "Titles and bold text"
+msgstr "Titres et texte en gras"
+
+#: inc/font.class.php
+msgid "Your request is being handled."
+msgstr "Votre demande est en cours de traitement."
