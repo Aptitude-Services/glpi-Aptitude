@@ -6,6 +6,7 @@
  * En-tête de GLPI, pour tous les profils (GLPI 12) : sans « Chercher dans le menu », une seule
  * recherche par page, et la cloche (voir public/js/bell.js et inc/bell.class.php).
  * Menu : logo au centre de la colonne. Listes : icônes de droite sur une seule ligne.
+ * Formulaires : zone « pièces jointes » à la largeur du téléphone.
  *
  * @license   GPLv3+ https://www.gnu.org/licenses/gpl-3.0.html
  * -------------------------------------------------------------------------
@@ -65,6 +66,17 @@ body:has(#page :is(.search-form.border, .cb-portal, [data-glpi-service-catalog-f
     flex-wrap: nowrap !important;
     align-items: center;
     white-space: nowrap !important;
+}
+
+/*
+ * Téléphone : la zone « pièces jointes » d'un formulaire reste dans le cadre. Sans cela, le bloc de
+ * la question garde la largeur du bouton de choix de fichier et dépasse à droite. 16rem : deux
+ * questions côte à côte passent toujours l'une sous l'autre au lieu d'être écrasées.
+ */
+@media (max-width: 575.98px) {
+    [data-glpi-form-renderer-horizontal-blocks] > section:has(.fileupload:not(.only-uploaded-files)) {
+        min-width: min(100%, 16rem);
+    }
 }
 
 /* Cloche ------------------------------------------------------------------------------------ */
