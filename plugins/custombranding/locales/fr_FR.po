@@ -1641,3 +1641,15 @@ msgstr "Pour un matériel qui n'entre dans aucun type de la liste. Visible par c
 #: inc/assettypes.class.php
 msgid "Plural name (menu)"
 msgstr "Nom au pluriel (menu)"
+
+#: inc/clientassets.class.php
+msgid "Your equipment"
+msgstr "Vos équipements"
+
+#: inc/clientassets.class.php
+msgid "Type not specified"
+msgstr "Type non précisé"
+
+#: inc/clientassets.class.php
+msgid "No equipment registered yet."
+msgstr "Aucun équipement enregistré pour le moment."

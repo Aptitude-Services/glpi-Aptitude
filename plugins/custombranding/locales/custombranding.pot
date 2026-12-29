@@ -1641,3 +1641,15 @@ msgstr ""
 #: inc/assettypes.class.php
 msgid "Plural name (menu)"
 msgstr ""
+
+#: inc/clientassets.class.php
+msgid "Your equipment"
+msgstr ""
+
+#: inc/clientassets.class.php
+msgid "Type not specified"
+msgstr ""
+
+#: inc/clientassets.class.php
+msgid "No equipment registered yet."
+msgstr ""

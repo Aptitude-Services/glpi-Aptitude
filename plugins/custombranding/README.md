@@ -505,7 +505,8 @@ Elle ne change que l'interface simplifiée (profil Self-Service) :
   formulaires, catalogue de services) ;
 - **accueil** : quatre indicateurs (tickets en cours avec demandes / incidents et part prise
   en charge, tickets en attente d'action, résolus ce mois avec l'écart au mois dernier,
-  temps moyen de prise en charge sur 90 jours), puis le tableau *Tickets récents* :
+  temps moyen de prise en charge sur 90 jours), la carte *Vos équipements* (voir plus bas), puis
+  le tableau *Tickets récents* :
   onglets En cours / En attente / Résolus-clos, filtres texte, statut et date de création, tri par
   colonne, pagination 10 / 25 / 50, clic sur la ligne pour ouvrir le ticket. Colonnes : référence,
   titre, type, date d'ouverture, demandeur, priorité, dernière modification, statut.
@@ -514,6 +515,20 @@ Les tickets et les chiffres sont ceux que l'utilisateur voit dans GLPI (mêmes c
 la liste *Mes tickets* et les tableaux de bord : demandeur, observateur, groupe, validation
 selon le profil ; entités actives). L'accueil affiche les 500 tickets modifiés le plus
 récemment ; au-delà, un message renvoie vers la recherche avancée.
+
+**Vos équipements** (`inc/clientassets.class.php`) : nombre total, nombre par type de matériel
+(Matériel réseau, Imprimantes…) et, dans chacun, par type renseigné sur les fiches (Switch,
+Pare-feu…).
+
+- Types comptés : ceux du menu *Parc*, types ajoutés compris, sauf ceux décochés dans l'onglet
+  *Types* de l'entité (les ordinateurs, sans réglage). L'admin client et l'utilisateur lisent
+  donc les mêmes chiffres. Logiciels, câbles, cartouches et consommables ne sont pas comptés.
+- Entités actives, sans la corbeille ni les gabarits : chaque nombre est celui de la liste qu'il
+  ouvre. L'utilisateur, qui n'a pas accès aux listes, n'a pas de lien.
+- La carte est absente si le profil ne peut voir aucun type : droit de lecture pour l'admin client,
+  « éléments associables à un ticket » (profil, onglet *Assistance*) pour l'utilisateur.
+
+Fonctionnement :
 
 - Tableau de bord : hook `display_central` (`inc/portal.class.php`), rendu côté serveur ;
   le tableau reste lisible sans JavaScript (tous les tickets, sans filtre).
@@ -1041,6 +1056,7 @@ custombranding/
 │   ├── bell.class.php         Cloche de l'en-tête : groupes et tickets affichés
 │   ├── bellread.class.php     Cloche : ce que chaque utilisateur a déjà vu
 │   ├── clientaccount.class.php  Espace client : compte client (sans habilitation sur la racine)
+│   ├── clientassets.class.php  Portail : carte « Vos équipements » de l'accueil
 │   ├── clientchoice.class.php  Un client à la fois : page de choix et pages de blocage
 │   ├── clientlist.class.php   Un client à la fois : clients d'un ingénieur, nombres de tickets
 │   ├── clientpages.class.php  Espace client : menus et pages fermés à l'admin client, son accueil
@@ -1292,6 +1308,9 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
     la fenêtre sous 992 px (menu natif, tableau défilant horizontalement). Cocher
     *Réservations* et *Foire aux questions* dans *Entrées masquées du menu* : elles
     disparaissent du menu à la page suivante, `front/helpdesk.faq.php` s'ouvre toujours.
+    **Vos équipements** : en admin client, chaque nombre est celui de la liste qu'il ouvre ;
+    décocher un type dans l'onglet *Types* de l'entité le retire de la carte, aussi pour un
+    Self-Service.
     Désactiver l'option : retour à l'accueil de GLPI.
 15. **Langues** : choisir *Français* et *English*, enregistrer : le menu utilisateur et
     *Mon compte > Préférences* (onglet chargé après la page) ne proposent plus que ces deux

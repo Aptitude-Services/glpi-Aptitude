@@ -736,7 +736,7 @@ class PluginCustombrandingPortal
     }
 
     /**
-     * Tableau de bord : indicateurs puis tableau des tickets.
+     * Tableau de bord : indicateurs, équipements, puis tableau des tickets.
      *
      * @param array $tickets
      * @param array $stats
@@ -771,6 +771,7 @@ class PluginCustombrandingPortal
 
         $html  = '<section class="cb-portal" data-cb-portal aria-label="' . self::e(__('Dashboard')) . '">';
         $html .= self::renderKpis($stats);
+        $html .= PluginCustombrandingClientassets::render();
         $html .= self::renderTicketsCard($rows, $counts, $statuses, count($tickets));
         $html .= '</section>';
         return $html;
