@@ -268,7 +268,7 @@ TWIG;
         if (!isset($choices[$family]['items'][$value])) {
             return null;
         }
-        if (preg_match('/^(?<itemtype>[A-Za-z\\\\]+)_(?<id>\d+)$/', $value, $parts) !== 1) {
+        if (preg_match('/^(?<itemtype>[A-Za-z0-9_\\\\]+)_(?<id>\d+)$/', $value, $parts) !== 1) {
             return null;
         }
         return self::getItem(['itemtype' => $parts['itemtype'], 'items_id' => $parts['id']]);

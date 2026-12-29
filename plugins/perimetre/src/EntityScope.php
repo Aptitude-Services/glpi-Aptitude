@@ -25,11 +25,17 @@ use function Safe\json_encode;
  *
  * Une ligne par entité qui a son propre réglage ; sans ligne, l'entité suit
  * son entité parente, et l'entité racine sans ligne propose toutes les familles.
+ *
+ * Un type ajouté à GLPI après l'enregistrement est proposé tant qu'il n'a pas été décoché : décoché,
+ * il est enregistré précédé de REFUSED (["server","-asset_8"]).
  */
 class EntityScope extends CommonDBTM
 {
     // Pas de redéclaration de $rightname (typée en GLPI 12, non typée en 11) :
     // les droits sont ceux de l'entité (Entity::canUpdate()).
+
+    /** Devant la clé d'un type ajouté : décoché. */
+    private const REFUSED = '-';
 
     /** @var array<int, list<string>> */
     private static array $families_cache = [];
@@ -88,7 +94,12 @@ class EntityScope extends CommonDBTM
         if (!is_array($families)) {
             return [];
         }
-        return array_values(array_intersect(Family::keys(), $families));
+        return array_values(array_filter(
+            Family::keys(),
+            static fn(string $key) => Family::isAdded($key)
+                ? !in_array(self::REFUSED . $key, $families, true)
+                : in_array($key, $families, true)
+        ));
     }
 
     /**
@@ -299,10 +310,11 @@ TWIG;
             return true;
         }
 
-        $families = array_values(array_intersect(
-            Family::keys(),
-            array_map('strval', (array) ($post['families'] ?? []))
-        ));
+        $checked  = array_map('strval', (array) ($post['families'] ?? []));
+        $families = array_values(array_intersect(Family::keys(), $checked));
+        foreach (array_diff(array_filter(Family::keys(), Family::isAdded(...)), $checked) as $key) {
+            $families[] = self::REFUSED . $key;
+        }
         $input = ['families' => json_encode($families)];
 
         if ($existing) {

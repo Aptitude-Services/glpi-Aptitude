@@ -15,6 +15,12 @@ Dans « Signaler un incident » / « Demander un service », la question **Équi
    s'il n'y en a qu'une, elle est déjà choisie ;
 2. la liste de **ses** équipements de cette famille (recherche possible), avec le lieu.
 
+Un type ajouté à GLPI (*Configuration > Actifs personnalisés*, ou onglet *Types* d'une entité avec
+le plugin custombranding) est une famille de plus, avec son nom et son icône. Il est proposé dès que
+le client a un équipement de ce type, même si le réglage du client a été enregistré avant ; pour ne
+pas le proposer, le décocher dans l'onglet *Formulaire de ticket*. L'onglet *Types* de
+custombranding règle seulement ce que l'Admin client voit dans le menu *Parc*, pas ce formulaire.
+
 L'équipement choisi est rattaché au ticket (section « Éléments »), ce qui permet aussi au plugin
 **formule** de retrouver le contrat qui le couvre, et ses ingénieurs responsables.
 
@@ -63,7 +69,8 @@ php bin/console cache:clear
 
 ## Limites connues
 
-- Familles fixes (5). Écrans, périphériques, logiciels : à ajouter dans `src/Family.php` si besoin.
+- Types d'origine de GLPI : 5 familles fixes. Écrans, périphériques, logiciels : à ajouter dans
+  `src/Family.php` si besoin. Les types ajoutés le sont tout seuls.
 - La question liste tout le parc du client, quel que soit le réglage « Matériel de l'utilisateur »
   du profil (c'était déjà le cas avec les questions « Équipement » précédentes).
 - Un technicien qui remplit le formulaire sur l'entité racine voit le parc de tous les clients
@@ -79,7 +86,7 @@ php bin/console cache:clear
 |---|---|
 | `setup.php` | Onglet d'entité, page de configuration, question et champ de destination |
 | `hook.php` | Table `glpi_plugin_perimetre_entityscopes` (une ligne par entité réglée), purge |
-| `src/Family.php` | Les 5 familles, types « serveurs », parc d'un client, choix proposés à la session |
+| `src/Family.php` | Les 5 familles et les types ajoutés, types « serveurs », parc d'un client, choix proposés à la session |
 | `src/EntityScope.php` | Réglage par entité (héritage) et onglet « Formulaire de ticket » |
 | `src/QuestionTypeClientEquipment.php` | Question « Équipement du client » : affichage, contrôle, réponse |
 | `src/ClientEquipmentField.php` (+ `Config`) | Destination : rattache l'équipement au ticket |

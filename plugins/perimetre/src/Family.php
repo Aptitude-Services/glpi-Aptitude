@@ -13,6 +13,7 @@ namespace GlpiPlugin\Perimetre;
 use Computer;
 use ComputerType;
 use Config;
+use Glpi\Asset\AssetDefinitionManager;
 use NetworkEquipment;
 use Phone;
 use Printer;
@@ -27,6 +28,9 @@ use function Safe\json_encode;
  * Une famille = un type GLPI, sauf les ordinateurs, coupés en deux selon leur
  * type d'ordinateur : serveurs (physiques et virtuels) et postes de travail.
  * Sans ce découpage, retirer les postes d'un client retirerait aussi ses serveurs.
+ *
+ * Les types ajoutés à GLPI (« Actifs personnalisés », ou onglet « Types » d'une entité avec le
+ * plugin custombranding) sont chacun une famille de plus.
  */
 final class Family
 {
@@ -35,6 +39,9 @@ final class Family
     public const NETWORK     = 'network';
     public const PRINTER     = 'printer';
     public const PHONE       = 'phone';
+
+    /** Clé d'un type ajouté : ce préfixe et le numéro de sa définition, jamais réutilisé par GLPI. */
+    private const ADDED_PREFIX = 'asset_';
 
     private const CONFIG_CONTEXT      = 'plugin:perimetre';
     private const CONFIG_SERVER_TYPES = 'server_computertypes';
@@ -45,12 +52,16 @@ final class Family
     /** @var list<int>|null */
     private static ?array $server_type_ids = null;
 
+    /** @var array<string, array<string, array{itemtype: class-string, label: string, one: string, icon: string}>> langue => les 5 familles */
+    private static array $fixed = [];
+
     /**
      * @return array<string, array{itemtype: class-string, label: string, one: string, icon: string}>
      */
     public static function all(): array
     {
-        return [
+        // Gardées pour la requête : sans fichier de traduction, GLPI le recherche à chaque texte.
+        self::$fixed[(string) Session::getLanguage()] ??= [
             self::WORKSTATION => [
                 'itemtype' => Computer::class,
                 'label'    => __('Postes de travail', 'perimetre'),
@@ -82,6 +93,32 @@ final class Family
                 'icon'     => 'ti ti-phone',
             ],
         ];
+
+        return self::$fixed[(string) Session::getLanguage()] + self::added();
+    }
+
+    /**
+     * Types ajoutés à GLPI et actifs.
+     *
+     * @return array<string, array{itemtype: class-string, label: string, one: string, icon: string}>
+     */
+    private static function added(): array
+    {
+        $families = [];
+        foreach (AssetDefinitionManager::getInstance()->getDefinitions(true) as $definition) {
+            $families[self::ADDED_PREFIX . $definition->getID()] = [
+                'itemtype' => $definition->getAssetClassName(),
+                'label'    => $definition->getTranslatedName(Session::getPluralNumber()),
+                'one'      => $definition->getTranslatedName(1),
+                'icon'     => $definition->getCustomObjectIcon(),
+            ];
+        }
+        return $families;
+    }
+
+    public static function isAdded(string $family): bool
+    {
+        return str_starts_with($family, self::ADDED_PREFIX);
     }
 
     /**
@@ -163,8 +200,10 @@ final class Family
      */
     private static function familyCriteria(string $family): array
     {
-        $table = self::all()[$family]['itemtype']::getTable();
-        $where = [
+        $itemtype = self::all()[$family]['itemtype'];
+        $table    = $itemtype::getTable();
+        // Les types ajoutés partagent une même table : critère propre à chacun.
+        $where = $itemtype::getSystemSQLCriteria($table) + [
             "$table.is_deleted"  => 0,
             "$table.is_template" => 0,
         ];
