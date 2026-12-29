@@ -27,6 +27,7 @@ use GlpiPlugin\Formule\LicenseAlert;
 use GlpiPlugin\Formule\NotificationTargetContractAlert;
 use GlpiPlugin\Formule\SlaObjective;
 use GlpiPlugin\Formule\SlmCoverage;
+use GlpiPlugin\Formule\TicketSla;
 
 /**
  * Tables du plugin (ordre de création ; suppression dans l'ordre inverse).
@@ -1044,7 +1045,7 @@ function plugin_formule_ruleCollectionPrepareInputDataForProcess(array $params):
         return [];
     }
     $input = $params['values']['input'] ?? [];
-    return [Coverage::RULE_CRITERION => Coverage::contractTypeForTicketInput($input)];
+    return [Coverage::RULE_CRITERION => TicketSla::contractTypeForRules($input)];
 }
 
 // -------------------------------------------------------------------------
@@ -1139,11 +1140,14 @@ function plugin_formule_item_ticket_add(Item_Ticket $link): void
 
 function plugin_formule_ticket_contract_add(Ticket_Contract $link): void
 {
+    // Les délais d'abord : l'ingénieur prévenu ensuite reçoit les bonnes échéances.
+    TicketSla::afterContractLinked($link);
     ContractEngineer::afterContractLinked($link);
 }
 
 function plugin_formule_ticket_contract_purge(Ticket_Contract $link): void
 {
+    TicketSla::afterContractUnlinked($link);
     ContractEngineer::afterContractUnlinked($link);
 }
 

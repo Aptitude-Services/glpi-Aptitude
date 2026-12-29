@@ -491,6 +491,12 @@ final class ContractEngineer
         }
     }
 
+    /** Ticket en cours de création : les contrats qu'on y lie viennent de lui. */
+    public static function isCreatingTicket(): bool
+    {
+        return self::$creating_ticket;
+    }
+
     /** Hook « item_add » du ticket : contrats, équipements et acteurs sont enregistrés. */
     public static function afterAddTicket(Ticket $ticket): void
     {

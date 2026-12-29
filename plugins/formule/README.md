@@ -181,7 +181,8 @@ Les 23 critères sont créés à ce moment-là (sauf ceux qui existent déjà, m
 Les tables ne changent pas.
 | Type de contrat obligatoire (formule active) | Hook `pre_item_add` / `pre_item_update` du contrat |
 | Référence `APT<n>-<JJMM>/COM/<AAAA>`, compteur journalier, figée | `src/Reference.php`, écrite dans le champ natif « Numéro » |
-| Critère de règle « Formule du contrat » | Règles métier des tickets (`hook.php`, `src/Coverage.php`) |
+| Critère de règle « Formule du contrat ». Ticket sans contrat connu : formule du contrat en cours de l'entité ; s'il y en a plusieurs, celle dont l'échéance est la plus proche (à égalité, la 24x7). Le contrat n'est pas rattaché au ticket, et l'ouverture hors des heures couvertes n'est pas bloquée pour autant | Règles métier des tickets (`hook.php`, `src/TicketSla.php`) |
+| Contrat rattaché à un ticket déjà ouvert (à la main, ou par un équipement ajouté) : ses délais remplacent les précédents, comptés depuis l'ouverture du ticket. Un SLA ou une échéance choisis à la main restent ; un ticket résolu ne change pas | Hooks `item_add` et `item_purge` de `Ticket_Contract` (`src/TicketSla.php`) |
 | Contrat du ticket déduit de l'équipement : le ticket prend le contrat qui liste l'équipement dans son onglet « Éléments » (contrat non supprimé, non échu, de l'entité du ticket ou d'une entité parente récursive). Un contrat choisi à la main reste prioritaire ; sans équipement couvert, GLPI garde le contrat par défaut de l'entité | Hook `pre_item_add` du ticket (avant les règles métier, donc SLA de la bonne formule) et hook `item_add` de `Item_Ticket` pour un équipement ajouté plus tard à un ticket sans contrat (`src/ItemContract.php`) |
 | Blocage hors couverture (client) / marquage (technicien) | Hook `pre_item_add` du ticket (`src/Coverage.php`) |
 | Ouverture limitée à P3/P4, escalade P2/P1 justifiée (suivi privé). Le contrôle porte sur la priorité que GLPI enregistrera, y compris celle qu'il recalcule quand l'urgence ou l'impact change ; en cas de refus, l'urgence et l'impact saisis sont aussi abandonnés | Hooks du ticket (`src/Coverage.php`) |
@@ -200,6 +201,7 @@ Les tables ne changent pas.
    « Formule du contrat = GOLD » ET « Priorité = Très haute » → SLA « GOLD – P1 – Délai de réponse » + « GOLD – P1 – Délai de résolution »,
    à la création et à la mise à jour (l'escalade recalcule les échéances). Ne pas les modifier à la main.
 6. **Contrat par défaut de l'entité** (onglet Assistance de l'entité) : rattache le contrat aux tickets du client.
+   Facultatif pour les SLA : sans lui, un ticket sans équipement prend les délais d'un contrat en cours du client.
 7. **Matrice de priorité** (Configuration > Générale > Assistance) : aucune combinaison
    urgence × impact accessible au client ne doit dépasser *Moyenne* (P3).
    Le plugin ramène à P3 une priorité saisie plus haute, mais la matrice est calculée après son contrôle.

@@ -754,6 +754,12 @@ JS);
         return $ids;
     }
 
+    /** SLA GLPI créé depuis un onglet « Objectifs SLA », et non à la main. */
+    public static function isManagedSla(int $slas_id): bool
+    {
+        return $slas_id > 0 && countElementsInTable(self::TARGETS_TABLE, ['slas_id' => $slas_id]) > 0;
+    }
+
     /**
      * Crée ou remplace une règle métier des tickets (critères et actions refaits).
      *
