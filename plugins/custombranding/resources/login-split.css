@@ -68,10 +68,10 @@ body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) > * {
     min-width: 0;
 }
 
-/* ---------- Logo : centré entre le haut de la carte et le formulaire ---------- */
+/* ---------- Logo et texte facultatif : centrés entre le haut de la carte et le formulaire ---------- */
 body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) > .text-center:first-child {
     display: grid;
-    align-items: center;
+    align-content: center;
     margin: 0 !important;
     padding: 44px 40px !important;
     background: none !important;
@@ -85,6 +85,13 @@ body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) .glpi-l
     height: 38px !important;
     margin: 0 auto !important;
     object-fit: contain;
+}
+/* Texte sous le logo : son contenu est ajouté par le plugin quand il est renseigné. */
+body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) > .text-center:first-child::after {
+    padding: 10px 0 0;
+    font-size: 0.875rem;
+    line-height: 1.4;
+    color: #4b5563;
 }
 
 /* ---------- Formulaire ---------- */

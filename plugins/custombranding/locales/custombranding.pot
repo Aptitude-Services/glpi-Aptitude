@@ -811,6 +811,14 @@ msgstr ""
 msgid "Wednesday"
 msgstr ""
 
+#: inc/config.class.php
+msgid "Text under the logo"
+msgstr ""
+
+#: inc/config.class.php
+msgid "Your business in a few words"
+msgstr ""
+
 #: inc/config.class.php:102
 msgid "When there is no background image."
 msgstr ""

@@ -27,6 +27,7 @@ if (!defined('GLPI_ROOT')) {
  *    (voir PluginCustombrandingFont), chaîne vide = police de GLPI, graisse d'origine ;
  *  - font_size : « original » pour ne pas adapter la taille à la police, chaîne vide = adaptée ;
  *  - login_hide_help : « 1 » pour masquer le lien « Aide » des pages anonymes, sinon chaîne vide ;
+ *  - login_tagline : texte affiché sous le logo de la page de connexion, chaîne vide = aucun texte ;
  *  - login_footer_text : texte affiché à la place du copyright de GLPI sur la page de connexion
  *    (« {year} » = année en cours), chaîne vide = texte de GLPI ;
  *  - login_hide_copyright : « 1 » pour n'afficher aucun copyright (le texte ci-dessus est ignoré) ;
@@ -75,6 +76,9 @@ class PluginCustombrandingConfig
         'color_login_bg'   => '#f5f7fb',
     ];
 
+    /** Longueur maximale du texte sous le logo de la page de connexion (caractères). */
+    public const TAGLINE_MAX_LENGTH = 80;
+
     /** Longueur maximale du texte de copyright de la page de connexion (caractères). */
     public const FOOTER_MAX_LENGTH = 150;
 
@@ -96,7 +100,7 @@ class PluginCustombrandingConfig
             array_keys(self::COLORS),
             [PluginCustombrandingFont::CONFIG_KEY, PluginCustombrandingFont::SIZE_KEY],
             array_keys(PluginCustombrandingFont::USES),
-            ['login_hide_help', 'login_footer_text', 'login_hide_copyright', 'login_layout', 'menu_hidden', 'portal_layout', 'app_name', 'languages', 'dropdowns_hidden', PluginCustombrandingPortalmenu::CONFIG_KEY, PluginCustombrandingHometabs::CONFIG_KEY, PluginCustombrandingUserfields::CONFIG_KEY, PluginCustombrandingUsertabs::CONFIG_KEY, PluginCustombrandingContractfields::CONFIG_KEY, PluginCustombrandingContracttabs::CONFIG_KEY, PluginCustombrandingAssettabs::CONFIG_KEY, PluginCustombrandingComputerfields::CONFIG_KEY, PluginCustombrandingNetworkfields::CONFIG_KEY,PluginCustombrandingTicketfields::CONFIG_KEY, PluginCustombrandingTeamprofiles::CONFIG_KEY, PluginCustombrandingClienttypes::CONFIG_KEY]
+            ['login_hide_help', 'login_tagline', 'login_footer_text', 'login_hide_copyright', 'login_layout', 'menu_hidden', 'portal_layout', 'app_name', 'languages', 'dropdowns_hidden', PluginCustombrandingPortalmenu::CONFIG_KEY, PluginCustombrandingHometabs::CONFIG_KEY, PluginCustombrandingUserfields::CONFIG_KEY, PluginCustombrandingUsertabs::CONFIG_KEY, PluginCustombrandingContractfields::CONFIG_KEY, PluginCustombrandingContracttabs::CONFIG_KEY, PluginCustombrandingAssettabs::CONFIG_KEY, PluginCustombrandingComputerfields::CONFIG_KEY, PluginCustombrandingNetworkfields::CONFIG_KEY,PluginCustombrandingTicketfields::CONFIG_KEY, PluginCustombrandingTeamprofiles::CONFIG_KEY, PluginCustombrandingClienttypes::CONFIG_KEY]
         );
         return array_fill_keys($keys, '');
     }
@@ -140,6 +144,16 @@ class PluginCustombrandingConfig
     public static function isCopyrightHidden(): bool
     {
         return self::get('login_hide_copyright') === '1';
+    }
+
+    /**
+     * Texte affiché sous le logo de la page de connexion (activité, slogan…).
+     *
+     * @return string texte brut (non échappé) ou chaîne vide (aucun texte)
+     */
+    public static function getLoginTagline(): string
+    {
+        return self::cleanLine(self::get('login_tagline'), self::TAGLINE_MAX_LENGTH);
     }
 
     /**
@@ -380,22 +394,29 @@ class PluginCustombrandingConfig
         $values['login_layout']         = empty($post['login_layout_split']) ? '' : 'split';
         $values['portal_layout']        = empty($post['portal_layout_modern']) ? '' : 'modern';
 
-        // Texte de copyright. GLPI 10 transmet $_POST échappé pour SQL et encodé en HTML,
-        // et attend des valeurs déjà échappées pour SQL : on nettoie le texte réellement saisi.
-        // GLPI 11 et 12 transmettent le texte brut et l'échappent eux-mêmes.
-        if (array_key_exists('login_footer_text', $post)) {
+        // Texte sous le logo et texte de copyright. GLPI 10 transmet $_POST échappé pour SQL et
+        // encodé en HTML, et attend des valeurs déjà échappées pour SQL : on nettoie le texte
+        // réellement saisi. GLPI 11 et 12 transmettent le texte brut et l'échappent eux-mêmes.
+        $login_texts = [
+            'login_tagline'     => self::TAGLINE_MAX_LENGTH,
+            'login_footer_text' => self::FOOTER_MAX_LENGTH,
+        ];
+        foreach ($login_texts as $key => $max_length) {
+            if (!array_key_exists($key, $post)) {
+                continue;
+            }
             $is_glpi10 = !PluginCustombrandingToolbox::isGlpi11OrLater();
-            $text      = (string) $post['login_footer_text'];
+            $text      = (string) $post[$key];
             if ($is_glpi10) {
                 $text = html_entity_decode(stripslashes($text), ENT_QUOTES | ENT_HTML5, 'UTF-8');
             }
-            $text = self::cleanFooterText($text);
+            $text = self::cleanLine($text, $max_length);
             if ($is_glpi10) {
                 /** @var \DBmysql $DB */
                 global $DB;
                 $text = $DB->escape($text);
             }
-            $values['login_footer_text'] = $text;
+            $values[$key] = $text;
         }
 
         // Nom de l'application : GLPI 11 et 12 seulement (le champ est désactivé en GLPI 10,
@@ -617,6 +638,18 @@ class PluginCustombrandingConfig
             . ' name="login_layout_split" value="1"' . (self::isLoginSplit() ? ' checked' : '') . '>'
             . '<span class="form-check-label">' . PluginCustombrandingToolbox::e(__('Use this layout', 'custombranding')) . '</span>'
             . '</label>';
+        echo '</div>';
+        echo '</div>';
+        echo '<div class="row g-3 align-items-center py-2 border-bottom">';
+        echo '<div class="col-12 col-lg-4">';
+        echo '<label class="form-label fw-bold mb-0" for="custombranding_login_tagline">'
+            . PluginCustombrandingToolbox::e(__('Text under the logo', 'custombranding')) . '</label>';
+        echo '</div>';
+        echo '<div class="col-12 col-lg-8">';
+        echo '<input type="text" class="form-control" id="custombranding_login_tagline" name="login_tagline"'
+            . ' maxlength="' . self::TAGLINE_MAX_LENGTH . '" style="max-width: 30rem;"'
+            . ' value="' . PluginCustombrandingToolbox::e(self::getLoginTagline()) . '"'
+            . ' placeholder="' . PluginCustombrandingToolbox::e(__('Your business in a few words', 'custombranding')) . '">';
         echo '</div>';
         echo '</div>';
         echo '<div class="row g-3 align-items-center py-2 border-bottom">';

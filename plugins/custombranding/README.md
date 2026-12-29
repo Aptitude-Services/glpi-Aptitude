@@ -15,6 +15,8 @@ Personnalise l'identité visuelle de GLPI **sans modifier le cœur** de l'applic
   « Source de connexion » se masque, elle, par l'option native de GLPI
   (*Configuration > Générale > Configuration générale*, « Afficher la liste des sources
   d'authentification sur la page de login ») ;
+- texte sous le logo de la page de connexion (activité, slogan…, 80 caractères au plus) ;
+  vide = aucun texte ;
 - copyright de la page de connexion : le texte de GLPI (« GLPI Copyright (C) … Teclib' »)
   peut être remplacé par celui de l'entreprise (`{year}` = année en cours) ou masqué ;
 - page de connexion en deux colonnes (option) : illustration à gauche, formulaire à droite
@@ -60,7 +62,8 @@ une carte blanche posée sur un fond crème :
   `public/images/login-illustration.jpg`) ou l'image déposée dans *Illustration de la page
   de connexion* (environ 900 × 1100 px, portrait) ; masquée sur les écrans étroits ;
 - à droite, le logo de la page de connexion (affiché à 38 px de haut : préférer le logo
-  horizontal), centré au-dessus du formulaire et sans titre, les champs avec leur icône,
+  horizontal), centré au-dessus du formulaire et sans titre, le texte sous le logo s'il est
+  renseigné, les champs avec leur icône,
   « Se souvenir de moi » et « Mot de passe oublié ? » sur une même ligne, le bouton orange,
   puis le copyright ;
 - un bouton pour afficher le mot de passe et une alerte « Majuscules verrouillées ».

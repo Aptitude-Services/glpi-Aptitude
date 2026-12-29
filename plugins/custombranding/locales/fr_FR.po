@@ -811,6 +811,14 @@ msgstr "En attente de prise en charge"
 msgid "Wednesday"
 msgstr "mercredi"
 
+#: inc/config.class.php
+msgid "Text under the logo"
+msgstr "Texte sous le logo"
+
+#: inc/config.class.php
+msgid "Your business in a few words"
+msgstr "Votre activité en quelques mots"
+
 #: inc/config.class.php:102
 msgid "When there is no background image."
 msgstr "Sans image de fond."

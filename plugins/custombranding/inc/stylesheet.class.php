@@ -230,7 +230,8 @@ class PluginCustombrandingStylesheet
     }
 
     /**
-     * Page de connexion (et autres pages anonymes) : logo, arrière-plan, lien « Aide » et copyright.
+     * Page de connexion (et autres pages anonymes) : logo, arrière-plan, lien « Aide », texte
+     * sous le logo et copyright.
      *
      * @return string
      */
@@ -353,6 +354,28 @@ class PluginCustombrandingStylesheet
                 /* Pages anonymes : lien « Aide » masqué */
                 .page-anonymous .container-tight > .text-center:has(> a > .ti-help) {
                     display: none !important;
+                }
+
+                CSS;
+        }
+
+        $tagline = PluginCustombrandingConfig::getLoginTagline();
+        if ($tagline !== '') {
+            // Ajouté au bloc du logo, dont la marge basse passe sous le texte. En deux colonnes,
+            // taille, couleur et marges viennent de resources/login-split.css.
+            $content = self::cssString($tagline);
+            $css .= <<<CSS
+                /* Page de connexion : texte sous le logo */
+                .page-anonymous .container-tight:has(#login_name) > .text-center:first-child .glpi-logo {
+                    margin-bottom: 0 !important;
+                }
+                .page-anonymous .container-tight:has(#login_name) > .text-center:first-child::after {
+                    content: {$content};
+                    display: block;
+                    /* Espace intérieur : une marge basse sortirait du bloc et couperait le cadre. */
+                    padding: 0.5rem 0 1rem;
+                    font-weight: 500;
+                    text-wrap: balance;
                 }
 
                 CSS;
