@@ -309,26 +309,35 @@ body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) > .text
     font-size: 0.75rem;
 }
 
-/* ---------- Écrans étroits : formulaire seul ---------- */
+/* ---------- Écrans étroits : illustration en haut de la carte, formulaire dessous ---------- */
 @media (max-width: 767.98px) {
+    /* « svh » : hauteur visible sous la barre d'adresse du téléphone, sinon la carte paraît trop basse. */
+    body.welcome-anonymous .page-anonymous:has(#login_name) {
+        min-height: 100svh;
+    }
     body.welcome-anonymous .page-anonymous:has(#login_name) > .flex-fill {
-        justify-content: flex-start !important;
         padding: 1rem !important;
     }
     body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) {
         grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: none;
         max-width: 26rem !important;
         min-height: 0;
         border-radius: 14px;
     }
+    /* Bandeau limité en hauteur : sans liste « Source de connexion », le bouton reste visible sans défiler. */
     body.welcome-anonymous .page-anonymous .container-tight:has(#login_name)::before {
-        display: none;
+        grid-row: 1;
+        width: 100%;
+        aspect-ratio: 3 / 2;
+        max-height: 30vh;
+        max-height: 30svh;
     }
     body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) > * {
         grid-column: 1;
     }
     body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) > .text-center:first-child {
-        padding: 32px 22px !important;
+        padding: 22px !important;
     }
     body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) .glpi-logo {
         height: 32px !important;
@@ -341,6 +350,13 @@ body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) > .text
     }
     body.welcome-anonymous .page-anonymous .container-tight:has(#login_name) > .text-center:has(> a > .ti-help) {
         padding: 0 22px 18px;
+    }
+}
+
+/* Téléphone couché : trop peu de hauteur pour l'illustration. */
+@media (max-width: 767.98px) and (max-height: 420px) {
+    body.welcome-anonymous .page-anonymous .container-tight:has(#login_name)::before {
+        display: none;
     }
 }
 

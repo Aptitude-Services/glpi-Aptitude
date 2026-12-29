@@ -60,7 +60,8 @@ une carte blanche posée sur un fond crème :
 
 - à gauche, l'illustration : celle livrée avec le plugin (technicien du support,
   `public/images/login-illustration.jpg`) ou l'image déposée dans *Illustration de la page
-  de connexion* (environ 900 × 1100 px, portrait) ; masquée sur les écrans étroits ;
+  de connexion* (environ 900 × 1100 px, portrait). Sous 768 px de large, elle passe en bandeau
+  en haut de la carte (seul le milieu de l'image est visible) ; téléphone couché : masquée ;
 - à droite, le logo de la page de connexion (affiché à 38 px de haut : préférer le logo
   horizontal), centré au-dessus du formulaire et sans titre, le texte sous le logo s'il est
   renseigné, les champs avec leur icône,
@@ -1260,8 +1261,9 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
 4. **Page de connexion** : déposer logo et arrière-plan, se déconnecter, vérifier le rendu.
    Activer ensuite *Mise en page en deux colonnes* : carte avec l'illustration à gauche,
    logo centré sans titre, œil du mot de passe, « Mot de passe oublié ? » à droite de
-   « Se souvenir de moi » ; formulaire seul sous 768 px de large ; page « Mot de passe
-   oublié » inchangée ; `front/login.js.php` répond 200 sans session.
+   « Se souvenir de moi » ; sous 768 px de large, illustration en haut de la carte et carte
+   centrée dans l'écran ; page « Mot de passe oublié » inchangée ; `front/login.js.php`
+   répond 200 sans session.
 5. **Favicon** : déposer une icône, recharger : l'onglet affiche la nouvelle icône
    (vider le cache si besoin : les navigateurs mémorisent fortement les favicons).
 6. **Couleurs** : activer la couleur primaire et le fond du menu ; vérifier boutons, liens,
