@@ -1574,3 +1574,70 @@ msgstr "Menu « Parc » des admins de ce client."
 #: inc/clienttypes.class.php
 msgid "Types saved."
 msgstr "Types enregistrés."
+
+#: inc/assettypes.class.php
+msgid "Enter the name of the type."
+msgstr "Saisissez le nom du type."
+
+#: inc/assettypes.class.php
+#, php-format
+msgid "There is already a type named \"%s\"."
+msgstr "Un type nommé « %s » existe déjà."
+
+#: inc/assettypes.class.php
+#, php-format
+msgid "Type \"%s\" added."
+msgstr "Type « %s » ajouté."
+
+#: inc/assettypes.class.php
+#, php-format
+msgid "The type \"%1$s\" still has %2$d item (trash bin and templates included): delete it permanently first."
+msgid_plural "The type \"%1$s\" still has %2$d items (trash bin and templates included): delete them permanently first."
+msgstr[0] "Le type « %1$s » a encore %2$d matériel (corbeille et gabarits compris) : supprimez-le d'abord définitivement."
+msgstr[1] "Le type « %1$s » a encore %2$d matériels (corbeille et gabarits compris) : supprimez-les d'abord définitivement."
+
+#: inc/assettypes.class.php
+#, php-format
+msgid "The type \"%s\" could not be deleted."
+msgstr "Le type « %s » n'a pas pu être supprimé."
+
+#: inc/assettypes.class.php
+#, php-format
+msgid "Type \"%s\" deleted."
+msgstr "Type « %s » supprimé."
+
+#: inc/assettypes.class.php
+msgid "Added types"
+msgstr "Types ajoutés"
+
+#: inc/assettypes.class.php
+msgid "Shared by all the clients. The types provided by GLPI cannot be deleted: uncheck them to hide them."
+msgstr "Communs à tous les clients. Les types d'origine de GLPI ne se suppriment pas : décochez-les pour les masquer."
+
+#: inc/assettypes.class.php
+#, php-format
+msgid "%d item: cannot be deleted"
+msgid_plural "%d items: cannot be deleted"
+msgstr[0] "%d matériel : suppression impossible"
+msgstr[1] "%d matériels : suppression impossible"
+
+#: inc/assettypes.class.php
+#, php-format
+msgid "Delete the type \"%s\"?"
+msgstr "Supprimer le type « %s » ?"
+
+#: inc/assettypes.class.php
+msgid "New type"
+msgstr "Nouveau type"
+
+#: inc/assettypes.class.php
+msgid "For equipment that fits no type of the list. Visible to all the clients."
+msgstr "Pour un matériel qui n'entre dans aucun type de la liste. Visible par tous les clients."
+
+#: inc/assettypes.class.php
+msgid "For equipment that fits no type of the list. Visible to this client only: check it on the form of another client to show it there too."
+msgstr "Pour un matériel qui n'entre dans aucun type de la liste. Visible par ce client seulement : cochez-le sur la fiche d'un autre client pour le lui montrer aussi."
+
+#: inc/assettypes.class.php
+msgid "Plural name (menu)"
+msgstr "Nom au pluriel (menu)"

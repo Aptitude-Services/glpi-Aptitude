@@ -36,6 +36,8 @@ if (!defined('GLPI_ROOT')) {
  *
  *  - stockage : clé « client_types » de la configuration, JSON {"<id de l'entité>": ["Computer", …]}
  *    (types masqués : un type ajouté plus tard à GLPI est visible).
+ *
+ * Ajouter ou supprimer un type, en bas de l'onglet : PluginCustombrandingAssettypes.
  */
 class PluginCustombrandingClienttypes extends CommonGLPI
 {
@@ -172,6 +174,50 @@ class PluginCustombrandingClienttypes extends CommonGLPI
         $all = self::getAll();
         if (isset($all[$entities_id])) {
             unset($all[$entities_id]);
+            self::save($all);
+        }
+    }
+
+    /**
+     * Type ajouté depuis la fiche d'un client : visible de cette entité et de ses sous-entités,
+     * masqué aux autres. L'entité a dès lors son propre réglage. Depuis l'entité racine, le type est
+     * visible de tous.
+     *
+     * @param string $type
+     * @param int    $entities_id
+     *
+     * @return void
+     */
+    public static function showOnlyFor(string $type, int $entities_id): void
+    {
+        if ($entities_id <= 0) {
+            return;
+        }
+        $all    = self::getAll();
+        $all   += [0 => self::DEFAULT_HIDDEN, $entities_id => self::getHidden($entities_id)];
+        $family = array_map('intval', array_values(getSonsOf('glpi_entities', $entities_id)));
+        foreach ($all as $id => $types) {
+            if (!in_array($id, $family, true)) {
+                $all[$id] = array_values(array_unique(array_merge($types, [$type])));
+            }
+        }
+        self::save($all);
+    }
+
+    /**
+     * Un type supprimé quitte tous les réglages.
+     *
+     * @param string $type
+     *
+     * @return void
+     */
+    public static function forgetType(string $type): void
+    {
+        $all = self::getAll();
+        foreach ($all as $id => $types) {
+            $all[$id] = array_values(array_diff($types, [$type]));
+        }
+        if ($all !== self::getAll()) {
             self::save($all);
         }
     }
@@ -399,6 +445,9 @@ class PluginCustombrandingClienttypes extends CommonGLPI
                     }
                 })();
                 JS);
+            if (PluginCustombrandingAssettypes::canManage()) {
+                PluginCustombrandingAssettypes::showSection($entities_id);
+            }
         }
         echo '</div>';
     }
@@ -426,7 +475,7 @@ class PluginCustombrandingClienttypes extends CommonGLPI
     }
 
     /**
-     * Enregistrement de l'onglet (front/clienttypes.form.php).
+     * Enregistrement de l'onglet, ajout ou suppression d'un type (front/clienttypes.form.php).
      *
      * @param array $post
      *
@@ -439,6 +488,17 @@ class PluginCustombrandingClienttypes extends CommonGLPI
         if (!self::canEdit($entities_id) || !$entity->getFromDB($entities_id)) {
             Session::addMessageAfterRedirect(__("You don't have permission to perform this action."), false, ERROR);
             return -1;
+        }
+
+        if (isset($post['add_type']) || isset($post['delete_type'])) {
+            if (!PluginCustombrandingAssettypes::canManage()) {
+                Session::addMessageAfterRedirect(__("You don't have permission to perform this action."), false, ERROR);
+                return -1;
+            }
+            isset($post['add_type'])
+                ? PluginCustombrandingAssettypes::create($post, $entities_id)
+                : PluginCustombrandingAssettypes::delete((int) $post['delete_type']);
+            return $entities_id;
         }
 
         $all = self::getAll();

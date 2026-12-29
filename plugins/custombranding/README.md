@@ -939,6 +939,23 @@ matériel que l'admin de ce client voit dans le menu *Parc* (`inc/clienttypes.cl
   sont seulement retirés du menu et leurs pages refusées.
 - Stockage : clé `client_types` de la configuration (types masqués par entité).
 
+#### Ajouter ou supprimer un type
+
+Bas du même onglet (`inc/assettypes.class.php`), avec le droit *Configuration* de GLPI : pour un
+matériel qui n'est ni un ordinateur, ni du matériel réseau, ni aucun autre type de la liste.
+
+- **Ajouter** : un nom, un nom au pluriel (celui du menu, facultatif) et une icône. Le type a aussitôt
+  son entrée dans *Parc*. Ajouté depuis la fiche d'un client, il n'est visible que de ce client (et de
+  ses sous-entités), qui a dès lors son propre réglage ; depuis l'entité racine, il est visible de tous.
+- **Supprimer** : seulement un type ajouté qui n'a plus aucun matériel, corbeille et gabarits compris.
+  GLPI, lui, supprimerait les matériels avec le type. Les types d'origine de GLPI ne se suppriment
+  pas : les décocher les masque.
+- **Modifier** : page native de GLPI (*Configuration > Actifs personnalisés*), pour renommer, choisir
+  les champs, les capacités ou les droits.
+- Un type ajouté est une définition d'actif de GLPI, commune à toutes les entités. Il reprend du
+  matériel réseau les droits de chaque profil, les profils qui peuvent le lier à un ticket et les
+  statuts proposés ; sa fiche a les onglets contrats, documents, gestion, ports réseau et historique.
+
 ### Même formulaire de ticket pour l'admin client
 
 L'admin client ouvre les mêmes formulaires qu'un utilisateur, jamais le grand formulaire de
@@ -1067,6 +1084,7 @@ custombranding/
 │   ├── ticketfields.class.php Champs masqués du ticket
 │   ├── contracttabs.class.php Onglets retirés de la fiche contrat
 │   ├── assettabs.class.php    Onglets retirés des fiches de matériel
+│   ├── assettypes.class.php   Types de matériel ajoutés par l'équipe : création, suppression (onglet « Types »)
 │   ├── contracttypes.class.php Contrat : types masqués du menu absents du choix d'un élément
 │   ├── userfields.class.php   Champs masqués de la fiche utilisateur
 │   ├── userlabels.class.php   Traduction locale « Titre » → « Fonction », « Numéro » → « Référence de contrat »
@@ -1077,7 +1095,7 @@ custombranding/
 │   ├── assetimport.php        Importer un parc : page, modèle à télécharger (session requise)
 │   ├── bell.php               Contenu de la cloche, en JSON (session requise)
 │   ├── clientspace.php        Page de choix du client (session requise)
-│   ├── clienttypes.form.php   Enregistrement de l'onglet « Types » d'une entité (session requise)
+│   ├── clienttypes.form.php   Onglet « Types » d'une entité : enregistrement, ajout, suppression (session requise)
 │   ├── config.form.php        Page d'administration (clé à molette)
 │   ├── assettabs.js.php       Script des onglets retirés des fiches de matériel (session requise)
 │   ├── contracttabs.js.php    Script des onglets retirés de la fiche contrat (session requise)
@@ -1357,6 +1375,9 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
     `front/computer.php` répond 403. Sur l'onglet *Types* de son entité, cocher *Ordinateurs* et
     décocher *Imprimantes* : l'inverse à sa page suivante, sans se reconnecter ; un autre client ne
     change pas. L'admin client peut toujours créer un utilisateur de profil Admin.
+    **Types ajoutés** : ajouter « Borne Wi-Fi » depuis la fiche d'un client : l'admin de ce client a
+    l'entrée dans *Parc*, celui d'un autre client non. Avec un matériel de ce type, le bouton
+    *Supprimer* n'est plus proposé ; sans matériel, la suppression retire l'entrée du menu.
 
 ## Limites connues
 
@@ -1371,6 +1392,10 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
   document ; GLPI n'offre pas de point d'accroche pour les retirer, l'enregistrement est refusé.
 - Types par client : un tableau de bord de GLPI (*Parc > Tableau de bord*) compte tous les types ; il
   n'apparaît que si le profil a le droit de lire les tableaux de bord.
+- Types ajoutés : l'import d'un parc et les tableaux de bord du plugin advanceddashboard ne
+  connaissent que les types d'origine. Le formulaire de ticket (plugin `perimetre`) les propose.
+  GLPI écrit le nom technique de tous les types dans le code de ses pages : ne pas y mettre le nom
+  d'un client.
 - Profils de l'équipe : une page masquée du menu reste accessible par son adresse si le profil en a
   le droit. « Ses tickets seulement » limite les tickets, pas les contrats ni les équipements.
 - Import d'un parc : crée, ne met jamais à jour un équipement existant. Pas d'adresse IP, de garantie

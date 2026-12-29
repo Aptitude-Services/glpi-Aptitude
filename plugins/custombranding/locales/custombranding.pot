@@ -1574,3 +1574,70 @@ msgstr ""
 #: inc/clienttypes.class.php
 msgid "Types saved."
 msgstr ""
+
+#: inc/assettypes.class.php
+msgid "Enter the name of the type."
+msgstr ""
+
+#: inc/assettypes.class.php
+#, php-format
+msgid "There is already a type named \"%s\"."
+msgstr ""
+
+#: inc/assettypes.class.php
+#, php-format
+msgid "Type \"%s\" added."
+msgstr ""
+
+#: inc/assettypes.class.php
+#, php-format
+msgid "The type \"%1$s\" still has %2$d item (trash bin and templates included): delete it permanently first."
+msgid_plural "The type \"%1$s\" still has %2$d items (trash bin and templates included): delete them permanently first."
+msgstr[0] ""
+msgstr[1] ""
+
+#: inc/assettypes.class.php
+#, php-format
+msgid "The type \"%s\" could not be deleted."
+msgstr ""
+
+#: inc/assettypes.class.php
+#, php-format
+msgid "Type \"%s\" deleted."
+msgstr ""
+
+#: inc/assettypes.class.php
+msgid "Added types"
+msgstr ""
+
+#: inc/assettypes.class.php
+msgid "Shared by all the clients. The types provided by GLPI cannot be deleted: uncheck them to hide them."
+msgstr ""
+
+#: inc/assettypes.class.php
+#, php-format
+msgid "%d item: cannot be deleted"
+msgid_plural "%d items: cannot be deleted"
+msgstr[0] ""
+msgstr[1] ""
+
+#: inc/assettypes.class.php
+#, php-format
+msgid "Delete the type \"%s\"?"
+msgstr ""
+
+#: inc/assettypes.class.php
+msgid "New type"
+msgstr ""
+
+#: inc/assettypes.class.php
+msgid "For equipment that fits no type of the list. Visible to all the clients."
+msgstr ""
+
+#: inc/assettypes.class.php
+msgid "For equipment that fits no type of the list. Visible to this client only: check it on the form of another client to show it there too."
+msgstr ""
+
+#: inc/assettypes.class.php
+msgid "Plural name (menu)"
+msgstr ""
