@@ -17,7 +17,7 @@ namespace GlpiPlugin\Rapport;
  * Une seule mise en page sert à l'écran et à l'impression : le PDF est produit par
  * le navigateur (« Imprimer / PDF »). Format de la maquette « Rapport curatif »
  * (Design.html, 4 pages A4) : page de garde, en-tête répété (marque, type de
- * document, référence), sections numérotées 01, 02…, signatures, annexes, pied
+ * document, référence), sections numérotées 01, 02…, validation, annexes, pied
  * « <marque> · Document confidentiel » et « Page n / N ». Marque blanche : nom, logo
  * et couleur de l'ESN (ou d'Aptitude en vente directe). Polices de la maquette
  * (Inter, Space Grotesk, JetBrains Mono) servies par le plugin (public/fonts).
@@ -52,7 +52,7 @@ class Renderer
      * @param array<string, mixed> $content Report::getContent()
      * @param string               $toolbar HTML de la barre d'outils (masquée à l'impression)
      * @param string               $after   HTML placé après le rapport, masqué à l'impression
-     *                                      (page de signature du client)
+     *                                      (accusé de réception du client)
      * @param string               $head    styles et scripts ajoutés dans <head>
      */
     public static function document(array $content, string $toolbar = '', string $after = '', string $head = ''): string
@@ -82,7 +82,7 @@ class Renderer
 
     /**
      * Feuilles du rapport, comme la maquette : page de garde, puis une feuille par
-     * groupe de sections (pageGroups()), signatures et annexes sur la dernière.
+     * groupe de sections (pageGroups()), validation et annexes sur la dernière.
      * Chaque feuille porte l'en-tête (répété si elle déborde à l'impression) et, à
      * l'écran, le pied « Page n / N ».
      *
@@ -111,7 +111,7 @@ class Renderer
             $sheets[0] = '<div class="rp-draft">' . self::e(__('Document de travail – non validé', 'rapport')) . '</div>' . $sheets[0];
         }
         $last           = count($sheets) - 1;
-        $sheets[$last] .= self::signatures($content) . self::annexes($content);
+        $sheets[$last] .= self::validation($content) . self::annexes($content);
 
         $style = self::brandStyle($brand);
         $total = count($sheets) + 1;
@@ -897,7 +897,7 @@ class Renderer
     }
 
     // ------------------------------------------------------------------
-    // Identification, signatures, annexes
+    // Identification, validation, annexes
     // ------------------------------------------------------------------
 
     /**
@@ -991,70 +991,52 @@ class Renderer
     }
 
     /**
-     * Signatures : intervenant (ou rédacteur), valideur (validation électronique),
-     * client (« Lu et approuvé », signature et cachet).
+     * Validation : intervenant (ou rédacteur) et valideur, avec leurs dates. Un rapport signé
+     * avant la 2.4 garde ses signatures.
      *
      * @param array<string, mixed> $c
      */
-    private static function signatures(array $c): string
+    private static function validation(array $c): string
     {
-        $s         = $c['snapshot'];
-        $d         = $c['data'];
-        $validated = !empty($c['date_validation']);
-        $signed    = [];
+        $s      = $c['snapshot'];
+        $signed = [];
         foreach ((array) ($c['signatures'] ?? []) as $row) {
             if (is_array($row)) {
                 $signed[(string) $row['role']] = $row;
             }
         }
-        $name   = trim(self::scalar($d['client_rep_name'] ?? ''));
-        $role   = trim(self::scalar($d['client_rep_role'] ?? ''));
-        $client = !empty($c['date_received'])
-            ? sprintf(__('Réception confirmée le %s', 'rapport'), self::dateAt($c['date_received']))
-            : __('Lu et approuvé', 'rapport');
 
-        return '<section class="rp-sec rp-signatures">' . self::sectionHead(self::ICON_SIGN, __('Signatures', 'rapport'), 'sign')
+        $title = $signed !== [] ? __('Signatures', 'rapport') : __('Validation', 'rapport');
+        return '<section class="rp-sec rp-signatures">' . self::sectionHead(self::ICON_SIGN, $title, 'sign')
             . '<div class="rp-sign-grid">'
             . self::signBlock(
                 $c['type'] === Report::TYPE_TRIMESTRIEL ? __('Rédigé par', 'rapport') : __('Intervenant', 'rapport'),
                 $signed[Signature::ROLE_AUTHOR] ?? null,
                 (string) ($s['author'] ?? ''),
-                !empty($c['date_submit']) ? sprintf(__('Soumis le %s', 'rapport'), self::dateAt($c['date_submit'])) : '',
-                __('Signature', 'rapport')
+                !empty($c['date_submit']) ? sprintf(__('Soumis le %s', 'rapport'), self::dateAt($c['date_submit'])) : ''
             )
             . self::signBlock(
                 __('Validé par', 'rapport'),
                 $signed[Signature::ROLE_VALIDATOR] ?? null,
                 (string) ($s['validator'] ?? ''),
-                $validated ? sprintf(__('Validation électronique le %s', 'rapport'), self::dateAt($c['date_validation'])) : '',
-                '',
+                !empty($c['date_validation']) ? sprintf(__('Validé le %s', 'rapport'), self::dateAt($c['date_validation'])) : '',
                 'rp-sign-valid'
             )
-            . self::signBlock(
-                __('Pour le client', 'rapport'),
-                $signed[Signature::ROLE_CLIENT] ?? null,
-                $name . ($name !== '' && $role !== '' ? ', ' : '') . $role,
-                $client,
-                __('Signature et cachet', 'rapport')
-            )
+            . (isset($signed[Signature::ROLE_CLIENT]) ? self::signBlock(__('Pour le client', 'rapport'), $signed[Signature::ROLE_CLIENT], '', '') : '')
             . '</div></section>';
     }
 
     /**
-     * Bloc d'un signataire : nom, date et tracé de la signature électronique, ou, sans
-     * signature électronique, nom, date et case à signer à la main. Une signature
-     * valide n'a pas de mention ; seule une signature qui ne correspond plus au
-     * contenu, ou altérée, est signalée.
+     * Nom et date. Pour un rapport signé avant la 2.4 : le tracé, et une mention si la
+     * signature ne correspond plus au contenu ou a été altérée.
      *
      * @param array<string, mixed>|null $sig ligne de Signature avec son état (`state`)
      */
-    private static function signBlock(string $title, ?array $sig, string $name, string $detail, string $box, string $class = ''): string
+    private static function signBlock(string $title, ?array $sig, string $name, string $detail, string $class = ''): string
     {
         $html = '<div class="rp-sign' . ($class !== '' ? ' ' . $class : '') . '"><div class="rp-sign-t">' . self::e($title) . '</div>';
         if ($sig === null) {
-            return $html . '<div class="rp-sign-n">' . self::e($name) . '</div><div class="rp-sign-d">' . self::e($detail) . '</div>'
-                . ($box !== '' ? '<div class="rp-sign-box"></div><div class="rp-sign-c">' . self::e($box) . '</div>' : '')
-                . '</div>';
+            return $html . '<div class="rp-sign-n">' . self::e($name) . '</div><div class="rp-sign-d">' . self::e($detail) . '</div></div>';
         }
         $who = (string) $sig['name'] . ((string) $sig['function'] !== '' ? ', ' . $sig['function'] : '');
         $html .= '<div class="rp-sign-n">' . self::e($who) . '</div>'
@@ -1436,7 +1418,7 @@ class Renderer
         return $time !== false ? date('d/m/Y H:i', $time) : '';
     }
 
-    /** « 14/12/2026 à 08:28 » (signatures). */
+    /** « 14/12/2026 à 08:28 » (validation). */
     private static function dateAt(mixed $value): string
     {
         $time = !empty($value) ? strtotime((string) $value) : false;
@@ -1638,14 +1620,12 @@ class Renderer
 .rapport-doc .rp-matrix .rp-quick{background:#E7F5EC}
 .rapport-doc .rp-matrix .rp-heavy{background:#FDF1E7}
 .rapport-doc .rp-signatures{break-inside:avoid;page-break-inside:avoid}
-.rapport-doc .rp-sign-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.rapport-doc .rp-sign-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
 .rapport-doc .rp-sign{border:1px solid #E3E6EB;border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}
 .rapport-doc .rp-sign-valid{background:#F7F8FA}
 .rapport-doc .rp-sign-t{font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#5B6474}
 .rapport-doc .rp-sign-n{font-size:15px;font-weight:600;min-height:22px}
 .rapport-doc .rp-sign-d{font-size:12px;color:#5B6474;min-height:18px}
-.rapport-doc .rp-sign-box{height:84px;border-bottom:1px dashed #9AA2AF;margin-top:8px}
-.rapport-doc .rp-sign-c{font-size:12px;color:#5B6474}
 .rapport-doc .rp-sign-ko{margin-top:auto;display:inline-flex;align-self:flex-start;background:#FDECEA;color:#b3261e;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px}
 .rapport-doc .rp-sign-img{display:block;width:100%;height:84px;object-fit:contain;object-position:left center;margin-top:8px;border-bottom:1px solid #E3E6EB}
 .rapport-doc .rp-sign-res{font-size:12px;color:#a85a25;margin-top:4px;word-break:break-word}

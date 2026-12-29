@@ -34,7 +34,7 @@ tableau distingue ce qui existe, ce qui est livré dans le lot 1 et ce qui reste
 | `src/EntityConfig.php` | Code, charte (nom, couleur, logo) et contacts par entité | existant |
 | `src/Renderer.php` | Rendu HTML commun écran / impression | existant |
 | `src/NotificationTargetReport.php` | Notifications du circuit, lien personnel par destinataire | existant |
-| `src/Signature.php` | Signatures électroniques : enregistrement, sceau, état, jetons par destinataire, zone de signature | **2.2** |
+| `src/Signature.php` | Jetons par destinataire ; signatures d'avant la 2.4 en lecture seule (sceau, état) | **2.4** |
 | `src/Export/PdfDocument.php` | PDF serveur : en-tête, pied de page, pagination, confidentialité | lot 4 |
 | `src/ComexDeck.php` | Présentation COMEX d'un trimestriel : une méthode par diapositive | **lot 5** (PPTX) |
 | `src/Pptx/Deck.php` | Paquet PPTX : reprise du modèle, diapositives, notes, graphiques, enregistrement | **lot 5** |
@@ -48,7 +48,7 @@ tableau distingue ce qui existe, ce qui est livré dans le lot 1 et ce qui reste
 | `front/report.pdf.php` | Téléchargement du PDF serveur | existant, hors service jusqu'au lot 4 |
 | `front/comex.pptx.php` | Téléchargement de la présentation COMEX d'un trimestriel (404 hors COMEX) | **lot 5** |
 | `front/comex.export.php` | Export PDF consolidé du COMEX | lot 5 |
-| `front/ack.php` | Page publique du lien personnel : rapport, accusé de réception, signature du client | **2.2** |
+| `front/ack.php` | Page publique du lien personnel : rapport, accusé de réception facultatif | **2.4** |
 | `templates/comex.pptx` | Modèle PowerPoint de la charte (thème, masques, logo, icônes) | **fourni** (modèle « comex_aptitude ») |
 
 ## 3. Navigation
@@ -102,10 +102,10 @@ Rubrique de premier niveau **Rapports** (`Menu::SECTOR = 'rapports'`), placée a
 | 8 | Temps passé | `data.time_spent` (date, intervenant, tâche, durée) pré-rempli par `Builder::timeSpent` depuis `glpi_tickettasks.actiontime` (catégorie de tâche) ; total | existe |
 | 9 | Actions de suivi | `data.followups` (action, responsable, échéance) | existe |
 | 10 | Clôture | `closedate` du ticket, `data.recurrence` (*Première occurrence* / *Récurrent*), `satisfaction`, `closure_reason` | existe |
-| — | Signatures, annexes | **Intervenant** (`users_id`, `date_submit`), **Validé par** (`users_id_validator`, `date_validation`), **Pour le client** (`client_rep_name`, `client_rep_role`, « Lu et approuvé ») ; `data.annexes` | existe (`Renderer::signatures`) |
+| — | Validation, annexes | **Intervenant** (`users_id`, `date_submit`), **Validé par** (`users_id_validator`, `date_validation`) ; `data.annexes` | existe (`Renderer::validation`) |
 
 Mise en page : maquette « Rapport curatif » (Design.html, 4 pages A4). Page de garde, puis une feuille par page
-(`Renderer::pageGroups()` : 01–04, 05–08, 09–10 avec signatures et annexes), chacune avec l'en-tête (marque, type de
+(`Renderer::pageGroups()` : 01–04, 05–08, 09–10 avec validation et annexes), chacune avec l'en-tête (marque, type de
 document, référence) et le pied « <marque> · Document confidentiel », « Page n / N ». Les mêmes feuilles sont
 affichées dans GLPI (`Renderer::body()`) et dans la page imprimable (`Renderer::document()`) ; à l'impression le
 pied est dessiné dans la marge basse (`@page`) et compte les pages réelles, et l'en-tête est répété si une feuille
@@ -124,7 +124,7 @@ les mêmes numéros (`Schema::preventif()`).
 
 | Droit | Valeurs | Usage |
 |---|---|---|
-| `plugin_rapport_report` | Lire, Créer, Modifier, Purger, **Valider** (1024), **Envoyer** (2048), **Confirmer la réception et signer** (4096) | Curatif, préventif, trimestriel |
+| `plugin_rapport_report` | Lire, Créer, Modifier, Purger, **Valider** (1024), **Envoyer** (2048), **Confirmer la réception** (4096) | Curatif, préventif, trimestriel |
 | `plugin_rapport_comex` | Lire (consulter et exporter) | COMEX |
 
 ### Règles
@@ -133,7 +133,7 @@ les mêmes numéros (`Schema::preventif()`).
 |---|---|---|
 | Profil | `plugin_rapport_report` | `plugin_rapport_comex` › Lire |
 | Entité | Entité du rapport : celle du client final, ou celle de l'ESN en mode récursif. Appliquée par GLPI (recherche, `checkEntity`, `canViewItem`) | Habilitation **récursive** du profil actif sur l'entité 0 **et** entité 0 comprise dans les entités actives |
-| Clients (sans droit de rédaction) | Rapports envoyés uniquement (`plugin_rapport_addDefaultWhere`) | jamais |
+| Clients (sans droit de rédaction) | Rapports envoyés uniquement (`plugin_rapport_addDefaultWhere`) ; un supérieur voit aussi ceux de ses ingénieurs | jamais |
 | Menu | entrée visible avec Lire | entrée absente sans les trois conditions |
 | URL directe | `Report::check()` → accès refusé | **404** : la page n'existe pas pour l'utilisateur |
 | Données agrégées | — | trimestriels validés lus avec la restriction d'entité de GLPI (à la racine : toutes les entités) |
@@ -142,36 +142,24 @@ Les trois conditions COMEX sont regroupées dans `Comex::canUse()`. Le droit seu
 « Direction » attribué sur une ESN ou un client ne voit rien. Le même profil attribué récursivement sur la
 racine voit le COMEX, tant que l'entité active est la racine.
 
-## 5 bis. Signatures électroniques
+## 5 bis. Validation, envoi et clôture (2.4)
 
-| Table | Contenu |
-|---|---|
-| `glpi_plugin_rapport_signatures` | Une ligne par signature : rôle (`author`, `validator`, `client`), signataire, décision et réserves, image PNG et son origine (`image_source` : `drawn`, `imported`, depuis la 2.3), méthode (`session`, `link`), empreinte du contenu, IP, navigateur, date UTC, sceau, annulation |
-| `glpi_plugin_rapport_recipients` | Destinataires d'un envoi et leur jeton personnel (64 caractères hexadécimaux) |
-| `glpi_plugin_rapport_usersignatures` | Signature mémorisée de chaque intervenant, et son origine (`image_source`) |
-
-- **Empreinte** : `Report::computeContentHash()` couvre la référence, le type, l'intitulé, le ticket, le contrat,
-  les entités, la période, le rédacteur et les données (contenu figé compris), **hors** nom du valideur et date
-  de validation. Les trois signataires signent donc la même empreinte.
-- **Figement** : le contenu repris de GLPI est figé à la soumission (`Report::hasFrozenSnapshot()`) ; la validation
-  ajoute seulement le valideur et l'empreinte de validation (`fingerprint`).
-- **État** (`Signature::state()`) : `valid` si l'empreinte signée égale l'empreinte actuelle et que le sceau est bon ;
-  `outdated` si le rapport a changé depuis ; `altered` si l'enregistrement a été modifié (sceau HMAC-SHA256 avec la clé GLPI).
-- **Image** : `Signature::sanitizeImage()` ré-encode le PNG avec GD (taille, dimensions, nombre minimal de points tracés) ;
-  aucun contenu fourni par le client n'est affiché sans ce ré-encodage.
-- **Image importée (2.3)** : traitée dans le navigateur (`Signature::padScript()`) : PNG ou JPG de 2 Mo au plus, réduit à
-  1 600 px, luminance du papier prise au 75e centile, pixels plus clairs que (papier − 30) transparents, opacité
-  progressive jusqu'à (papier − 120), recadrage sur l'encre, puis dessin dans le cadre. Le serveur reçoit le cadre en PNG,
-  contrôlé par `sanitizeImage()` comme un tracé ; le fichier d'origine n'est jamais envoyé (champ fichier sans `name`).
-  Le champ caché `signature_source` donne l'origine (`Signature::source()` : `imported`, sinon `drawn`).
-- **Origine et sceau** : `image_source` n'entre dans le sceau que pour une image importée ; les signatures tracées, dont
-  celles d'avant la 2.3, gardent exactement le même sceau. Changer l'origine en base rend la signature « altérée ».
-  L'origine est notée dans l'historique (« (image importée) ») mais n'est pas imprimée.
+- **Soumission** (`Report::submit()`) : le contenu repris de GLPI est figé (`Report::hasFrozenSnapshot()`).
+- **Validation** (`Report::validate()`), en une transaction : `closeSolvedTicket()` clôt le ticket résolu du curatif et
+  approuve sa solution au nom du valideur, les dates de résolution et de clôture sont relues dans le contenu figé
+  (`Builder::ticketState()`), puis l'empreinte est calculée. Le rapport est ensuite publié (`publish()`) : statut
+  « Envoyé » et notification `send`.
+- **Ticket résolu après la validation** : hook `pre_item_update` sur `Ticket` (`Report::closeOnSolve()`), qui remplace
+  le statut Résolu par Clos. Une seule mise à jour, donc une seule notification au client.
 - **Lien personnel** : `NotificationTargetReport::addAdditionnalUserInfo()` crée un jeton par destinataire à l'envoi
-  (GLPI construit alors un message par destinataire). `Report::findByToken()` accepte aussi l'ancien jeton commun (`ack_token`).
-- **Page publique** `front/ack.php` (sans session, pare-feu `STRATEGY_NO_CHECK`) : accusé de réception, puis signature.
-  Réponses `no-store`, `noindex`, `Referrer-Policy: no-referrer`.
-- **Journal** : chaque signature ajoute une ligne à l'historique du rapport. La notification `sign` prévient le rédacteur et le valideur.
+  (table `glpi_plugin_rapport_recipients`). `Report::findByToken()` accepte aussi l'ancien jeton commun (`ack_token`).
+- **Page publique** `front/ack.php` (sans session, pare-feu `STRATEGY_NO_CHECK`) : rapport et accusé de réception
+  facultatif. Réponses `no-store`, `noindex`, `Referrer-Policy: no-referrer`.
+
+Signatures d'avant la 2.4 : `glpi_plugin_rapport_signatures` est gardée et lue (`Signature::state()` : `valid`,
+`outdated`, `altered`), plus rien n'y est ajouté ; `glpi_plugin_rapport_usersignatures` n'est plus utilisée. Un rapport
+déjà signé par l'intervenant garde le contenu signé : ses dates ne sont pas relues à la validation.
+`Report::computeContentHash()` ne sert plus qu'à ce contrôle.
 
 ## 6. Exports et charte graphique
 
@@ -239,7 +227,7 @@ d'action, à partir de `Quarterly::compute()` appliqué à chaque contrat puis c
 | **1 – fait** | Menu « Rapports » et 4 entrées, droit COMEX, `Comex::canUse()`, listes par type, page COMEX (sources de la période), invalidation du menu, document d'architecture |
 | **2 – fait** | `report.print.php`, `report.form.php` réaligné sur `Report` v2, création par type |
 | 3 | Curatif : sections dans l'ordre du modèle (SLA en 2), champs manquants de la section 1, horodatages de solution, pré-remplissage du temps passé |
-| 4 | `Brand` + `PdfDocument` : PDF serveur pour les 3 types, signatures et certificat compris, PDF scellé, pièce jointe à l'envoi |
+| 4 | `Brand` + `PdfDocument` : PDF serveur pour les 3 types, pièce jointe à l'envoi |
 | 5 | COMEX : consolidation, KPI, graphiques, exports PDF et PPTX, archivage |
 | 6 | Tests fonctionnels (sur le modèle de `formule`), traductions |
 

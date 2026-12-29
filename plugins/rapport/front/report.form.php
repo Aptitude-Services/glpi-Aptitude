@@ -56,25 +56,20 @@ if (isset($_POST['refresh'])) {
 
 if (isset($_POST['submit_report'])) {
     $report->check($id, UPDATE);
-    if ($report->submit($_POST)) {
-        Session::addMessageAfterRedirect(__('Rapport signé et soumis à validation.', 'rapport'));
+    if ($report->submit()) {
+        Session::addMessageAfterRedirect(__('Rapport soumis à validation.', 'rapport'));
     }
     Html::back();
 }
 
+// Adresses supplémentaires : séparées par des virgules, points-virgules ou espaces
+// (les contacts clients de l'entité sont ajoutés par la notification).
+$emails = preg_split('/[\s,;]+/', (string) ($_POST['emails'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+// Validation du supérieur : le rapport part aussitôt au client.
 if (isset($_POST['validate_report'])) {
     $report->check($id, READ);
-    if ($report->validate($_POST)) {
-        Session::addMessageAfterRedirect(__('Rapport signé et validé : son contenu est désormais figé.', 'rapport'));
-    }
-    Html::back();
-}
-
-if (isset($_POST['client_sign'])) {
-    $report->check($id, READ);
-    if ($report->clientSign($_POST)) {
-        Session::addMessageAfterRedirect(__('Rapport signé. Merci.', 'rapport'));
-    }
+    $report->validate($emails);
     Html::back();
 }
 
@@ -86,16 +81,9 @@ if (isset($_POST['reject_report'])) {
     Html::back();
 }
 
-// Adresses supplémentaires : séparées par des virgules, points-virgules ou espaces
-// (les contacts clients de l'entité sont ajoutés par la notification).
 if (isset($_POST['send_report'])) {
     $report->check($id, READ);
-    $emails = preg_split('/[\s,;]+/', (string) ($_POST['emails'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) ?: [];
-    if ($report->send($emails)) {
-        Session::addMessageAfterRedirect(__('Rapport envoyé au client.', 'rapport'));
-    } else {
-        Session::addMessageAfterRedirect(__('Le rapport n\'a pas pu être envoyé.', 'rapport'), false, ERROR);
-    }
+    $report->send($emails);
     Html::back();
 }
 

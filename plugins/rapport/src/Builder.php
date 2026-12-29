@@ -552,10 +552,7 @@ class Builder
                 'name'                => (string) $f['name'],
                 'date'                => (string) $f['date'],
                 'takeintoaccountdate' => (string) ($f['takeintoaccountdate'] ?? ''),
-                'solvedate'           => (string) ($f['solvedate'] ?? ''),
-                'closedate'           => (string) ($f['closedate'] ?? ''),
-                'status'              => (int) $f['status'],
-                'status_label'        => Ticket::getStatus((int) $f['status']),
+            ] + self::ticketState($tickets_id) + [
                 'priority'            => (int) $f['priority'],
                 'priority_label'      => Ticket::getPriorityName((int) $f['priority']),
                 'type_label'          => Ticket::getTicketTypeName((int) $f['type']),
@@ -564,6 +561,26 @@ class Builder
             'sla'       => self::slaInfo($ticket),
             'items'     => self::ticketItems($tickets_id),
             'solutions' => self::solutions($tickets_id),
+        ];
+    }
+
+    /**
+     * Résolution, clôture et statut du ticket : relus à la validation, qui clôt le ticket.
+     *
+     * @return array<string, int|string>
+     */
+    public static function ticketState(int $tickets_id): array
+    {
+        $ticket = new Ticket();
+        if (!$ticket->getFromDB($tickets_id)) {
+            return [];
+        }
+        $status = (int) $ticket->fields['status'];
+        return [
+            'solvedate'    => (string) ($ticket->fields['solvedate'] ?? ''),
+            'closedate'    => (string) ($ticket->fields['closedate'] ?? ''),
+            'status'       => $status,
+            'status_label' => Ticket::getStatus($status),
         ];
     }
 

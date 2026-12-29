@@ -11,6 +11,7 @@
  * -------------------------------------------------------------------------
  */
 
+use Glpi\DBAL\QuerySubQuery;
 use GlpiPlugin\Rapport\NotificationTargetReport;
 use GlpiPlugin\Rapport\Report;
 
@@ -124,8 +125,8 @@ function plugin_rapport_tables(): array
             KEY `date_mod` (`date_mod`),
             KEY `date_creation` (`date_creation`)",
 
-        // Signatures électroniques (intervenant, valideur, client) : tracé, preuve,
-        // empreinte du contenu signé. Une signature annulée reste, marquée révoquée.
+        // Signatures électroniques des rapports signés avant la 2.4 (tracé, preuve, empreinte
+        // du contenu signé) : plus rien n'y est ajouté.
         'glpi_plugin_rapport_signatures' => "
             `id` int {SIGN} NOT NULL AUTO_INCREMENT,
             `reports_id` int {SIGN} NOT NULL DEFAULT '0',
@@ -169,7 +170,7 @@ function plugin_rapport_tables(): array
             KEY `reports_id` (`reports_id`),
             KEY `users_id` (`users_id`)",
 
-        // Signature mémorisée d'un intervenant ou d'un valideur (proposée d'office).
+        // Signatures mémorisées avant la 2.4 : plus utilisées, gardées telles quelles.
         'glpi_plugin_rapport_usersignatures' => "
             `id` int {SIGN} NOT NULL AUTO_INCREMENT,
             `users_id` int {SIGN} NOT NULL DEFAULT '0',
@@ -537,7 +538,7 @@ function plugin_rapport_install_notifications(): void
         'validate' => [
             'name'    => 'Rapport – validé',
             'subject' => '[##rapport.reference##] Rapport validé',
-            'html'    => '<p>Votre rapport a été validé par ##rapport.validator## : il est désormais verrouillé.</p>' . $header
+            'html'    => '<p>Votre rapport a été validé par ##rapport.validator## et envoyé au client.</p>' . $header
                 . '<p>##lang.rapport.fingerprint## : ##rapport.fingerprint##</p><p><a href="##rapport.url##">Ouvrir le rapport</a></p>',
             'targets' => [NotificationTargetReport::AUTHOR],
         ],
@@ -552,8 +553,8 @@ function plugin_rapport_install_notifications(): void
             'name'    => 'Rapport – envoyé au client',
             'subject' => '##rapport.brand## – ##rapport.type## ##rapport.reference##',
             'html'    => '<p>Bonjour,</p><p>Le rapport suivant est disponible.</p>' . $header
-                . '<p><a href="##rapport.ackurl##">Consulter, accuser réception et signer le rapport</a></p>'
-                . '<p>Ce lien vous est personnel : il permet de lire le rapport, d\'en accuser réception puis de le signer électroniquement.</p>'
+                . '<p><a href="##rapport.ackurl##">Consulter le rapport</a></p>'
+                . '<p>Ce lien vous est personnel.</p>'
                 . '<p>Cordialement,<br>##rapport.brand##</p>',
             'targets' => [NotificationTargetReport::CLIENT_CONTACTS, NotificationTargetReport::EXTRA_ADDRESSES],
         ],
@@ -564,42 +565,51 @@ function plugin_rapport_install_notifications(): void
                 . '<p><a href="##rapport.url##">Ouvrir le rapport</a></p>',
             'targets' => [NotificationTargetReport::AUTHOR, NotificationTargetReport::VALIDATOR],
         ],
-        'sign' => [
-            'name'    => 'Rapport – signé par le client',
-            'subject' => '[##rapport.reference##] Rapport signé par le client',
-            'html'    => '<p>Le rapport a été signé par ##rapport.signedby## le ##rapport.signeddate## : ##rapport.signdecision##.</p>'
-                . '##IFrapport.reservations##<p><strong>Réserves :</strong> ##rapport.reservations##</p>##ENDIFrapport.reservations##'
-                . $header . '<p><a href="##rapport.url##">Ouvrir le rapport</a></p>',
-            'targets' => [NotificationTargetReport::AUTHOR, NotificationTargetReport::VALIDATOR],
-        ],
     ];
 
-    // Modèle « envoyé au client » des versions < 2.2 : remplacé par le nouveau texte
-    // (lien de signature) seulement s'il n'a pas été personnalisé.
-    $old_send = '<p>Bonjour,</p><p>Le rapport suivant est disponible.</p>' . $header
-        . '<p><a href="##rapport.printurl##">Consulter le rapport</a></p>'
-        . '<p>Merci de confirmer sa réception : <a href="##rapport.ackurl##">je confirme avoir reçu ce rapport</a>.</p>'
-        . '<p>Cordialement,<br>##rapport.brand##</p>';
-    foreach (
-        $DB->request([
-            'SELECT'     => ['glpi_notificationtemplatetranslations.id'],
-            'FROM'       => 'glpi_notificationtemplatetranslations',
-            'INNER JOIN' => [
-                'glpi_notificationtemplates' => [
-                    'ON' => ['glpi_notificationtemplates' => 'id', 'glpi_notificationtemplatetranslations' => 'notificationtemplates_id'],
+    // Textes livrés par les versions précédentes : remplacés par le texte actuel seulement
+    // s'ils n'ont pas été personnalisés.
+    $previous = [
+        'validate' => [
+            '<p>Votre rapport a été validé par ##rapport.validator## : il est désormais verrouillé.</p>' . $header
+                . '<p>##lang.rapport.fingerprint## : ##rapport.fingerprint##</p><p><a href="##rapport.url##">Ouvrir le rapport</a></p>',
+        ],
+        'send'     => [
+            '<p>Bonjour,</p><p>Le rapport suivant est disponible.</p>' . $header
+                . '<p><a href="##rapport.printurl##">Consulter le rapport</a></p>'
+                . '<p>Merci de confirmer sa réception : <a href="##rapport.ackurl##">je confirme avoir reçu ce rapport</a>.</p>'
+                . '<p>Cordialement,<br>##rapport.brand##</p>',
+            '<p>Bonjour,</p><p>Le rapport suivant est disponible.</p>' . $header
+                . '<p><a href="##rapport.ackurl##">Consulter, accuser réception et signer le rapport</a></p>'
+                . '<p>Ce lien vous est personnel : il permet de lire le rapport, d\'en accuser réception puis de le signer électroniquement.</p>'
+                . '<p>Cordialement,<br>##rapport.brand##</p>',
+        ],
+    ];
+    foreach ($previous as $event => $texts) {
+        foreach (
+            $DB->request([
+                'SELECT'     => ['glpi_notificationtemplatetranslations.id'],
+                'FROM'       => 'glpi_notificationtemplatetranslations',
+                'INNER JOIN' => [
+                    'glpi_notificationtemplates' => [
+                        'ON' => ['glpi_notificationtemplates' => 'id', 'glpi_notificationtemplatetranslations' => 'notificationtemplates_id'],
+                    ],
                 ],
-            ],
-            'WHERE'      => [
-                'glpi_notificationtemplates.itemtype'               => $itemtype,
-                'glpi_notificationtemplatetranslations.content_html' => $old_send,
-            ],
-        ]) as $row
-    ) {
-        $DB->update('glpi_notificationtemplatetranslations', [
-            'content_html' => $definitions['send']['html'],
-            'content_text' => plugin_rapport_notification_text($definitions['send']['html']),
-        ], ['id' => $row['id']]);
+                'WHERE'      => [
+                    'glpi_notificationtemplates.itemtype'                => $itemtype,
+                    'glpi_notificationtemplatetranslations.content_html' => $texts,
+                ],
+            ]) as $row
+        ) {
+            $DB->update('glpi_notificationtemplatetranslations', [
+                'content_html' => $definitions[$event]['html'],
+                'content_text' => plugin_rapport_notification_text($definitions[$event]['html']),
+            ], ['id' => $row['id']]);
+        }
     }
+
+    // 2.4 : le client ne signe plus. Notification désactivée, son modèle (peut-être personnalisé) reste.
+    $DB->update('glpi_notifications', ['is_active' => 0], ['itemtype' => $itemtype, 'event' => 'sign']);
 
     foreach ($definitions as $event => $def) {
         if (countElementsInTable('glpi_notifications', ['itemtype' => $itemtype, 'event' => $event]) > 0) {
@@ -705,15 +715,23 @@ function plugin_rapport_getDropdown(): array
 }
 
 /**
- * Restriction de la recherche : un utilisateur client (sans droit de rédaction,
- * de validation ni d'envoi) ne voit que les rapports envoyés au client.
+ * Restriction de la recherche, comme Report::canViewItem() : un utilisateur client (sans
+ * droit de rédaction, de validation ni d'envoi) ne voit que les rapports envoyés ; un
+ * supérieur voit aussi ceux des ingénieurs dont il est le responsable.
  *
  * @return array<mixed>|string
  */
 function plugin_rapport_addDefaultWhere($itemtype)
 {
     if ($itemtype === Report::class && !Report::isTeamMember()) {
-        return [Report::getTable() . '.status' => Report::CLIENT_VISIBLE_STATUSES];
+        return ['OR' => [
+            [Report::getTable() . '.status' => Report::CLIENT_VISIBLE_STATUSES],
+            [Report::getTable() . '.users_id' => new QuerySubQuery([
+                'SELECT' => 'id',
+                'FROM'   => 'glpi_users',
+                'WHERE'  => ['users_id_supervisor' => (int) Session::getLoginUserID()],
+            ])],
+        ]];
     }
     return '';
 }

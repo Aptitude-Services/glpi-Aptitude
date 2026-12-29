@@ -11,51 +11,29 @@ Rapports d'intervention Aptitude Support, avec un circuit de validation commun.
 ## Circuit
 
 ```
-Brouillon ──signer et soumettre──▶ À valider ──signer et valider──▶ Validé (figé) ──envoyer──▶ Envoyé ──▶ Reçu ──▶ Signé par le client
-    ▲                                  │                                                   (accusé de réception, puis signature)
-    └─────────────renvoyer─────────────┘  (avec motif : la signature de l'intervenant est annulée)
+Brouillon ──soumettre──▶ À valider ──valider──▶ Validé (figé) et envoyé au client, ticket résolu clos
+    ▲                        │
+    └──demander une correction (avec motif)
 ```
 
-- Seul un **brouillon** est modifiable.
-- **Soumettre** exige la signature de l'intervenant. Le contenu (données reprises de GLPI comprises) est figé dès
-  la soumission : le valideur signe exactement ce que l'intervenant a signé.
-- **Valider** exige le droit *Valider* et la signature du valideur. Ce n'est **jamais possible pour le rédacteur** du rapport.
-- **Envoyer** : chaque destinataire reçoit un **lien personnel** (page publique `front/ack.php`) pour consulter le
-  rapport, en accuser réception et le signer. Les liens des envois antérieurs à la 2.2 restent valables.
-- La réception peut aussi être saisie par l'équipe (*Marquer comme reçu*).
+- Seul un **brouillon** (ou un rapport à corriger) est modifiable.
+- **Soumettre** fige le contenu (données reprises de GLPI comprises) et prévient le supérieur de l'ingénieur, à
+  défaut les comptes ayant le droit *Valider*.
+- **Valider** est réservé au supérieur du rédacteur ou au droit *Valider*, et **jamais possible pour le rédacteur**.
+  En un seul clic, le rapport est verrouillé, il part au client, et le **ticket résolu** du curatif est **clos** (solution
+  approuvée au nom du valideur).
+- **Rien n'attend le client** : ni signature, ni accord. Un ticket résolu après la validation de son rapport est clos
+  aussitôt. Un ticket sans rapport validé garde le fonctionnement de GLPI (approbation du client ou délai de clôture).
+- **Envoi** : chaque destinataire reçoit un **lien personnel** (page publique `front/ack.php`) pour consulter le
+  rapport. Sans adresse e-mail pour le client, le valideur est averti : le rapport est visible dans l'espace du
+  client, mais aucun e-mail ne part. *Renvoyer au client* permet d'ajouter une adresse.
+- **Accusé de réception** facultatif : par le lien personnel, ou par le bouton *Je confirme avoir reçu ce rapport*.
 - **Côté client** (interface simplifiée) : une fois envoyé, le rapport curatif apparaît dans l'onglet
-  *Rapport curatif* de son ticket, avec le bouton *Je confirme avoir reçu ce rapport* et le formulaire de signature.
-  Son menu a une rubrique *Rapports* > *Curatif*, *Préventif*, *Trimestriel* (rapports envoyés de ses entités).
-  Avant l'envoi, le client ne voit rien.
+  *Rapport curatif* de son ticket. Son menu a une rubrique *Rapports* > *Curatif*, *Préventif*, *Trimestriel*
+  (rapports envoyés de ses entités). Avant l'envoi, le client ne voit rien.
 
-## Signatures électroniques (2.2)
-
-Trois signatures sur chaque rapport, curatif, préventif et trimestriel : **intervenant** (à la soumission),
-**valideur** (à la validation), **client** (après l'envoi, par son lien personnel ou depuis GLPI).
-
-- Signature manuscrite tracée à la souris, au doigt ou au stylet. Chaque signataire coche aussi une case de consentement.
-  Les intervenants peuvent mémoriser leur signature pour les rapports suivants.
-- **Image de signature (2.3)** : au lieu de tracer, chaque signataire (intervenant, valideur, client dans GLPI ou par
-  son lien) peut cliquer sur *Importer une image* sous le cadre et choisir le scan ou la photo de sa signature
-  (PNG ou JPG, 2 Mo au plus). Le navigateur rend le fond transparent (papier blanc ou gris clair), recadre l'image
-  sur l'encre et la place dans le cadre, avec l'étiquette *Image importée · fond blanc retiré*. On peut la compléter
-  au stylet, la remplacer ou l'effacer. Une image sans signature lisible (page blanche, fond trop sombre) est refusée.
-  Préférer un scan ou une photo bien éclairée, encre foncée.
-- L'origine de la signature (tracée ou importée) est enregistrée avec la preuve et notée dans l'historique
-  du rapport (*Signé par l'intervenant : … (image importée)*). Elle n'est pas imprimée : une image importée
-  s'affiche sur le rapport comme un tracé. Une signature mémorisée garde son origine.
-- Le client indique son nom et sa fonction, et choisit *Lu et approuvé* ou *Lu et approuvé, avec réserves* (réserves obligatoires dans ce cas).
-  Sa signature vaut accusé de réception.
-- Chaque signature enregistre la date (heure locale et UTC), la méthode (compte GLPI ou lien personnel), l'adresse IP,
-  le navigateur et l'**empreinte SHA-256 du contenu signé**. Un sceau HMAC (clé GLPI) protège l'enregistrement.
-- Le rapport affiche les trois signatures (nom, date, tracé), sans certificat ni empreinte imprimés : ces preuves
-  restent enregistrées dans GLPI. Une signature valide n'a pas de mention ; toute modification du rapport après
-  une signature, ou toute altération de l'enregistrement, est signalée sur la signature
-  (*Contenu modifié après la signature*, *Signature altérée*).
-- Marque blanche : le logo de l'ESN (onglet *Rapports* de l'entité) remplace son nom sur la page de garde et
-  dans l'en-tête des pages. Il est figé avec le rapport à la soumission.
-- Renvoyer un rapport pour correction annule la signature de l'intervenant : il signe à nouveau à la soumission suivante.
-- La notification *Rapport – signé par le client* prévient le rédacteur et le valideur (réserves comprises).
+Les rapports signés avant la 2.4 gardent leurs signatures, affichées en lecture seule. Une signature dont le contenu a
+changé, ou dont l'enregistrement a été modifié, reste signalée.
 
 ## Règles de calcul du trimestriel
 
@@ -74,6 +52,8 @@ Trois signatures sur chaque rapport, curatif, préventif et trimestriel : **inte
    - Ingénieurs : Lire, Créer, Modifier. Un profil limité à ses contrats (plugin custombranding) ne crée un
      préventif ou un trimestriel que pour les siens.
    - Responsables : la même chose, plus **Valider**.
+   - Supérieur d'un ingénieur : il est désigné par le champ *Superviseur* de la fiche utilisateur de l'ingénieur ;
+     **Lire** suffit pour relire et valider ses rapports.
    - Clients (profil Self-Service) : **Lire** et **Confirmer la réception** (seuls droits proposés
      sur un profil de l'interface simplifiée). Le client doit se reconnecter.
    - Le profil Super-Admin et le profil utilisé pour l'installation reçoivent tous les droits.
@@ -86,9 +66,9 @@ Menu : rubrique **Rapports** > *Curatif*, *Préventif*, *Trimestriel*, *COMEX*.
 4. *Configuration > Intitulés > Rapport* : adapter les **catégories de cause** et les **23 contrôles types**. La liste fournie est un exemple à remplacer par la liste officielle.
 5. Vérifier l'adresse d'expéditeur et l'URL de l'application (*Configuration > Générale*) : le lien de confirmation envoyé au client est construit à partir de cette URL.
 
-**Mise à jour** (2.2 → 2.3 : nouvelle colonne `image_source` dans les tables des signatures) : remplacer le dossier,
-puis `php bin/console plugin:install rapport -u <admin>`, `php bin/console plugin:activate rapport` et
-`php bin/console cache:clear`. Les signatures déjà enregistrées restent valides (origine : tracée).
+**Mise à jour** (2.3 → 2.4 : textes des notifications, notification « signé par le client » désactivée) : remplacer le
+dossier, puis `php bin/console plugin:install rapport -u <admin>`, `php bin/console plugin:activate rapport` et
+`php bin/console cache:clear`. Un texte de notification personnalisé n'est pas modifié.
 
 ## Présentation COMEX
 
@@ -109,7 +89,7 @@ Format de la maquette « Rapport curatif » (4 pages A4), le même dans GLPI, à
 
 - page 1 : page de garde (marque, « Document confidentiel », type de rapport, client et site, référence,
   contrat, ticket ou visite, date, intervenant) ;
-- curatif : page 2 = sections 01 à 04, page 3 = 05 à 08, page 4 = 09, 10, signatures et annexes ;
+- curatif : page 2 = sections 01 à 04, page 3 = 05 à 08, page 4 = 09, 10, validation et annexes ;
 - préventif : 01–03, 04, 05–08 ; trimestriel : 01–02, 03–04, 05–06, 07–10 (pas de maquette pour ces deux
   types : découpage proposé) ;
 - préventif et trimestriel reprennent les éléments de la maquette : grilles « libellé / valeur », blocs gris
@@ -117,7 +97,7 @@ Format de la maquette « Rapport curatif » (4 pages A4), le même dans GLPI, à
   Réalisé / Statut » et pastilles d'état (*Conforme*, *À surveiller*, *Non conforme* ; *Atteint*, *Non atteint* ;
   priorité *Haute* en rouge, *Moyenne* en orange) ;
 - ticket : sa référence propre au client, « T-00042 » (plugin custombranding 1.2.0), jamais son identifiant
-  interne. Elle est lue à l'affichage : les données et les signatures des rapports déjà validés ne changent pas ;
+  interne. Elle est lue à l'affichage : les données des rapports déjà validés ne changent pas ;
 - chaque page : en-tête (marque, document, référence) et pied « <marque> · Document confidentiel », « Page n / N ».
   À l'impression, une page trop longue continue sur la suivante, avec l'en-tête.
 
@@ -134,9 +114,8 @@ Format de la maquette « Rapport curatif » (4 pages A4), le même dans GLPI, à
 - **COMEX** : la page liste les trimestriels validés ou envoyés de la période, chacun avec sa présentation
   PowerPoint. Les indicateurs consolidés multi-clients et l'export PDF du COMEX ne sont pas encore implémentés
   (`ARCHITECTURE.md`, § 6 et 7).
-- Le valideur est toute personne ayant le droit *Valider* (sauf le rédacteur). Le lien hiérarchique « supérieur du rédacteur » n'est pas vérifié.
-- Signatures : signature électronique simple (pas de certificat qualifié ni de code à usage unique par e-mail).
-  Le PDF scellé côté serveur, avec les signatures, n'est pas encore produit (lot 4) : le client imprime la page en PDF depuis son navigateur.
+- Le valideur est le supérieur du rédacteur, ou toute personne ayant le droit *Valider* ; jamais le rédacteur.
+- Pas de PDF produit par le serveur (lot 4) : le client imprime la page en PDF depuis son navigateur.
 - La liste des équipements d'un préventif est celle du contrat au moment de la création du rapport.
 
 ## Structure

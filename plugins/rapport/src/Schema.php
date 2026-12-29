@@ -249,11 +249,9 @@ class Schema
                 ],
             ],
             [
-                'title'  => __('Signatures et annexes', 'rapport'),
+                'title'  => __('Annexes', 'rapport'),
                 'number' => null,
                 'fields' => [
-                    ['key' => 'client_rep_name', 'label' => __('Nom du représentant du client', 'rapport'), 'type' => 'text'],
-                    ['key' => 'client_rep_role', 'label' => __('Fonction du représentant', 'rapport'), 'type' => 'text'],
                     ['key' => 'annexes', 'label' => __('Annexes', 'rapport'), 'type' => 'textarea', 'rows' => 2,
                         'help' => __('Une annexe par ligne.', 'rapport')],
                 ],
@@ -356,11 +354,9 @@ class Schema
                 ],
             ],
             [
-                'title'  => __('Signatures et annexes', 'rapport'),
+                'title'  => __('Annexes', 'rapport'),
                 'number' => null,
                 'fields' => [
-                    ['key' => 'client_rep_name', 'label' => __('Nom du représentant du client', 'rapport'), 'type' => 'text'],
-                    ['key' => 'client_rep_role', 'label' => __('Fonction du représentant', 'rapport'), 'type' => 'text'],
                     ['key' => 'annexes', 'label' => __('Annexes', 'rapport'), 'type' => 'textarea', 'rows' => 2,
                         'help' => __('Une annexe par ligne.', 'rapport')],
                 ],

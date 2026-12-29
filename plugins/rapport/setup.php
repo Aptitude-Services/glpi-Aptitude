@@ -13,10 +13,9 @@
  *  - COMEX       : synthèse de direction calculée à la demande à partir des
  *                  trimestriels validés, réservée à l'entité racine.
  *
- * Circuit commun : Brouillon → Soumis (signé par l'intervenant) → Validé (signé par le
- * valideur, figé, empreinte SHA-256)
- * → Envoyé au client → [Réception confirmée] → [Signé par le client] ; « À corriger »
- * renvoie au rédacteur.
+ * Circuit commun : Brouillon → Soumis → Validé par le supérieur (figé, empreinte SHA-256)
+ * et envoyé aussitôt au client ; « À corriger » renvoie au rédacteur. Le ticket résolu d'un
+ * curatif est clos à la validation, sans attendre le client.
  *
  * @license   GPLv3+ https://www.gnu.org/licenses/gpl-3.0.html
  * -------------------------------------------------------------------------
@@ -28,7 +27,7 @@ use GlpiPlugin\Rapport\Menu;
 use GlpiPlugin\Rapport\ProfileTab;
 use GlpiPlugin\Rapport\Report;
 
-define('PLUGIN_RAPPORT_VERSION', '2.3.0');
+define('PLUGIN_RAPPORT_VERSION', '2.4.0');
 define('PLUGIN_RAPPORT_MIN_GLPI', '11.0.0');
 define('PLUGIN_RAPPORT_MAX_GLPI', '12.0.99');
 
@@ -55,6 +54,9 @@ function plugin_init_rapport(): void
     Plugin::registerClass(EntityConfig::class, ['addtabon' => ['Entity']]);
     Plugin::registerClass(ProfileTab::class, ['addtabon' => ['Profile']]);
 
+    // Ticket résolu après la validation de son rapport curatif : clos sans attendre le client.
+    $PLUGIN_HOOKS['pre_item_update']['rapport'] = ['Ticket' => [Report::class, 'closeOnSolve']];
+
     // Interface standard : rubrique « Rapports » (Curatif, Préventif, Trimestriel, COMEX),
     // chaque entrée n'étant visible qu'avec ses droits (voir Menu::getMenuContent()).
     if (Menu::canView()) {
@@ -75,7 +77,7 @@ function plugin_init_rapport(): void
         $PLUGIN_HOOKS['redefine_menus']['rapport'] = [Menu::class, 'redefineHelpdeskMenu'];
     }
 
-    // Lien personnel envoyé au client (lecture, accusé de réception, signature) : accessible sans session.
+    // Lien personnel envoyé au client (lecture, accusé de réception) : accessible sans session.
     // Le script vérifie lui-même un jeton aléatoire.
     Firewall::addPluginStrategyForLegacyScripts(
         'rapport',
