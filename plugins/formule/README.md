@@ -22,7 +22,7 @@ La 0.2.0 (onglets à interrupteurs, ajout de critères, catalogue initial) n'a p
 | Personnaliser le contrat d'un client (cocher un critère hors formule, en exclure un, créer un critère sur mesure, forfait) : super-administrateur seulement (profil qui peut modifier les profils, au sens de GLPI : Super-Admin). Les autres comptes, admin Aptitude comme compte client (utilisateur ou admin d'une entité), voient l'onglet grisé, sans bouton Enregistrer, même avec le droit de modifier les contrats ; un envoi forcé est refusé | `ContractOffer::canEditOffer()` |
 | Écran des critères : une carte par catégorie, un interrupteur par critère, compteurs « cochés / total », recherche | `src/CriteriaBoard.php`, commun aux deux onglets |
 | Ajouter un critère absent de la liste depuis l'onglet (nom, description) : créé dans le catalogue, puis inclus dans la formule ou ajouté en supplément du contrat | Bouton « Ajouter un critère » de chaque catégorie (droit de créer des intitulés requis) ; code unique déduit du nom |
-| Une grille SLA par formule : couverture 8x5 (horaires, 5 jours ouvrés au plus) ou 24x7, et délais P1–P4 de réponse, d'intervention et de résolution | Onglet « Objectifs SLA » du SLA (`src/SlaObjective.php`, enregistré par `front/slaobjective.form.php`) |
+| Une grille SLA par formule : couverture 8x5 (horaires, pause facultative non comptée dans les délais, 5 jours ouvrés au plus) ou 24x7, et délais P1–P4 de réponse, d'intervention et de résolution | Onglet « Objectifs SLA » du SLA (`src/SlaObjective.php`, enregistré par `front/slaobjective.form.php`) |
 | Ce que GLPI utilise, tenu à jour à chaque enregistrement : calendrier « Couverture <SLA> » (8x5) ou aucun (24x7), SLA GLPI « Temps de prise en charge » (délai de réponse) et « Temps de résolution » par priorité, règles métier « SLA <formule> – P<n> (<priorité>) » (à la création et à la mise à jour du ticket) | `SlaObjective::store()` ; une case vide supprime son SLA GLPI. Le délai d'intervention n'a pas d'équivalent GLPI : il est seulement enregistré |
 | Liste des SLA : colonnes Nom et Couverture, filtre Couverture (8x5 / 24x7) | Option de recherche 31501 (`src/SlmCoverage.php`) |
 | « Niveaux de services » s'appelle « SLA » (français), sans toucher au cœur | Traduction locale `files/_locales/core_formule/fr_FR.php`, écrite à l'installation, supprimée à la désinstallation |
@@ -120,6 +120,12 @@ Grille de départ de chaque SLA (celle de l'application, identique pour les 5 fo
 
 Pas encore dans GLPI : forfait de tickets, mode de facturation, engagement contractuel.
 
+### Mise à jour 0.8.1 → 0.9.0
+
+`plugin:install` puis `plugin:activate` (la mise à jour désactive le plugin). L'onglet « Objectifs SLA » a une ligne
+« Pause » pour les couvertures 8x5. Les couvertures déjà enregistrées n'ont pas de pause : la saisir, puis enregistrer.
+Les nouveaux tickets en tiennent compte ; les échéances déjà posées ne sont pas recalculées.
+
 ### Mise à jour 0.8.0 → 0.8.1
 
 `plugin:install` puis `plugin:activate` (la mise à jour désactive le plugin). La catégorie de critères « Supervision &
@@ -184,7 +190,7 @@ Les tables ne changent pas.
 | Critère de règle « Formule du contrat ». Ticket sans contrat connu : formule du contrat en cours de l'entité ; s'il y en a plusieurs, celle dont l'échéance est la plus proche (à égalité, la 24x7). Le contrat n'est pas rattaché au ticket, et l'ouverture hors des heures couvertes n'est pas bloquée pour autant | Règles métier des tickets (`hook.php`, `src/TicketSla.php`) |
 | Contrat rattaché à un ticket déjà ouvert (à la main, ou par un équipement ajouté) : ses délais remplacent les précédents, comptés depuis l'ouverture du ticket. Un SLA ou une échéance choisis à la main restent ; un ticket résolu ne change pas | Hooks `item_add` et `item_purge` de `Ticket_Contract` (`src/TicketSla.php`) |
 | Contrat du ticket déduit de l'équipement : le ticket prend le contrat qui liste l'équipement dans son onglet « Éléments » (contrat non supprimé, non échu, de l'entité du ticket ou d'une entité parente récursive). Un contrat choisi à la main reste prioritaire ; sans équipement couvert, GLPI garde le contrat par défaut de l'entité | Hook `pre_item_add` du ticket (avant les règles métier, donc SLA de la bonne formule) et hook `item_add` de `Item_Ticket` pour un équipement ajouté plus tard à un ticket sans contrat (`src/ItemContract.php`) |
-| Blocage hors couverture (client) / marquage (technicien) | Hook `pre_item_add` du ticket (`src/Coverage.php`) |
+| Blocage hors couverture (client) / marquage (technicien). La pause d'une couverture 8x5 ne bloque pas : le ticket est accepté, son délai démarre à la reprise | Hook `pre_item_add` du ticket (`src/Coverage.php`) |
 | Ouverture limitée à P3/P4, escalade P2/P1 justifiée (suivi privé). Le contrôle porte sur la priorité que GLPI enregistrera, y compris celle qu'il recalcule quand l'urgence ou l'impact change ; en cas de refus, l'urgence et l'impact saisis sont aussi abandonnés | Hooks du ticket (`src/Coverage.php`) |
 | Client (interface simplifiée) : urgence *Moyenne* (P3) ou *Basse* (P4) seulement, dans la question « Urgence » des formulaires comme à la création du ticket ; les techniciens gardent toutes les urgences | `Coverage::restrictClientUrgency()`, appelé à l'initialisation du plugin |
 | Alertes de fin de licence à seuils multiples (5, 3, 1 mois par défaut) | Tâche planifiée `licensealert` (`src/LicenseAlert.php`) |

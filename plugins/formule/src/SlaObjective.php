@@ -27,7 +27,7 @@ use SLM;
  * Onglet « Objectifs SLA » d'un SLA (niveau de service GLPI).
  *
  * On y règle, comme dans l'application Aptitude :
- *  - la couverture : 8x5 (horaires et jours ouvrés, 5 jours au plus) ou 24x7 ;
+ *  - la couverture : 8x5 (horaires, pause et jours ouvrés, 5 jours au plus) ou 24x7 ;
  *  - la grille P1–P4 : délai de réponse, délai d'intervention, délai de résolution.
  *
  * À l'enregistrement, le plugin tient à jour ce que GLPI utilise vraiment :
@@ -191,9 +191,9 @@ class SlaObjective extends CommonGLPI
 
     /**
      * Heures d'intervention d'une couverture : « 24 h sur 24, 7 jours sur 7 », ou
-     * « Lun, Mar, Mer, Jeu, Ven, de 08:00 à 17:00 ».
+     * « Lun, Mar, Mer, Jeu, Ven, de 08:00 à 17:00, pause de 12:00 à 13:00 ».
      *
-     * @param array{coverage: string, begin: string, end: string, days: int[]} $settings
+     * @param array{coverage: string, begin: string, end: string, break_begin: string, break_end: string, days: int[]} $settings
      */
     public static function describeHours(array $settings): string
     {
@@ -201,7 +201,10 @@ class SlaObjective extends CommonGLPI
             return __('24 h sur 24, 7 jours sur 7', 'formule');
         }
         $days = array_intersect_key(self::getDayLabels(), array_flip($settings['days']));
-        return sprintf(__('%1$s, de %2$s à %3$s', 'formule'), implode(', ', $days), $settings['begin'], $settings['end']);
+        $hours = sprintf(__('%1$s, de %2$s à %3$s', 'formule'), implode(', ', $days), $settings['begin'], $settings['end']);
+        return $settings['break_begin'] === ''
+            ? $hours
+            : sprintf(__('%1$s, pause de %2$s à %3$s', 'formule'), $hours, $settings['break_begin'], $settings['break_end']);
     }
 
     // ---------------------------------------------------------------------
@@ -210,8 +213,9 @@ class SlaObjective extends CommonGLPI
 
     /**
      * Couverture d'un SLA, valeurs par défaut si elle n'a jamais été enregistrée.
+     * Pause : deux heures « HH:MM », ou deux chaînes vides s'il n'y en a pas.
      *
-     * @return array{coverage: string, begin: string, end: string, days: int[], calendars_id: int, exists: bool}
+     * @return array{coverage: string, begin: string, end: string, break_begin: string, break_end: string, days: int[], calendars_id: int, exists: bool}
      */
     public static function getSettings(int $slms_id): array
     {
@@ -229,6 +233,8 @@ class SlaObjective extends CommonGLPI
                 'coverage'     => self::coverageFromSlmCalendar($slms_id),
                 'begin'        => self::DEFAULT_BEGIN,
                 'end'          => self::DEFAULT_END,
+                'break_begin'  => '',
+                'break_end'    => '',
                 'days'         => self::DEFAULT_DAYS,
                 'calendars_id' => 0,
                 'exists'       => false,
@@ -244,6 +250,8 @@ class SlaObjective extends CommonGLPI
             'coverage'     => $row['coverage'] === self::COVERAGE_8X5 ? self::COVERAGE_8X5 : self::COVERAGE_24X7,
             'begin'        => substr((string) $row['begin'], 0, 5),
             'end'          => substr((string) $row['end'], 0, 5),
+            'break_begin'  => substr((string) $row['break_begin'], 0, 5),
+            'break_end'    => substr((string) $row['break_end'], 0, 5),
             'days'         => $days,
             'calendars_id' => (int) $row['calendars_id'],
             'exists'       => true,
@@ -350,6 +358,15 @@ class SlaObjective extends CommonGLPI
         echo '<label class="form-label m-0" for="' . $uid . '_end">' . htmlescape(__('à', 'formule')) . '</label>';
         echo '<input type="time" class="form-control w-auto" id="' . $uid . '_end" name="end" value="' . htmlescape($settings['end']) . '"' . $disabled . '>';
         echo '</div>';
+        // Pause : même présentation, facultative.
+        echo '<div class="d-flex flex-wrap align-items-center gap-3 mb-2" role="group" aria-labelledby="' . $uid . '_break">';
+        echo '<span class="fw-medium formule-sla-label" id="' . $uid . '_break">' . htmlescape(__('Pause', 'formule')) . '</span>';
+        echo '<label class="form-label m-0" for="' . $uid . '_break_begin">' . htmlescape(__('De', 'formule')) . '</label>';
+        echo '<input type="time" class="form-control w-auto" id="' . $uid . '_break_begin" name="break_begin" value="' . htmlescape($settings['break_begin']) . '"' . $disabled . '>';
+        echo '<label class="form-label m-0" for="' . $uid . '_break_end">' . htmlescape(__('à', 'formule')) . '</label>';
+        echo '<input type="time" class="form-control w-auto" id="' . $uid . '_break_end" name="break_end" value="' . htmlescape($settings['break_end']) . '"' . $disabled . '>';
+        echo '<span class="text-muted">' . htmlescape(__('Non comptée dans les délais. Laissez vide s\'il n\'y en a pas.', 'formule')) . '</span>';
+        echo '</div>';
         echo '<fieldset class="d-flex flex-wrap align-items-center gap-3 m-0">';
         echo '<legend class="fw-medium formule-sla-label float-none w-auto fs-4 m-0">' . htmlescape(__('Jours ouvrés', 'formule')) . '</legend>';
         foreach (self::getDayLabels() as $day => $label) {
@@ -447,8 +464,18 @@ JS);
         if ($coverage === self::COVERAGE_8X5) {
             $begin = (string) ($post['begin'] ?? '');
             $end   = (string) ($post['end'] ?? '');
-            if (!preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $begin) || !preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $end) || $begin >= $end) {
+            if (!self::isTime($begin) || !self::isTime($end) || $begin >= $end) {
                 Session::addMessageAfterRedirect(__('Horaires ouvrés invalides : l\'heure de début doit précéder l\'heure de fin.', 'formule'), false, ERROR);
+                return false;
+            }
+            $break_begin = (string) ($post['break_begin'] ?? '');
+            $break_end   = (string) ($post['break_end'] ?? '');
+            if (
+                ($break_begin !== '' || $break_end !== '')
+                && (!self::isTime($break_begin) || !self::isTime($break_end)
+                    || $break_begin <= $begin || $break_begin >= $break_end || $break_end >= $end)
+            ) {
+                Session::addMessageAfterRedirect(__('Pause invalide : saisissez son début et sa fin, à l\'intérieur des horaires ouvrés (ou laissez les deux vides).', 'formule'), false, ERROR);
                 return false;
             }
             $days = array_values(array_unique(array_filter(
@@ -466,6 +493,8 @@ JS);
             $settings['begin'] = $begin;
             $settings['end']   = $end;
             $settings['days']  = $days;
+            $settings['break_begin'] = $break_begin;
+            $settings['break_end']   = $break_end;
         }
 
         $grid = self::getGrid($slms_id);
@@ -495,7 +524,7 @@ JS);
     /**
      * Enregistre couverture et grille, puis met à jour calendrier, SLA et règles.
      *
-     * @param array{coverage: string, begin: string, end: string, days: int[], calendars_id: int, exists: bool} $settings
+     * @param array{coverage: string, begin: string, end: string, break_begin: string, break_end: string, days: int[], calendars_id: int, exists: bool} $settings
      * @param array<int, array<string, array{number: ?int, unit: string, slas_id: int}>> $grid
      */
     public static function store(SLM $slm, array $settings, array $grid): void
@@ -511,6 +540,8 @@ JS);
             'coverage'     => $settings['coverage'],
             'begin'        => $settings['begin'] . ':00',
             'end'          => $settings['end'] . ':00',
+            'break_begin'  => $settings['break_begin'] === '' ? null : $settings['break_begin'] . ':00',
+            'break_end'    => $settings['break_end'] === '' ? null : $settings['break_end'] . ':00',
             'days'         => implode(',', $settings['days']),
             'calendars_id' => $settings['calendars_id'],
             'date_mod'     => $_SESSION['glpi_currenttime'] ?? date('Y-m-d H:i:s'),
@@ -557,6 +588,27 @@ JS);
     // Calendrier
     // ---------------------------------------------------------------------
 
+    private static function isTime(string $value): bool
+    {
+        return preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $value) === 1;
+    }
+
+    /**
+     * Le moment tombe-t-il dans la pause de la couverture qui tient ce calendrier ?
+     */
+    public static function isBreak(int $calendars_id, int $timestamp): bool
+    {
+        $time = date('H:i:s', $timestamp);
+        return $calendars_id > 0 && countElementsInTable(self::SETTINGS_TABLE, [
+            'calendars_id' => $calendars_id,
+            'coverage'     => self::COVERAGE_8X5,
+            'break_begin'  => ['<=', $time],
+            'break_end'    => ['>=', $time],
+            // « 1,2,3,4,5 » : un chiffre par jour, 0 = dimanche.
+            'days'         => ['LIKE', '%' . date('w', $timestamp) . '%'],
+        ]) > 0;
+    }
+
     /**
      * 8x5 : calendrier « Couverture <SLA> » tenu à jour et posé sur le SLA.
      * 24x7 : aucun calendrier sur le SLA (le calendrier gardé n'est plus utilisé).
@@ -586,15 +638,21 @@ JS);
             if ($calendars_id > 0) {
                 $segment = new CalendarSegment();
                 $segment->deleteByCriteria(['calendars_id' => $calendars_id], true);
+                // Avec une pause, chaque jour a deux plages : GLPI ne décompte pas ce qui les sépare.
+                $ranges = $settings['break_begin'] === ''
+                    ? [[$settings['begin'], $settings['end']]]
+                    : [[$settings['begin'], $settings['break_begin']], [$settings['break_end'], $settings['end']]];
                 foreach ($settings['days'] as $day) {
-                    $segment->add([
-                        'calendars_id' => $calendars_id,
-                        'entities_id'  => (int) $slm->fields['entities_id'],
-                        'is_recursive' => 1,
-                        'day'          => $day,
-                        'begin'        => $settings['begin'] . ':00',
-                        'end'          => $settings['end'] . ':00',
-                    ]);
+                    foreach ($ranges as [$begin, $end]) {
+                        $segment->add([
+                            'calendars_id' => $calendars_id,
+                            'entities_id'  => (int) $slm->fields['entities_id'],
+                            'is_recursive' => 1,
+                            'day'          => $day,
+                            'begin'        => $begin . ':00',
+                            'end'          => $end . ':00',
+                        ]);
+                    }
                 }
             }
             $target = $calendars_id;

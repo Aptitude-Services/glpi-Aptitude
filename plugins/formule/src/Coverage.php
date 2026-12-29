@@ -134,7 +134,10 @@ final class Coverage
         if (!$calendar->getFromDB($calendars_id)) {
             return true;
         }
-        return $calendar->isAWorkingHour($timestamp ?? time());
+        // Pendant la pause, le ticket est accepté : son délai démarre à la reprise.
+        $timestamp ??= time();
+        return $calendar->isAWorkingHour($timestamp)
+            || (SlaObjective::isBreak($calendars_id, $timestamp) && !$calendar->isHoliday(date('Y-m-d', $timestamp)));
     }
 
     // ---------------------------------------------------------------------

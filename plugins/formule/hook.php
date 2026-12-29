@@ -192,13 +192,15 @@ function plugin_formule_tables(): array
             UNIQUE KEY `unicity` (`softwarelicenses_id`, `expire`, `months`)",
 
         // Onglet « Objectifs SLA » : couverture d'un SLA GLPI (SLM).
-        // 8x5 : horaires et jours ouvrés (0 = dimanche), calendrier tenu par le plugin.
+        // 8x5 : horaires, pause (facultative) et jours ouvrés (0 = dimanche), calendrier tenu par le plugin.
         'glpi_plugin_formule_slmcoverages' => "
             `id` int {SIGN} NOT NULL AUTO_INCREMENT,
             `slms_id` int {SIGN} NOT NULL DEFAULT '0',
             `coverage` varchar(10) NOT NULL DEFAULT '24x7',
             `begin` time NOT NULL DEFAULT '08:00:00',
             `end` time NOT NULL DEFAULT '17:00:00',
+            `break_begin` time DEFAULT NULL,
+            `break_end` time DEFAULT NULL,
             `days` varchar(20) NOT NULL DEFAULT '1,2,3,4,5',
             `calendars_id` int {SIGN} NOT NULL DEFAULT '0',
             `date_creation` timestamp NULL DEFAULT NULL,
@@ -255,6 +257,13 @@ function plugin_formule_install(): bool
             "CREATE TABLE `$table` ($columns)
              ENGINE=InnoDB DEFAULT CHARSET=$charset COLLATE=$collation ROW_FORMAT=DYNAMIC"
         );
+    }
+
+    // 0.9.0 : pause des couvertures 8x5. Une couverture déjà enregistrée n'en a pas au départ.
+    foreach (['break_begin' => 'end', 'break_end' => 'break_begin'] as $field => $after) {
+        if (!$DB->fieldExists('glpi_plugin_formule_slmcoverages', $field, false)) {
+            $DB->doQuery("ALTER TABLE `glpi_plugin_formule_slmcoverages` ADD `$field` time DEFAULT NULL AFTER `$after`");
+        }
     }
 
     plugin_formule_seed();
