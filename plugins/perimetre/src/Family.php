@@ -32,8 +32,8 @@ use function Safe\json_encode;
  *  - les ordinateurs, coupés en deux selon leur type d'ordinateur : serveurs (physiques et
  *    virtuels) et postes de travail. Sans ce découpage, retirer les postes d'un client
  *    retirerait aussi ses serveurs ;
- *  - le matériel réseau, une famille par type utilisé (« Configuration > Intitulés > Types de
- *    matériel réseau » : Switch, Routeur…), puis une dernière pour les fiches sans type.
+ *  - le matériel réseau, une famille par type (« Configuration > Intitulés > Types de matériel
+ *    réseau » : Switch, Routeur…), puis une dernière pour les fiches sans type.
  *
  * « Software » : les applicatifs de GLPI, c'est-à-dire les applications du client à protéger.
  *
@@ -120,8 +120,11 @@ final class Family
     }
 
     /**
-     * Matériel réseau : une famille par type utilisé, dans l'ordre alphabétique, puis les fiches
-     * sans type. Une seule famille tant qu'aucune fiche n'a de type.
+     * Matériel réseau : une famille par type, dans l'ordre alphabétique, puis les fiches sans type.
+     * Une seule famille tant qu'aucun type n'existe.
+     *
+     * Un type est là dès sa création, donc réglable avant d'être utilisé ; le client n'a le bouton
+     * qu'avec un équipement de ce type (getChoicesForSession()).
      *
      * @return array<string, array{itemtype: class-string, label: string, one: string, icon: string}>
      */
@@ -132,14 +135,12 @@ final class Family
 
         $names = [];
         foreach ($DB->request([
-            'SELECT'   => ['networkequipmenttypes_id'],
-            'DISTINCT' => true,
-            'FROM'     => NetworkEquipment::getTable(),
-            'WHERE'    => ['is_deleted' => 0, 'is_template' => 0, 'networkequipmenttypes_id' => ['>', 0]],
+            'SELECT' => ['id'],
+            'FROM'   => NetworkEquipmentType::getTable(),
         ]) as $row) {
-            $id   = (int) $row['networkequipmenttypes_id'];
+            $id   = (int) $row['id'];
             $name = trim((string) Dropdown::getDropdownName(NetworkEquipmentType::getTable(), $id, false, true, false, ''));
-            // Intitulé supprimé ou sans nom : ces fiches restent avec celles sans type.
+            // Intitulé sans nom : ses fiches restent avec celles sans type.
             if ($name !== '' && $name !== '&nbsp;') {
                 $names[$id] = $name;
             }
@@ -366,8 +367,9 @@ final class Family
     /**
      * Équipements de la famille dans les entités données, pour une liste déroulante.
      *
-     * Libellé : nom, puis lieu ; avec le nom de l'entité quand plusieurs entités
-     * sont visibles (technicien sur l'entité racine, client avec des sites).
+     * Libellé : le nom seul ; avec le nom de l'entité quand plusieurs entités sont visibles
+     * (technicien sur l'entité racine, client avec des sites). Le lieu n'est ajouté qu'aux
+     * équipements de même nom, sinon impossibles à distinguer.
      *
      * @param list<int> $entities
      * @return array<string, string> "Itemtype_id" => libellé, trié par nom
@@ -400,7 +402,8 @@ final class Family
             'ORDER'     => ["$table.name"],
         ]);
 
-        $items = [];
+        $items     = [];
+        $locations = [];
         foreach ($iterator as $row) {
             $label = trim((string) $row['name']);
             if ($label === '') {
@@ -408,17 +411,19 @@ final class Family
                     ? sprintf(__('N° de série %s', 'perimetre'), $row['serial'])
                     : sprintf(__('%1$s n° %2$d', 'perimetre'), self::all()[$family]['one'], $row['id']);
             }
-            $details = [];
-            if (!empty($row['location'])) {
-                $details[] = $row['location'];
-            }
             if ($with_entity && !empty($row['entity'])) {
-                $details[] = $row['entity'];
+                $label .= ' — ' . $row['entity'];
             }
-            if ($details !== []) {
-                $label .= ' — ' . implode(' — ', $details);
+            $key             = $itemtype . '_' . $row['id'];
+            $items[$key]     = $label;
+            $locations[$key] = trim((string) $row['location']);
+        }
+
+        $uses = array_count_values($items);
+        foreach ($items as $key => $label) {
+            if ($uses[$label] > 1 && $locations[$key] !== '') {
+                $items[$key] = $label . ' — ' . $locations[$key];
             }
-            $items[$itemtype . '_' . $row['id']] = $label;
         }
 
         return $items;

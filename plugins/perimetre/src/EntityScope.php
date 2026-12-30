@@ -104,8 +104,8 @@ class EntityScope extends CommonDBTM
     /**
      * Famille cochée dans un réglage enregistré.
      *
-     * Absente du réglage, elle est plus récente que lui : un type de matériel réseau suit alors la
-     * case du matériel réseau, un type ajouté et Software sont proposés.
+     * Absente du réglage, elle est plus récente que lui : elle est proposée. Seule exception, un
+     * type de matériel réseau quand le réglage n'en propose aucun.
      *
      * @param array<mixed> $stored
      */
@@ -118,7 +118,10 @@ class EntityScope extends CommonDBTM
             return false;
         }
         if (Family::isNetworkType($key)) {
-            return in_array(Family::NETWORK, $stored, true);
+            return array_filter(
+                $stored,
+                static fn(mixed $family) => $family === Family::NETWORK || Family::isNetworkType((string) $family)
+            ) !== [];
         }
         return Family::isAdded($key) || $key === Family::SOFTWARE;
     }
@@ -206,7 +209,7 @@ class EntityScope extends CommonDBTM
                 'count'   => Family::countItems($key, $scope),
                 'checked' => in_array($key, $effective, true),
                 'hint'    => $key === Family::NETWORK && $has_types
-                    ? __('Sans type sur la fiche, ou d\'un type créé après cet enregistrement', 'perimetre')
+                    ? __('Sans type sur la fiche', 'perimetre')
                     : '',
             ];
         }

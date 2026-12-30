@@ -13,12 +13,14 @@ Dans « Signaler un incident » / « Demander un service », la question **Équi
 1. des boutons par famille : *Serveur, Pare-feu, Point d'accès, Routeur, Switch, Imprimante,
    Téléphone, Software*…, seulement celles cochées pour son entité **et** dont il a au moins un
    équipement dans GLPI ; s'il n'y en a qu'une, elle est déjà choisie ;
-2. la liste de **ses** équipements de cette famille (recherche possible), avec le lieu.
+2. la liste de **ses** équipements de cette famille (recherche possible), par leur nom ; le lieu
+   n'est ajouté que si deux équipements ont le même nom.
 
 **Matériel réseau** : un bouton par type inscrit sur les fiches (*Configuration > Intitulés > Types
-de matériel réseau*), dans l'ordre alphabétique. Un nouveau type a son bouton dès qu'une fiche
-l'utilise, et un type renommé change de nom ici aussi. Les fiches sans type sont sous *Autre
-matériel réseau* (*Matériel réseau* si le client n'a aucun type).
+de matériel réseau*), dans l'ordre alphabétique. Un nouveau type est dans l'onglet *Formulaire de
+ticket* dès sa création, déjà coché, et le client a le bouton dès qu'une de ses fiches l'utilise ;
+rien à changer dans le formulaire. Un type renommé change de nom ici aussi. Les fiches sans type
+sont sous *Autre matériel réseau* (*Matériel réseau* si le client n'a aucun type).
 
 **Software** : les applicatifs de GLPI, c'est-à-dire les applications du client à protéger, si
 « Associable à un ticket » est à *Oui* sur leur fiche (c'est le cas d'origine).
@@ -46,7 +48,7 @@ et portables sont tous des « Ordinateurs ». Retirer « Ordinateur » retirerai
 
 | Réglage | Où |
 |---|---|
-| Familles proposées à un client | *Administration > Entités > (client)*, onglet **Formulaire de ticket** : un interrupteur par famille, avec le nombre d'équipements du client. *Autre matériel réseau* règle aussi les types utilisés pour la première fois après l'enregistrement. |
+| Familles proposées à un client | *Administration > Entités > (client)*, onglet **Formulaire de ticket** : un interrupteur par famille, avec le nombre d'équipements du client. Un type de matériel réseau créé après l'enregistrement est coché, sauf si le client n'en a aucun de coché. |
 | Héritage | Par défaut, une entité suit son entité parente (interrupteur « Même réglage que l'entité parente ») ; l'entité racine sans réglage propose tout, sauf les postes de travail. Les sites d'un client (sous-entités) suivent donc le client. |
 | Types d'ordinateur « Serveurs » | *Configuration > Plugins > Périmètre client* (clé à molette). Tant que la liste n'est pas enregistrée, elle est déduite des noms (*Serveur*, *Server*, *Machine virtuelle*…), y compris pour les types créés plus tard par l'inventaire. |
 | Rattachement au ticket | Formulaire > onglet *Destinations* > ticket > section *Éléments associés* : « Équipement du client », activé par défaut. |
