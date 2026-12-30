@@ -28,7 +28,7 @@ use SLM;
  *  - type de contrat (formule active) obligatoire ;
  *  - un critère de la formule n'est jamais enregistré comme supplément ;
  *  - on ne peut exclure qu'un critère de la formule ;
- *  - le forfait de tickets est recopié de la formule à la création, puis modifiable ;
+ *  - le forfait de tickets est celui de la formule, sauf forfait propre au contrat (TicketQuota) ;
  *  - référence APT<n>-<JJMM>/COM/<AAAA> attribuée à la création, jamais modifiée.
  */
 class ContractOffer extends CommonDBTM
@@ -132,19 +132,15 @@ class ContractOffer extends CommonDBTM
     }
 
     /**
-     * Après création : offre initialisée avec le forfait de la formule.
+     * Après création : offre vide, le contrat suit sa formule.
      */
     public static function initForContract(Contract $contract): void
     {
         if (!empty($contract->fields['is_template'])) {
             return;
         }
-        $formula = Formula::getForContractType((int) $contract->fields['contracttypes_id']);
         $offer = new self();
-        $offer->add([
-            'contracts_id' => $contract->getID(),
-            'ticket_quota' => $formula['ticket_quota'] ?? null,
-        ]);
+        $offer->add(['contracts_id' => $contract->getID()]);
     }
 
     // ---------------------------------------------------------------------
@@ -247,9 +243,22 @@ class ContractOffer extends CommonDBTM
             . htmlescape(Dropdown::getDropdownName(ContractType::getTable(), (int) $contract->fields['contracttypes_id'])) . '</div></div>';
         echo '<div class="col-md-4"><div class="text-muted small">' . htmlescape(__('SLM (hérité de la formule)', 'formule')) . '</div><div>'
             . htmlescape(Dropdown::getDropdownName(SLM::getTable(), (int) $formula['slms_id'])) . '</div></div>';
-        echo '<div class="col-md-4"><label class="form-label text-muted small" for="formule_quota">' . htmlescape(__('Forfait de tickets (informatif)', 'formule')) . '</label>';
+        // Champ modifiable : forfait propre au contrat, celui de la formule en filigrane s'il est vide.
+        // Champ grisé : le forfait qui s'applique.
+        $formula_quota = TicketQuota::getFormulaLimit($contract->fields);
+        $limit         = TicketQuota::getLimit($contract->fields);
+        $quota         = $canedit ? ($offer->fields['ticket_quota'] ?? null) : $limit;
+        echo '<div class="col-md-4"><label class="form-label text-muted small" for="formule_quota">' . htmlescape(__('Forfait de tickets', 'formule')) . '</label>';
         echo '<input type="number" min="0" class="form-control" id="formule_quota" name="ticket_quota" value="'
-            . htmlescape((string) ($offer->fields['ticket_quota'] ?? '')) . '" placeholder="' . htmlescape(__('Illimité', 'formule')) . '"' . $disabled . '></div>';
+            . htmlescape((string) ($quota ?? '')) . '" placeholder="' . htmlescape($formula_quota === null ? __('Illimité', 'formule') : (string) $formula_quota) . '"' . $disabled . '>';
+        if ($limit !== null) {
+            $used = TicketQuota::countTickets($contract->fields);
+            echo '<div class="form-text">' . htmlescape(sprintf(__('Utilisés : %1$d, restants : %2$d', 'formule'), $used, max(0, $limit - $used))) . '</div>';
+        }
+        if ($canedit) {
+            echo '<div class="form-text">' . htmlescape(__('Vide = forfait de la formule.', 'formule')) . '</div>';
+        }
+        echo '</div>';
         echo '</div></div>';
 
         // Un interrupteur par critère : coché = dans le contrat. Décocher un critère de la

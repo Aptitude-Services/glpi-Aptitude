@@ -13,6 +13,7 @@
  */
 
 use Glpi\Cache\CacheManager;
+use Glpi\DBAL\QuerySubQuery;
 use GlpiPlugin\Formule\ClientAccount;
 use GlpiPlugin\Formule\ContractAlert;
 use GlpiPlugin\Formule\ContractAlertSetting;
@@ -28,6 +29,7 @@ use GlpiPlugin\Formule\LicenseAlert;
 use GlpiPlugin\Formule\NotificationTargetContractAlert;
 use GlpiPlugin\Formule\SlaObjective;
 use GlpiPlugin\Formule\SlmCoverage;
+use GlpiPlugin\Formule\TicketQuota;
 use GlpiPlugin\Formule\TicketSla;
 
 /**
@@ -92,7 +94,7 @@ function plugin_formule_tables(): array
             UNIQUE KEY `unicity` (`plugin_formule_formulas_id`, `plugin_formule_criterions_id`),
             KEY `plugin_formule_criterions_id` (`plugin_formule_criterions_id`)",
 
-        // Offre d'un contrat : forfait recopié de la formule (modifiable).
+        // Offre d'un contrat. ticket_quota NULL = forfait de la formule.
         'glpi_plugin_formule_contractoffers' => "
             `id` int {SIGN} NOT NULL AUTO_INCREMENT,
             `contracts_id` int {SIGN} NOT NULL DEFAULT '0',
@@ -279,6 +281,7 @@ function plugin_formule_install(): bool
     plugin_formule_install_contract_column(ContractInfo::SEARCH_ACTIVITY);
     plugin_formule_install_contract_column(ContractEngineer::SEARCH_ENGINEERS);
     plugin_formule_remove_contract_cost_column();
+    plugin_formule_inherit_ticket_quotas();
 
     // Paramètres (Configuration > Plugins > Formules de contrat : à venir).
     Config::setConfigurationValues('plugin:formule', [
@@ -938,6 +941,33 @@ function plugin_formule_remove_contract_cost_column(): void
 }
 
 /**
+ * 0.10.0 : un contrat suit le forfait de tickets de sa formule. Il en avait reçu une copie à sa
+ * création : elle est retirée, une seule fois, si elle vaut encore celui de la formule. Un autre
+ * nombre est un forfait propre au contrat : il reste.
+ */
+function plugin_formule_inherit_ticket_quotas(): void
+{
+    /** @var \DBmysql $DB */
+    global $DB;
+
+    $marker = 'ticket_quota_inherited';
+    if ((string) Config::getConfigurationValue('plugin:formule', $marker) === '1') {
+        return;
+    }
+    foreach ($DB->request(['FROM' => 'glpi_plugin_formule_formulas', 'WHERE' => ['NOT' => ['ticket_quota' => null]]]) as $formula) {
+        $DB->update('glpi_plugin_formule_contractoffers', ['ticket_quota' => null], [
+            'ticket_quota' => (int) $formula['ticket_quota'],
+            'contracts_id' => new QuerySubQuery([
+                'SELECT' => 'id',
+                'FROM'   => 'glpi_contracts',
+                'WHERE'  => ['contracttypes_id' => (int) $formula['contracttypes_id']],
+            ]),
+        ]);
+    }
+    Config::setConfigurationValues('plugin:formule', [$marker => '1']);
+}
+
+/**
  * Désinstallation : tables, configuration, tâche planifiée, journaux.
  */
 function plugin_formule_uninstall(): bool
@@ -1124,6 +1154,7 @@ function plugin_formule_post_item_form($params): void
 function plugin_formule_ticket_pre_add(Ticket $ticket): void
 {
     Coverage::preAddTicket($ticket);
+    TicketQuota::preAddTicket($ticket);
     ContractEngineer::beforeAddTicket($ticket);
 }
 
@@ -1136,6 +1167,7 @@ function plugin_formule_ticket_add(Ticket $ticket): void
 {
     Coverage::afterAddTicket($ticket);
     ContractEngineer::afterAddTicket($ticket);
+    TicketQuota::afterAddTicket($ticket);
 }
 
 function plugin_formule_ticket_update(Ticket $ticket): void

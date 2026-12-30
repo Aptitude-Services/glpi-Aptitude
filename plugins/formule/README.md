@@ -19,6 +19,7 @@ La 0.2.0 (onglets à interrupteurs, ajout de critères, catalogue initial) n'a p
 | Formule = type de contrat natif + SLM obligatoire, critères inclus, forfait, actif | Onglet « Formule » du type de contrat (`src/Formula.php`) |
 | Accès aux formules : entrée « Types de contrats » dans le menu Gestion, juste après « Contrats » (droit de lire les intitulés requis). Une fois sur la page, GLPI surligne *Configuration > Intitulés*, comme pour tout intitulé | Hooks `menu_toadd` (`setup.php`) et `redefine_menus` (`plugin_formule_redefine_menus()` dans `hook.php`) |
 | Héritage formule → contrat, suppléments, exclusions, badges | Onglet « Contenu de l'offre » du contrat (`src/ContractOffer.php`) |
+| Forfait de tickets : celui de la formule, sauf nombre saisi sur le contrat (vide des deux côtés = illimité). Chaque ticket rattaché au contrat, le plus souvent par son équipement, en consomme un. Le client est prévenu quand il crée le dernier ; ensuite la création est refusée, avec la raison dans le formulaire. Notre équipe peut toujours créer un ticket, et il compte aussi. Comptés : les tickets du contrat, hors corbeille, depuis le début du contrat ou son dernier renouvellement (tacite reconduction). Un ticket sans contrat n'est ni compté ni refusé. L'onglet « Contenu de l'offre » du contrat montre les tickets utilisés et restants | `src/TicketQuota.php` ; `public/js/ticketquota.js` affiche le refus et l'avertissement dans le formulaire du portail |
 | Personnaliser le contrat d'un client (cocher un critère hors formule, en exclure un, créer un critère sur mesure, forfait) : super-administrateur seulement (profil qui peut modifier les profils, au sens de GLPI : Super-Admin). Les autres comptes, admin Aptitude comme compte client (utilisateur ou admin d'une entité), voient l'onglet grisé, sans bouton Enregistrer, même avec le droit de modifier les contrats ; un envoi forcé est refusé | `ContractOffer::canEditOffer()` |
 | Écran des critères : une carte par catégorie, un interrupteur par critère, compteurs « cochés / total », recherche | `src/CriteriaBoard.php`, commun aux deux onglets |
 | Ajouter un critère absent de la liste depuis l'onglet (nom, description) : créé dans le catalogue, puis inclus dans la formule ou ajouté en supplément du contrat | Bouton « Ajouter un critère » de chaque catégorie (droit de créer des intitulés requis) ; code unique déduit du nom |
@@ -118,7 +119,15 @@ Grille de départ de chaque SLA (celle de l'application, identique pour les 5 fo
 | P3 | 2 h | 4 h | 8 h |
 | P4 | 4 h | 8 h | 24 h |
 
-Pas encore dans GLPI : forfait de tickets, mode de facturation, engagement contractuel.
+Pas encore dans GLPI : mode de facturation, engagement contractuel.
+
+### Mise à jour 0.9.0 → 0.10.0
+
+`plugin:install` puis `plugin:activate` (la mise à jour désactive le plugin). Le forfait de tickets n'est plus informatif :
+une fois épuisé, le client ne peut plus créer de ticket sur ce contrat. Saisir le forfait de chaque formule (onglet
+« Formule » du type de contrat) : ses contrats le suivent, y compris les contrats existants. Un contrat dont le nombre
+était différent de celui de sa formule le garde ; vider le champ pour qu'il suive la formule. Sans forfait saisi, rien ne
+change. Les tickets déjà créés comptent : vérifier « Utilisés / restants » sur chaque contrat juste après la mise à jour.
 
 ### Mise à jour 0.8.1 → 0.9.0
 

@@ -87,18 +87,19 @@ final class ContractStatus
      */
     public static function lastDay(array $contract, ?string $today = null): ?string
     {
-        if (!self::hasPeriod($contract)) {
-            return null;
-        }
-        $today ??= date('Y-m-d');
-        $begin   = self::beginDate($contract);
-        $months  = (int) $contract['duration'];
-        $last    = self::dayBefore(self::addMonths($begin, $months));
-        while (self::isTacit($contract) && $last < $today) {
-            $months += self::renewalPeriod($contract);
-            $last    = self::dayBefore(self::addMonths($begin, $months));
-        }
-        return $last;
+        return self::currentPeriod($contract, $today)['last'] ?? null;
+    }
+
+    /**
+     * Premier jour du contrat ; en tacite reconduction, de la période en cours.
+     *
+     * @param array<string, mixed> $contract
+     *
+     * @return string|null AAAA-MM-JJ, null s'il manque la date de début ou la durée
+     */
+    public static function firstDay(array $contract, ?string $today = null): ?string
+    {
+        return self::currentPeriod($contract, $today)['first'] ?? null;
     }
 
     /**
@@ -145,6 +146,29 @@ final class ContractStatus
             . " WHEN $begin > $day THEN '" . self::UPCOMING . "'"
             . ' WHEN `glpi_contracts`.`renewal` = ' . Contract::RENEWAL_TACIT . " OR $end > $day THEN '" . self::ACTIVE . "'"
             . " ELSE '" . self::EXPIRED . "' END";
+    }
+
+    /**
+     * @param array<string, mixed> $contract
+     *
+     * @return array{first: string, last: string}|null null s'il manque la date de début ou la durée
+     */
+    private static function currentPeriod(array $contract, ?string $today): ?array
+    {
+        if (!self::hasPeriod($contract)) {
+            return null;
+        }
+        $today ??= date('Y-m-d');
+        $begin   = self::beginDate($contract);
+        $first   = $begin;
+        $months  = (int) $contract['duration'];
+        $next    = self::addMonths($begin, $months);
+        while (self::isTacit($contract) && $next <= $today) {
+            $first   = $next;
+            $months += self::renewalPeriod($contract);
+            $next    = self::addMonths($begin, $months);
+        }
+        return ['first' => $first, 'last' => self::dayBefore($next)];
     }
 
     /**

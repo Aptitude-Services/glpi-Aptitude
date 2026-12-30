@@ -14,6 +14,7 @@
  *  - onglet « Objectifs SLA » sur le SLA (SLM) : couverture 8x5/24x7 et grille P1–P4,
  *    qui tiennent à jour calendrier, SLA GLPI et règles métier ;
  *  - tickets hors couverture et ouverture limitée à P3/P4 ;
+ *  - forfait de tickets du contrat : une fois épuisé, le client ne peut plus en créer ;
  *  - onglet « SLA » du contrat et ingénieurs responsables, assignés d'office à ses tickets.
  *
  * @license   GPLv3+ https://www.gnu.org/licenses/gpl-3.0.html
@@ -32,7 +33,7 @@ use GlpiPlugin\Formule\LicenseAlert;
 use GlpiPlugin\Formule\SlaObjective;
 use GlpiPlugin\Formule\SlmCoverage;
 
-define('PLUGIN_FORMULE_VERSION', '0.9.0');
+define('PLUGIN_FORMULE_VERSION', '0.10.0');
 define('PLUGIN_FORMULE_MIN_GLPI', '11.0.0');
 define('PLUGIN_FORMULE_MAX_GLPI', '12.0.99');
 
@@ -70,12 +71,13 @@ function plugin_init_formule(): void
     Plugin::registerClass(SlaObjective::class, ['addtabon' => ['SLM']]);
     Plugin::registerClass(SlmCoverage::class);
     plugin_formule_slm_page($PLUGIN_HOOKS);
+    plugin_formule_form_page($PLUGIN_HOOKS);
 
     // Client : urgence Moyenne (P3) ou Basse (P4) seulement.
     Coverage::restrictClientUrgency();
 
     // Contrat : type obligatoire, référence automatique et figée, offre initialisée.
-    // Ticket : contrat déduit de l'équipement, blocage hors couverture,
+    // Ticket : contrat déduit de l'équipement, blocage hors couverture ou forfait épuisé,
     // ouverture en P3/P4, escalade justifiée.
     $PLUGIN_HOOKS[Hooks::PRE_ITEM_ADD]['formule'] = [
         'Contract'     => 'plugin_formule_contract_pre_add',
@@ -134,13 +136,8 @@ function plugin_formule_slm_page(array &$hooks): void
         return;
     }
 
-    // GLPI garde l'adresse des fichiers d'un plugin un mois : la date du fichier force le rechargement.
-    $file = static function (string $relative): string {
-        $mtime = @filemtime(__DIR__ . '/public/' . $relative);
-        return $relative . ($mtime !== false ? '?h=' . $mtime : '');
-    };
-    $hooks[Hooks::ADD_CSS]['formule']        = [$file('css/slm.css')];
-    $hooks[Hooks::ADD_JAVASCRIPT]['formule'] = [$file('js/slm.js')];
+    $hooks[Hooks::ADD_CSS]['formule']        = [plugin_formule_public_file('css/slm.css')];
+    $hooks[Hooks::ADD_JAVASCRIPT]['formule'] = [plugin_formule_public_file('js/slm.js')];
 
     // Fiche d'un SLA existant : « Objectifs SLA » par défaut à la place des onglets masqués.
     $active = Session::getActiveTab('SLM');
@@ -153,6 +150,28 @@ function plugin_formule_slm_page(array &$hooks): void
     ) {
         Session::setActiveTab('SLM', SlaObjective::class . '$1');
     }
+}
+
+/**
+ * Formulaire du portail (/Form/Render/…) : refus et messages de la création du ticket affichés
+ * dans la page.
+ */
+function plugin_formule_form_page(array &$hooks): void
+{
+    $path = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+    if (preg_match('#/Form/Render/\d+$#', $path) === 1) {
+        $hooks[Hooks::ADD_JAVASCRIPT]['formule'] = [plugin_formule_public_file('js/ticketquota.js')];
+    }
+}
+
+/**
+ * Fichier de public/ : GLPI garde l'adresse des fichiers d'un plugin un mois, la date du fichier
+ * force le rechargement.
+ */
+function plugin_formule_public_file(string $relative): string
+{
+    $mtime = @filemtime(__DIR__ . '/public/' . $relative);
+    return $relative . ($mtime !== false ? '?h=' . $mtime : '');
 }
 
 /**
