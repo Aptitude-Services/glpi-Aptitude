@@ -132,6 +132,11 @@ body:has(#page :is(.search-form.border, .cb-portal, [data-glpi-service-catalog-f
     margin-left: auto;
 }
 
+/* Menu ouvert : devant l'en-tête du tableau, que GLPI garde collé en haut (niveau 1022 au plus). */
+.cb-assetbar__add > .dropdown-menu {
+    z-index: 1025;
+}
+
 /* Cloche ------------------------------------------------------------------------------------ */
 
 .cb-bell {
