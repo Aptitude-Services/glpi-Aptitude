@@ -555,8 +555,9 @@ selon le profil ; entités actives). L'accueil affiche les 500 tickets modifiés
 récemment ; au-delà, un message renvoie vers la recherche avancée.
 
 **Vos équipements** (`inc/clientassets.class.php`) : nombre total, nombre par type de matériel
-(Matériel réseau, Imprimantes…) et, dans chacun, par type renseigné sur les fiches (Switch,
-Pare-feu…).
+(Imprimantes, Téléphones…) et, dans chacun, par type renseigné sur les fiches. Le matériel réseau n'a pas
+de titre commun : ses types (Switch, Pare-feu…) sont affichés directement, comme les filtres de
+*Hardware*. Sans aucun type sur les fiches, la carte garde *Matériels réseau*.
 
 - Types comptés : ceux du menu *Parc*, types ajoutés compris, sauf ceux décochés dans l'onglet
   *Types* de l'entité (les ordinateurs, sans réglage). L'admin client et l'utilisateur lisent

@@ -185,7 +185,7 @@ final class OverviewProvider
     }
 
     /**
-     * État du parc : par type d'équipement, nombre, équipements connectés et part opérationnelle.
+     * État du parc : par type d'équipement (GeneralProvider::assetFamilies), nombre, équipements connectés et part opérationnelle.
      * « Opérationnel » : aucun incident en cours n'est lié à l'équipement.
      *
      * Les ordinateurs et le matériel réseau sont toujours affichés, les autres types
@@ -203,14 +203,21 @@ final class OverviewProvider
         $agents = Agent::getTable();
 
         $types = [];
-        foreach (GeneralProvider::viewableAssetTypes() as $itemtype) {
+        foreach (GeneralProvider::assetFamilies() as $family) {
+            $itemtype = $family['itemtype'];
             $table    = $itemtype::getTable();
-            $where    = GeneralProvider::assetWhere($itemtype);
+            $where    = $family['where'];
             $q_type   = DBmysql::quoteValue($itemtype);
             $followed = $db->fieldExists($table, 'is_dynamic') && $db->fieldExists($table, 'last_inventory_update');
 
-            $select = [new QueryExpression('COUNT(*)', 'total')];
-            if ($followed) {
+            $total = $family['count'];
+            if ($total === 0 && !in_array($itemtype, [Computer::class, NetworkEquipment::class], true)) {
+                continue;
+            }
+
+            $row = [];
+            if ($followed && $total > 0) {
+                $select   = [];
                 $select[] = new QueryExpression("SUM(CASE WHEN `$table`.`is_dynamic` = 1 THEN 1 ELSE 0 END)", 'followed');
                 $select[] = new QueryExpression(
                     "SUM(CASE WHEN `$table`.`last_inventory_update` >= $recent"
@@ -219,24 +226,21 @@ final class OverviewProvider
                     . ' THEN 1 ELSE 0 END)',
                     'connected'
                 );
-            }
-            $row   = $db->request(['SELECT' => $select, 'FROM' => $table, 'WHERE' => $where])->current() ?? [];
-            $total = (int) ($row['total'] ?? 0);
-            if ($total === 0 && !in_array($itemtype, [Computer::class, NetworkEquipment::class], true)) {
-                continue;
+                $row = $db->request(['SELECT' => $select, 'FROM' => $table, 'WHERE' => $where])->current() ?? [];
             }
 
             $types[] = [
-                'icon'        => GeneralProvider::ASSET_TYPES[$itemtype],
+                'icon'        => $family['icon'],
                 'label'       => $itemtype === Computer::class
                     ? _n('Poste de travail', 'Postes de travail', $total === 0 ? Session::getPluralNumber() : $total, 'advanceddashboard')
-                    : $itemtype::getTypeName($total === 0 ? Session::getPluralNumber() : $total),
-                'type_name'   => $itemtype::getTypeName(Session::getPluralNumber()),
+                    : $family['label'],
+                'type_name'   => $family['named'] ? $family['label'] : $itemtype::getTypeName(Session::getPluralNumber()),
+                'named'       => $family['named'],
                 'total'       => $total,
                 // Sans équipement suivi par l'inventaire (saisie manuelle), on ne sait pas s'il est connecté.
                 'connected'   => (int) ($row['followed'] ?? 0) > 0 ? (int) $row['connected'] : null,
-                'operational' => $total > 0 ? self::operationalShare($itemtype, $total) : null,
-                'url'         => $itemtype::getSearchURL(),
+                'operational' => $total > 0 ? self::operationalShare($itemtype, $where, $total) : null,
+                'url'         => $family['url'],
             ];
         }
 
@@ -265,8 +269,9 @@ final class OverviewProvider
      * l'utilisateur ne peut pas voir les tickets.
      *
      * @param class-string $itemtype
+     * @param array<mixed> $where    équipements comptés dans $total
      */
-    private static function operationalShare(string $itemtype, int $total): ?float
+    private static function operationalShare(string $itemtype, array $where, int $total): ?float
     {
         if (!Ticket::canView()) {
             return null;
@@ -283,7 +288,7 @@ final class OverviewProvider
             ],
             'WHERE'      => [
                 "$link.itemtype" => $itemtype,
-                "$link.items_id" => new QuerySubQuery(['SELECT' => "$table.id", 'FROM' => $table, 'WHERE' => GeneralProvider::assetWhere($itemtype)]),
+                "$link.items_id" => new QuerySubQuery(['SELECT' => "$table.id", 'FROM' => $table, 'WHERE' => $where]),
                 "$t.id"          => Metrics::visibleTicketsCriteria([]),
                 "$t.type"        => Ticket::INCIDENT_TYPE,
                 "$t.status"      => Ticket::getNotSolvedStatusArray(),

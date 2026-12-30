@@ -273,7 +273,7 @@ final class OverviewWidget
         foreach ($types as $type) {
             $total = (int) $type['total'];
             $count = Html::formatNumber($total, false, 0);
-            $title = $total === 0
+            $title = $total === 0 || !empty($type['named'])
                 ? sprintf(__('%1$s : %2$s', 'advanceddashboard'), $type['label'], $count)
                 : $count . ' ' . $type['label'];
 

@@ -88,7 +88,9 @@ du plugin custombranding : GLPI n'y affiche pas de tableau de bord.
   au-delà d'un an.
 - **Performances par client** : une ligne par entité, avec son logo s'il est défini dans le plugin
   custombranding. Couleurs selon les objectifs ci-dessous.
-- **État du parc informatique** : par type de matériel. « Connecté » : inventaire ou contact de l'agent
+- **État du parc informatique** : par type de matériel ; le matériel réseau est détaillé par type (Switch,
+  Pare-feu…). Les noms et les types, y compris ceux ajoutés à GLPI, sont lus en base à chaque affichage :
+  un renommage ou un ajout se voit sans rien régler. La carte « Parc » suit la même règle. « Connecté » : inventaire ou contact de l'agent
   de moins de 48 h (non affiché si aucun matériel du type n'est inventorié). « Opérationnel » : aucun
   incident en cours lié au matériel.
 - Les anciennes cartes (Activité, répartitions par statut, catégorie, priorité, Parc) restent disponibles

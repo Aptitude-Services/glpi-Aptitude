@@ -19,6 +19,8 @@ use CronTask;
 use DateTimeImmutable;
 use DBConnection;
 use DBmysql;
+use Dropdown;
+use Glpi\Asset\AssetDefinitionManager;
 use Glpi\Dashboard\Provider as GlpiProvider;
 use Glpi\DBAL\QueryExpression;
 use Glpi\DBAL\QuerySubQuery;
@@ -29,6 +31,7 @@ use Html;
 use Infocom;
 use Monitor;
 use NetworkEquipment;
+use NetworkEquipmentType;
 use Peripheral;
 use Phone;
 use Planning;
@@ -55,6 +58,7 @@ final class GeneralProvider
 {
     private const SEARCH_NAME          = 1;
     private const SEARCH_PRIORITY      = 3;
+    private const SEARCH_ASSET_TYPE    = 4;
     private const SEARCH_ASSIGNED_TECH = 5;
     private const SEARCH_CATEGORY      = 7;
     private const SEARCH_ASSIGNED_GRP  = 8;
@@ -73,7 +77,7 @@ final class GeneralProvider
     /** Nombre minimum de tickets résolus pour juger un client sur ses délais. */
     private const MIN_SLA_SAMPLE = 5;
 
-    /** Types d'équipements du parc, dans l'ordre d'affichage. */
+    /** Types d'équipements natifs du parc, dans l'ordre d'affichage ; les types ajoutés à GLPI suivent. */
     public const ASSET_TYPES = [
         Computer::class         => 'ti ti-device-laptop',
         NetworkEquipment::class => 'ti ti-network',
@@ -539,7 +543,7 @@ final class GeneralProvider
     }
 
     /**
-     * « Parc » : total, une tuile par type, puis ce qui est à surveiller.
+     * « Parc » : total, une tuile par type (assetFamilies), puis ce qui est à surveiller.
      *
      * @param array<string, mixed> $params
      *
@@ -555,23 +559,23 @@ final class GeneralProvider
         $tiles = [];
         $rows  = [];
         $total = 0;
-        foreach (self::viewableAssetTypes() as $itemtype) {
-            $table = $itemtype::getTable();
-            $count = (int) ($db->request([
-                'COUNT' => 'cpt',
-                'FROM'  => $table,
-                'WHERE' => self::assetWhere($itemtype),
-            ])->current()['cpt'] ?? 0);
-            if ($count === 0) {
+        $types = [];
+        foreach (self::assetFamilies() as $family) {
+            if ($family['count'] === 0) {
                 continue;
             }
-            $total  += $count;
+            $total  += $family['count'];
             $tiles[] = [
-                'label' => $itemtype::getTypeName($count),
-                'value' => $count,
-                'icon'  => self::ASSET_TYPES[$itemtype],
-                'url'   => $itemtype::getSearchURL(),
+                'label' => $family['label'],
+                'value' => $family['count'],
+                'icon'  => $family['icon'],
+                'url'   => $family['url'],
             ];
+            $types[$family['itemtype']] = true;
+        }
+
+        foreach (array_keys($types) as $itemtype) {
+            $table = $itemtype::getTable();
 
             // Équipements remontés par l'inventaire, mais plus vus depuis 30 jours.
             if ($db->fieldExists($table, 'last_inventory_update') && $db->fieldExists($table, 'is_dynamic')) {
@@ -591,7 +595,8 @@ final class GeneralProvider
                             __('%s non inventorié(s) depuis 30 jours', 'advanceddashboard'),
                             mb_strtolower($itemtype::getTypeName($not_seen))
                         ),
-                        'url'   => $itemtype::getSearchURL() . '?' . Toolbox::append_params([
+                        // L'adresse des types ajoutés à GLPI porte déjà un paramètre.
+                        'url'   => $itemtype::getSearchURL() . (str_contains($itemtype::getSearchURL(), '?') ? '&' : '?') . Toolbox::append_params([
                             'criteria' => [self::criterion(9, 'lessthan', $stale)],
                             'reset'    => 'reset',
                         ]),
@@ -1518,10 +1523,105 @@ final class GeneralProvider
      */
     public static function viewableAssetTypes(): array
     {
-        return array_values(array_filter(
-            array_keys(self::ASSET_TYPES),
-            static fn(string $itemtype) => $itemtype::canView()
-        ));
+        $types = array_keys(self::ASSET_TYPES);
+        foreach (AssetDefinitionManager::getInstance()->getDefinitions(true) as $definition) {
+            $types[] = $definition->getAssetClassName();
+        }
+        return array_values(array_filter($types, static fn(string $itemtype) => $itemtype::canView()));
+    }
+
+    /**
+     * Lignes du parc : une par type d'équipement. Le matériel réseau en a une par type renseigné sur
+     * les fiches (Switch, Pare-feu…), ou une seule si aucune fiche n'a de type.
+     *
+     * Noms et types sont lus en base à chaque affichage : renommer, ajouter ou supprimer un type dans
+     * GLPI suffit, rien n'est à changer ici.
+     *
+     * @internal partagé avec OverviewProvider
+     *
+     * @return list<array{itemtype: class-string, label: string, named: bool, icon: string, count: int, where: array<mixed>, url: string}>
+     *         « named » : le nom est un intitulé, sans pluriel
+     */
+    public static function assetFamilies(): array
+    {
+        $db       = DBConnection::getReadConnection();
+        $families = [];
+        foreach (self::viewableAssetTypes() as $itemtype) {
+            $table = $itemtype::getTable();
+            $where = self::assetWhere($itemtype);
+            $icon  = self::ASSET_TYPES[$itemtype] ?? (string) $itemtype::getIcon();
+
+            $kinds = $itemtype === NetworkEquipment::class ? self::networkFamilies($where, $icon) : [];
+            if ($kinds !== []) {
+                array_push($families, ...$kinds);
+                continue;
+            }
+            $count = (int) ($db->request(['COUNT' => 'cpt', 'FROM' => $table, 'WHERE' => $where])->current()['cpt'] ?? 0);
+
+            $families[] = [
+                'itemtype' => $itemtype,
+                'label'    => (string) $itemtype::getTypeName($count === 0 ? Session::getPluralNumber() : $count),
+                'named'    => false,
+                'icon'     => $icon,
+                'count'    => $count,
+                'where'    => $where,
+                'url'      => (string) $itemtype::getSearchURL(),
+            ];
+        }
+        return $families;
+    }
+
+    /**
+     * Matériel réseau par type, le plus nombreux d'abord ; les fiches sans type à la fin.
+     *
+     * @param array<mixed> $where fiches comptées
+     *
+     * @return list<array<string, mixed>> lignes d'assetFamilies ; vide si aucune fiche n'a de type
+     */
+    private static function networkFamilies(array $where, string $icon): array
+    {
+        $table  = NetworkEquipment::getTable();
+        $field  = $table . '.' . NetworkEquipmentType::getForeignKeyField();
+        $family = static fn(string $label, int $count, array $ids) => [
+            'itemtype' => NetworkEquipment::class,
+            'label'    => $label,
+            'named'    => true,
+            'icon'     => $icon,
+            'count'    => $count,
+            'where'    => array_merge($where, [$field => $ids]),
+            'url'      => NetworkEquipment::getSearchURL() . '?' . Toolbox::append_params([
+                'criteria' => [self::criterion(self::SEARCH_ASSET_TYPE, 'equals', $ids[0])],
+                'reset'    => 'reset',
+            ]),
+        ];
+
+        $families = [];
+        $untyped  = [];
+        foreach (
+            DBConnection::getReadConnection()->request([
+                'SELECT'  => [$field, new QueryExpression('COUNT(*)', 'nb')],
+                'FROM'    => $table,
+                'WHERE'   => $where,
+                'GROUPBY' => [$field],
+            ]) as $row
+        ) {
+            $id   = (int) $row[NetworkEquipmentType::getForeignKeyField()];
+            $name = $id === 0 ? '' : trim((string) Dropdown::getDropdownName(NetworkEquipmentType::getTable(), $id, false, true, false, ''));
+            if ($name === '' || $name === '&nbsp;') {
+                $untyped[$id] = (int) $row['nb'];
+                continue;
+            }
+            $families[] = $family($name, (int) $row['nb'], [$id]);
+        }
+        if ($families === []) {
+            return [];
+        }
+        usort($families, static fn(array $a, array $b) => ($b['count'] <=> $a['count']) ?: strnatcasecmp($a['label'], $b['label']));
+        if ($untyped !== []) {
+            ksort($untyped);
+            $families[] = $family(__('Réseau sans type', 'advanceddashboard'), array_sum($untyped), array_keys($untyped));
+        }
+        return $families;
     }
 
     /**
@@ -1537,7 +1637,7 @@ final class GeneralProvider
         return array_merge(getEntitiesRestrictCriteria($table, '', '', (new $itemtype())->maybeRecursive()), [
             "$table.is_deleted"  => 0,
             "$table.is_template" => 0,
-        ]);
+        ], $itemtype::getSystemSQLCriteria($table)); // les types ajoutés à GLPI partagent une même table
     }
 
     /**

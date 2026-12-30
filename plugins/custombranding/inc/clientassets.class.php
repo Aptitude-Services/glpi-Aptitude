@@ -15,8 +15,9 @@ if (!defined('GLPI_ROOT')) {
 
 /**
  * Carte « Équipements » de l'accueil du portail : nombre total, puis par type de matériel
- * (Matériel réseau, Imprimantes…) et, dans chacun, par type renseigné sur les fiches (Switch,
- * Pare-feu…).
+ * (Imprimantes, Téléphones…) et, dans chacun, par type renseigné sur les fiches. Le matériel réseau
+ * n'a pas de titre commun : ses types (Switch, Pare-feu…) sont au premier niveau, comme les filtres de
+ * « Hardware » (PluginCustombrandingAssetmenu).
  *
  * Types comptés : ceux du menu « Parc », sans les masqués de l'onglet « Types » de l'entité
  * (PluginCustombrandingClienttypes). L'admin client et l'utilisateur d'un même client lisent donc
@@ -97,12 +98,20 @@ class PluginCustombrandingClientassets
                 continue;
             }
 
+            $icon  = (string) $type::getIcon();
+            $kinds = $field !== null ? self::getKinds($item, $counts, $with_links) : [];
+            if ($type === NetworkEquipment::class && $kinds !== []) {
+                foreach ($kinds as $kind) {
+                    $groups[] = $kind + ['icon' => $icon, 'kinds' => []];
+                }
+                continue;
+            }
             $groups[] = [
                 'label' => (string) $type::getTypeName($total),
-                'icon'  => (string) $type::getIcon(),
+                'icon'  => $icon,
                 'url'   => $with_links ? (string) $type::getSearchURL() : '',
                 'count' => $total,
-                'kinds' => $field !== null ? self::getKinds($item, $counts, $with_links) : [],
+                'kinds' => $kinds,
             ];
         }
         return $groups;
@@ -170,7 +179,10 @@ class PluginCustombrandingClientassets
             return ($b['count'] <=> $a['count']) ?: strnatcasecmp($a['label'], $b['label']);
         });
         if ($kinds !== [] && $untyped > 0) {
-            $kinds[] = ['label' => __('Type not specified', 'custombranding'), 'url' => '', 'count' => $untyped];
+            $label   = $item instanceof NetworkEquipment
+                ? __('Network without type', 'custombranding')
+                : __('Type not specified', 'custombranding');
+            $kinds[] = ['label' => $label, 'url' => '', 'count' => $untyped];
         }
         return $kinds;
     }
