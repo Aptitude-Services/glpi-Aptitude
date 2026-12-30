@@ -18,7 +18,7 @@
  */
 
 /** Version du plugin (à incrémenter à chaque publication : sert aussi au cache navigateur). */
-define('PLUGIN_CUSTOMBRANDING_VERSION', '1.6.0');
+define('PLUGIN_CUSTOMBRANDING_VERSION', '1.7.0');
 
 /**
  * Version minimale de GLPI.
@@ -425,6 +425,11 @@ function plugin_custombranding_init_client_space(array &$hooks, callable $js)
     if (preg_match('#/plugins/custombranding/front/assetimport\.php$#', $path) === 1) {
         $hooks['add_css']['custombranding'][]        = $css('assetimport.css');
         $hooks['add_javascript']['custombranding'][] = $js('assetimport.js');
+    }
+
+    // Liste « Software » du menu Parc : statuts en pastilles de couleur.
+    if (preg_match('#/front/appliance\.php$#', $path) === 1) {
+        $hooks['add_javascript']['custombranding'][] = $js('assetmenu.js');
     }
 
     // Style de la frise, sur la seule page d'un ticket.

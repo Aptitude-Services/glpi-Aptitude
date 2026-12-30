@@ -1661,3 +1661,15 @@ msgstr "Type non précisé"
 #: inc/clientassets.class.php
 msgid "No equipment registered yet."
 msgstr "Aucun équipement enregistré pour le moment."
+
+#: inc/assetmenu.class.php
+msgid "Hardware"
+msgstr "Hardware"
+
+#: inc/assetmenu.class.php
+msgid "Software"
+msgstr "Software"
+
+#: inc/assetmenu.class.php
+msgid "Filter the list"
+msgstr "Filtrer la liste"

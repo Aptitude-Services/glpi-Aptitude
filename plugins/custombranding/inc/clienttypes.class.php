@@ -422,7 +422,7 @@ class PluginCustombrandingClienttypes extends CommonGLPI
                 . '<input type="checkbox" class="form-check-input custombranding-type" name="types[]" value="' . $e($type) . '"'
                 . (in_array($type, $hidden, true) ? '' : ' checked') . ($canedit && !$inherits ? '' : ' disabled') . '>'
                 . '<span class="form-check-label"><i class="' . $e($type::getIcon()) . ' me-1" aria-hidden="true"></i>'
-                . $e($type::getTypeName(Session::getPluralNumber()))
+                . $e(PluginCustombrandingAssetmenu::getTypeLabel($type))
                 . ($count > 0 ? ' <span class="badge bg-secondary-lt ms-1">' . $count . '</span>' : '')
                 . '</span></label></div>';
         }

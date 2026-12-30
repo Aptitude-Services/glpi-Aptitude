@@ -21,7 +21,7 @@
  */
 function plugin_custombranding_load_classes()
 {
-    foreach (['toolbox', 'image', 'config', 'hometabs', 'formfields', 'formtabs', 'userfields', 'usertabs', 'contractfields', 'contracttabs', 'assettabs', 'computerfields', 'networkfields', 'ticketfields', 'userlabels', 'idprivacy', 'ticketref', 'entityprofiles', 'entitytitles', 'teamprofiles', 'clienttypes', 'assettypes', 'teamcontracts', 'clientlist', 'bellread'] as $name) {
+    foreach (['toolbox', 'image', 'config', 'hometabs', 'formfields', 'formtabs', 'userfields', 'usertabs', 'contractfields', 'contracttabs', 'assettabs', 'computerfields', 'networkfields', 'ticketfields', 'userlabels', 'idprivacy', 'ticketref', 'entityprofiles', 'entitytitles', 'teamprofiles', 'clienttypes', 'assettypes', 'assetmenu', 'teamcontracts', 'clientlist', 'bellread'] as $name) {
         $class = 'PluginCustombranding' . ucfirst($name);
         if (!class_exists($class)) {
             require_once __DIR__ . '/inc/' . $name . '.class.php';
@@ -40,7 +40,9 @@ function plugin_custombranding_load_classes()
  * - GLPI 12 : crée les tables des références de tickets et numérote les tickets qui n'en ont pas
  *   (PluginCustombrandingTicketref), celles des profils et des fonctions d'entité
  *   (PluginCustombrandingEntityprofiles, PluginCustombrandingEntitytitles), et celle des
- *   notifications déjà vues (PluginCustombrandingBellread).
+ *   notifications déjà vues (PluginCustombrandingBellread) ;
+ * - GLPI 12 : crée les statuts des applications et règle les colonnes de leur liste, une seule fois
+ *   (PluginCustombrandingAssetmenu).
  *
  * @return boolean
  */
@@ -77,6 +79,7 @@ function plugin_custombranding_install()
         PluginCustombrandingEntityprofiles::install();
         PluginCustombrandingEntitytitles::install();
         PluginCustombrandingBellread::install();
+        PluginCustombrandingAssetmenu::install();
     }
 
     return true;
@@ -149,6 +152,16 @@ function plugin_custombranding_redefine_menus($menu)
     } catch (\Throwable $e) {
         trigger_error(
             sprintf('Custom Branding : menu du portail self-service non adapté : %s', $e->getMessage()),
+            E_USER_WARNING
+        );
+    }
+
+    // Menu Parc en deux entrées, « Hardware » et « Software » : en dernier, il échange deux secteurs.
+    try {
+        $menu = PluginCustombrandingAssetmenu::adaptMenu($menu);
+    } catch (\Throwable $e) {
+        trigger_error(
+            sprintf('Custom Branding : menu « Parc » non regroupé : %s', $e->getMessage()),
             E_USER_WARNING
         );
     }
@@ -268,6 +281,7 @@ function plugin_custombranding_post_init()
     PluginCustombrandingEntityprofiles::postInit();
     PluginCustombrandingEntitytitles::postInit();
     PluginCustombrandingTicketlist::postInit();
+    PluginCustombrandingAssetmenu::postInit();
     PluginCustombrandingTeamprofiles::postInit();
     PluginCustombrandingClienttypes::postInit();
     PluginCustombrandingTeamcontracts::postInit();
@@ -288,6 +302,7 @@ function plugin_custombranding_pre_item_list($params)
     PluginCustombrandingContractlabels::preItemList($params);
     PluginCustombrandingContractprivacy::preItemList($params);
     PluginCustombrandingTicketlist::preItemList($params);
+    PluginCustombrandingAssetmenu::preItemList($params);
 }
 
 /**

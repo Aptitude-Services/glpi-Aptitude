@@ -31,7 +31,7 @@ if (!defined('GLPI_ROOT')) {
 class PluginCustombrandingClientassets
 {
     /** Types du menu « Parc » qui ne sont pas des équipements. */
-    private const NOT_EQUIPMENT = ['Software', 'CartridgeItem', 'ConsumableItem', 'Unmanaged', 'Cable'];
+    private const NOT_EQUIPMENT = ['Software', 'CartridgeItem', 'ConsumableItem', 'Unmanaged', 'Cable', PluginCustombrandingAssetmenu::SOFTWARE];
 
     /**
      * @return string[] types comptés pour le compte connecté, dans l'ordre du menu
@@ -83,19 +83,7 @@ class PluginCustombrandingClientassets
             $table = $type::getTable();
             $field = method_exists($item, 'getTypeForeignKeyField') ? $item->getTypeForeignKeyField() : null;
 
-            $where = getEntitiesRestrictCriteria($table, '', '', $item->maybeRecursive());
-            if ($item->maybeDeleted()) {
-                $where[$table . '.is_deleted'] = 0;
-            }
-            if ($item->maybeTemplate()) {
-                $where[$table . '.is_template'] = 0;
-            }
-            if (method_exists($type, 'getSystemSQLCriteria')) {
-                // Les types ajoutés à GLPI partagent une même table.
-                $where = array_merge($where, $type::getSystemSQLCriteria($table));
-            }
-
-            $criteria = ['COUNT' => 'total', 'FROM' => $table, 'WHERE' => $where];
+            $criteria = ['COUNT' => 'total', 'FROM' => $table, 'WHERE' => self::getListCriteria($type)];
             if ($field !== null) {
                 $criteria['SELECT']  = [$table . '.' . $field];
                 $criteria['GROUPBY'] = [$table . '.' . $field];
@@ -118,6 +106,31 @@ class PluginCustombrandingClientassets
             ];
         }
         return $groups;
+    }
+
+    /**
+     * Fiches des entités actives, hors corbeille et gabarits.
+     *
+     * @param string $type
+     *
+     * @return array critères SQL
+     */
+    public static function getListCriteria(string $type): array
+    {
+        $item  = new $type();
+        $table = $type::getTable();
+        $where = getEntitiesRestrictCriteria($table, '', '', $item->maybeRecursive());
+        if ($item->maybeDeleted()) {
+            $where[$table . '.is_deleted'] = 0;
+        }
+        if ($item->maybeTemplate()) {
+            $where[$table . '.is_template'] = 0;
+        }
+        if (method_exists($type, 'getSystemSQLCriteria')) {
+            // Les types ajoutés à GLPI partagent une même table.
+            $where = array_merge($where, $type::getSystemSQLCriteria($table));
+        }
+        return $where;
     }
 
     /**
@@ -163,17 +176,18 @@ class PluginCustombrandingClientassets
     }
 
     /**
-     * Critère « Type » de la recherche d'un matériel.
+     * Critère de recherche d'un matériel qui porte sur un intitulé (son type, son statut…).
      *
      * @param CommonDBTM $item
-     * @param string     $table table des types
+     * @param string     $table table de l'intitulé
+     * @param string     $field
      *
      * @return int 0 s'il n'y en a pas
      */
-    private static function getSearchOption(CommonDBTM $item, string $table): int
+    public static function getSearchOption(CommonDBTM $item, string $table, string $field = 'name'): int
     {
         foreach ($item->searchOptions() as $id => $option) {
-            if (is_array($option) && ($option['table'] ?? '') === $table && ($option['field'] ?? '') === 'name') {
+            if (is_array($option) && ($option['table'] ?? '') === $table && ($option['field'] ?? '') === $field) {
                 return (int) $id;
             }
         }

@@ -33,6 +33,9 @@ if (!defined('GLPI_ROOT')) {
  * Un type masqué n'est plus proposé non plus pour rattacher un élément à un contrat
  * (PluginCustombrandingContracttypes).
  *
+ * GLPI 12 : le menu « Parc » est ensuite réduit à « Hardware » et « Software »
+ * (PluginCustombrandingAssetmenu). Un type de matériel masqué ici n'est pas dans « Hardware ».
+ *
  * GLPI garde le menu en session ($_SESSION['glpimenu']) et le passe au hook « redefine_menus »
  * avant chaque affichage. La recherche « Chercher dans le menu » lit directement la session :
  * les entrées masquées y sont vidées (tableau vide, clé conservée), et leurs valeurs d'origine
@@ -109,7 +112,7 @@ class PluginCustombrandingMenu
         }
         self::filterSession($hidden);
 
-        return self::hideInMenu(self::restore($menu), $hidden);
+        return self::hideInMenu(PluginCustombrandingAssetmenu::moveSoftware(self::restore($menu)), $hidden);
     }
 
     /**
@@ -124,7 +127,7 @@ class PluginCustombrandingMenu
         if (isset($_SESSION['glpimenu']) && is_array($_SESSION['glpimenu'])) {
             $_SESSION['glpimenu'] = self::hideInSession(
                 self::restore($_SESSION['glpimenu']),
-                $hidden,
+                PluginCustombrandingAssetmenu::toNativePlaces($hidden),
                 PluginCustombrandingDropdowns::getHidden()
             );
         }
@@ -186,7 +189,8 @@ class PluginCustombrandingMenu
     }
 
     /**
-     * Types de matériel du menu « Parc », dans l'ordre du menu, sans ceux masqués pour tous.
+     * Types du menu « Parc », applications comprises, dans l'ordre du menu, sans ceux masqués pour
+     * tous.
      *
      * @return array<int, string>
      */
@@ -218,7 +222,7 @@ class PluginCustombrandingMenu
             self::filterSession(self::getHidden());
         }
         $types = self::getMenuTypes();
-        foreach (self::restore($menu) as $sector => $category) {
+        foreach (PluginCustombrandingAssetmenu::moveSoftware(self::restore($menu)) as $sector => $category) {
             $sector = (string) $sector;
             if (!self::isValidSector($sector) || !is_array($category)) {
                 continue;
@@ -241,6 +245,8 @@ class PluginCustombrandingMenu
                     || (string) $entry['title'] === ''
                     || !self::isValidKey($key)
                     || self::isProtected($sector, $key)
+                    // « Global » de GLPI 12 : devenue « Hardware », qui suit les types de matériel.
+                    || ($sector === 'assets' && $key === 'allassets' && PluginCustombrandingAssetmenu::isActive())
                 ) {
                     continue;
                 }
@@ -283,6 +289,8 @@ class PluginCustombrandingMenu
                     : [];
             }
         }
+
+        $types = PluginCustombrandingAssetmenu::moveSoftwareType($types);
 
         $to_add = $PLUGIN_HOOKS['menu_toadd'] ?? [];
         if (!is_array($to_add)) {

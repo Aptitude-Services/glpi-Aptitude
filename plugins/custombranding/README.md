@@ -33,6 +33,8 @@ Personnalise l'identité visuelle de GLPI **sans modifier le cœur** de l'applic
   « (Arborescence) » (voir ci-dessous) ;
 - menu : masquer les entrées inutiles (PDU, Baies, Global…) ou une section entière
   (Gestion, Outils…) pour tous les profils (voir ci-dessous) ;
+- menu *Parc* en deux entrées (GLPI 12) : *Hardware* (tout le matériel) et *Software* (les
+  applications à protéger), chacune avec ses filtres (voir ci-dessous) ;
 - profils de l'équipe (GLPI 12) : masquer *Administration* et *Configuration* pour certains
   profils, et limiter un profil à ses tickets (voir ci-dessous) ;
 - en-tête (GLPI 12) : une cloche de notifications pour tous les profils, une seule recherche
@@ -167,6 +169,35 @@ par les liens des autres pages, avec ses boutons « Ajouter », « Modèles »�
   (ex. `{"management":["__sector"]}`).
 - Hors production (environnement de développement ou de test), GLPI régénère le menu de
   la session à chaque appel : la page de réglage le refiltre après avoir lu le menu.
+
+### Menu Parc : Hardware et Software
+
+GLPI 12, interface standard, tous les profils (`inc/assetmenu.class.php`). Le menu *Parc* n'a plus une
+entrée par type de matériel, mais deux entrées :
+
+- **Hardware** : tout le matériel dans une seule liste. C'est la liste *Global* de GLPI, sans les
+  licences, certificats et applicatifs qu'elle y mélange. En haut, des filtres avec leur nombre : *Tous*,
+  *Postes de travail*, *Serveurs*, *Matériels réseau*, *Imprimantes*… Chacun ouvre la liste native du
+  type, avec toutes ses colonnes (modèle, lieu…). Un ordinateur est un serveur selon son type : ceux
+  réglés dans le plugin `perimetre`, sinon d'après le nom du type (« serveur », « server »,
+  « virtuelle »). *Ajouter* propose les types que le profil peut créer.
+- **Software** : les applications du client à protéger. Ce sont les *Applicatifs* de GLPI, déplacés de
+  *Gestion* vers *Parc* : contrats, tickets, documents et serveurs liés fonctionnent comme avant. Les
+  filtres suivent le statut des applications. À ne pas confondre avec les *Logiciels* de GLPI,
+  programmes installés sur les ordinateurs, qui gardent leur entrée si elle n'est pas masquée.
+
+À l'installation ou à la mise à jour, une seule fois : trois statuts proposés aux seuls applicatifs
+(*Protégé*, *En cours*, *À protéger*), et les colonnes des deux listes, si elles étaient encore celles de
+GLPI : statut, fabricant et numéro de série pour *Hardware* ; type, statut, éléments rattachés,
+environnement et contrat pour *Software*. Les statuts se renomment ou se suppriment dans
+*Configuration > Intitulés > Statuts des éléments* : ils ne sont pas recréés. Ils restent dans GLPI
+après une désinstallation du plugin, comme les applicatifs.
+
+- Un type masqué (carte *Menu*, ou onglet *Types* de l'entité pour un client) n'est ni dans les filtres
+  ni dans la liste. La carte *Menu* a une case *Software* dans *Parc* ; *Hardware* disparaît quand tous
+  les types de matériel sont masqués.
+- Aucun droit ne change : *Software* demande le droit *Applicatifs* du profil (onglet *Gestion*).
+- Stockage : clé `software_states` (couleur de chaque statut dans la liste).
 
 ### Profils de l'équipe
 
@@ -946,7 +977,8 @@ matériel que l'admin de ce client voit dans le menu *Parc* (`inc/clienttypes.cl
 - L'onglet de l'**entité racine** règle tous les clients qui n'ont pas leur propre réglage. Pour un
   client différent, désactiver *Même réglage que l'entité parente* sur sa fiche et cocher ses types.
   Un sous-site suit son client, sauf s'il a son propre réglage.
-- Un type masqué quitte le menu, la recherche, *Global* et les tableaux de bord du plugin
+- *Software* (les applicatifs) se règle au même endroit que les types de matériel.
+- Un type masqué quitte le menu, la recherche, *Hardware* et les tableaux de bord du plugin
   advanceddashboard ; ses pages sont refusées (erreur 403). Rien n'est supprimé.
 - L'équipe Aptitude voit toujours tout, et elle seule a cet onglet. L'interface simplifiée, qui n'a
   pas de menu *Parc*, n'est pas concernée.
@@ -1103,6 +1135,7 @@ custombranding/
 │   ├── contractfields.class.php Champs masqués de la fiche contrat
 │   ├── ticketfields.class.php Champs masqués du ticket
 │   ├── contracttabs.class.php Onglets retirés de la fiche contrat
+│   ├── assetmenu.class.php    Menu Parc en deux entrées, Hardware et Software : filtres, statuts
 │   ├── assettabs.class.php    Onglets retirés des fiches de matériel
 │   ├── assettypes.class.php   Types de matériel ajoutés par l'équipe : création, suppression (onglet « Types »)
 │   ├── contracttypes.class.php Contrat : types masqués du menu absents du choix d'un élément
@@ -1142,6 +1175,7 @@ custombranding/
 ├── public/css/header.css      En-tête : recherche unique, « Find menu » masqué, style de la cloche
 ├── public/js/assetimport.js   Importer un parc : contrats du client choisi
 ├── public/css/assetimport.css Importer un parc : style de la page
+├── public/js/assetmenu.js     Liste Software : statuts en pastilles de couleur
 ├── public/js/bell.js          Cloche de l'en-tête
 ├── public/js/clientspace.js   Un client à la fois : nom du client, blocage d'un onglet
 ├── public/js/clientchoice.js  Page de choix : champ « Trouver un client »
@@ -1399,6 +1433,11 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
     `front/computer.php` répond 403. Sur l'onglet *Types* de son entité, cocher *Ordinateurs* et
     décocher *Imprimantes* : l'inverse à sa page suivante, sans se reconnecter ; un autre client ne
     change pas. L'admin client peut toujours créer un utilisateur de profil Admin.
+    **Hardware et Software** : *Parc* n'a plus que ces deux entrées (et *Importer un parc*). Dans
+    *Hardware*, chaque filtre donne autant de lignes que son nombre, et la liste ne contient ni licence
+    ni applicatif, même après un tri ou un export. Dans *Software*, créer deux applications de statuts
+    différents : deux filtres, et l'entrée reste surlignée sur la fiche. Avec *Ordinateurs* masqué
+    dans l'onglet *Types* d'un client, son admin n'en voit aucun dans *Hardware*.
     **Types ajoutés** : ajouter « Borne Wi-Fi » depuis la fiche d'un client : l'admin de ce client a
     l'entrée dans *Parc*, celui d'un autre client non. Avec un matériel de ce type, le bouton
     *Supprimer* n'est plus proposé ; sans matériel, la suppression retire l'entrée du menu.
@@ -1416,6 +1455,10 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
   document ; GLPI n'offre pas de point d'accroche pour les retirer, l'enregistrement est refusé.
 - Types par client : un tableau de bord de GLPI (*Parc > Tableau de bord*) compte tous les types ; il
   n'apparaît que si le profil a le droit de lire les tableaux de bord.
+- Hardware et Software : une fiche garde le nom de GLPI (« Ordinateur », « Applicatif »), dans son titre
+  et dans l'onglet du navigateur. « Chercher dans le menu » (raccourci clavier) garde les entrées de
+  GLPI. Baies, châssis et PDU ne sont pas dans la liste *Global* de GLPI : ils gardent leur entrée.
+  L'import d'un parc ne crée pas d'applicatif.
 - Types ajoutés : l'import d'un parc et les tableaux de bord du plugin advanceddashboard ne
   connaissent que les types d'origine. Le formulaire de ticket (plugin `perimetre`) les propose.
   GLPI écrit le nom technique de tous les types dans le code de ses pages : ne pas y mettre le nom
