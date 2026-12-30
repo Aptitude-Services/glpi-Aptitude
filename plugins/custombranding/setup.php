@@ -297,6 +297,7 @@ function plugin_custombranding_init_client_space(array &$hooks, callable $js)
         PluginCustombrandingClientpages::itemCan($item);
     }, [
         'User'          => ['PluginCustombrandingUserscope', 'itemCan'],
+        'UserEmail'     => ['PluginCustombrandingUserscope', 'itemCanEmail'],
         'Profile'       => ['PluginCustombrandingEntityprofiles', 'itemCan'],
         'UserTitle'     => ['PluginCustombrandingEntitytitles', 'itemCan'],
         // Compte client : contrats de ses entités ; profil de l'équipe limité à ses contrats.
@@ -316,6 +317,7 @@ function plugin_custombranding_init_client_space(array &$hooks, callable $js)
         PluginCustombrandingEntityprivacy::preAdd($item);
     }, [
         'User'          => ['PluginCustombrandingUserscope', 'preAddUser'],
+        'UserEmail'     => ['PluginCustombrandingUserscope', 'checkEmail'],
         'Profile_User'  => ['PluginCustombrandingUserscope', 'preAddAuthorization'],
         'Profile'       => ['PluginCustombrandingEntityprofiles', 'preAdd'],
         'UserTitle'     => ['PluginCustombrandingEntitytitles', 'checkName'],
@@ -340,6 +342,7 @@ function plugin_custombranding_init_client_space(array &$hooks, callable $js)
     $hooks['pre_item_update']['custombranding'] = new PluginCustombrandingClientitemhooks(['PluginCustombrandingEntityprivacy', 'preUpdate'], [
         'Profile_User' => ['PluginCustombrandingUserscope', 'preUpdateAuthorization'],
         'User'         => ['PluginCustombrandingUserscope', 'preUpdateUser'],
+        'UserEmail'    => ['PluginCustombrandingUserscope', 'checkEmail'],
         'Profile'      => ['PluginCustombrandingEntityprofiles', 'preUpdate'],
         'UserTitle'    => ['PluginCustombrandingEntitytitles', 'checkName'],
         'Contact'      => ['PluginCustombrandingEntitytitles', 'checkAssigned'],

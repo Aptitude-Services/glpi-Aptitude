@@ -22,6 +22,7 @@ if (!defined('GLPI_ROOT')) {
  *
  *  - modifier, supprimer ou purger un utilisateur : toutes ses habilitations sont dans
  *    les entités actives de l'admin, et il n'a pas plus de droits que lui ;
+ *  - ajouter, modifier ou supprimer une de ses adresses e-mail : même règle ;
  *  - créer un utilisateur : sa première habilitation va dans une entité de l'admin ;
  *  - habilitations (onglet Habilitations, création d'un utilisateur, API) : jamais dans
  *    une entité hors de portée de l'admin, et seulement avec les profils User et Admin ou
@@ -32,6 +33,9 @@ if (!defined('GLPI_ROOT')) {
  */
 class PluginCustombrandingUserscope
 {
+    /** Création d'un utilisateur en cours : GLPI enregistre ses adresses avant son habilitation. */
+    private static bool $creating = false;
+
     /**
      * Hook « item_can » sur User, pour un compte client :
      *  - voir un autre utilisateur demande qu'il ait une habilitation dans une de ses
@@ -61,6 +65,65 @@ class PluginCustombrandingUserscope
             // Valeur différente du droit demandé : GLPI refuse.
             $user->right = 0;
         }
+    }
+
+    /**
+     * Hook « item_can » sur UserEmail. Une adresse est un élément à part : GLPI n'appelle pas
+     * itemCan() ci-dessus pour son utilisateur.
+     *
+     * @param UserEmail $email
+     *
+     * @return void
+     */
+    public static function itemCanEmail($email): void
+    {
+        if (
+            $email instanceof UserEmail
+            && in_array($email->right, [UPDATE, DELETE, PURGE], true)
+            && PluginCustombrandingClientaccount::isClient()
+            && !self::canEditEmails((int) ($email->fields['users_id'] ?? 0))
+        ) {
+            $email->right = 0;
+        }
+    }
+
+    /**
+     * Hooks « pre_item_add » et « pre_item_update » sur UserEmail : l'utilisateur à qui l'adresse
+     * est donnée. GLPI n'appelle pas « item_can » pour une création.
+     *
+     * @param UserEmail $email
+     *
+     * @return void
+     */
+    public static function checkEmail($email): void
+    {
+        if (!$email instanceof UserEmail || !is_array($email->input) || !PluginCustombrandingClientaccount::isClient()) {
+            return;
+        }
+
+        if (!self::canEditEmails((int) ($email->input['users_id'] ?? $email->fields['users_id'] ?? 0))) {
+            self::refuse($email, __('You cannot change the email addresses of this user.', 'custombranding'));
+        }
+    }
+
+    /**
+     * @param int $users_id
+     *
+     * @return bool ses propres adresses, ou celles d'un utilisateur qu'il peut modifier
+     */
+    private static function canEditEmails(int $users_id): bool
+    {
+        if ($users_id === (int) Session::getLoginUserID()) {
+            return true;
+        }
+
+        $user = new User();
+        if ($users_id <= 0 || !$user->getFromDB($users_id)) {
+            return false;
+        }
+
+        return self::isInScope($user)
+            || (self::$creating && Profile_User::getUserEntities($users_id, false) === []);
     }
 
     /**
@@ -102,6 +165,7 @@ class PluginCustombrandingUserscope
         }
         PluginCustombrandingUservisibility::checkSupervisor($user);
         PluginCustombrandingEntitytitles::checkAssigned($user);
+        self::$creating = is_array($user->input);
     }
 
     /**
@@ -195,15 +259,16 @@ class PluginCustombrandingUserscope
     }
 
     /**
-     * @param CommonDBTM $item
+     * @param CommonDBTM  $item
+     * @param string|null $message
      *
      * @return void
      */
-    private static function refuse(CommonDBTM $item): void
+    private static function refuse(CommonDBTM $item, ?string $message = null): void
     {
         $item->input = false;
         Session::addMessageAfterRedirect(
-            PluginCustombrandingToolbox::e(__('You can only attach a user to your own entities.', 'custombranding')),
+            PluginCustombrandingToolbox::e($message ?? __('You can only attach a user to your own entities.', 'custombranding')),
             false,
             ERROR
         );

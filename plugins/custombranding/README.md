@@ -803,6 +803,7 @@ Administration > Utilisateurs*) : cocher Lecture, Créer, Mettre à jour, Suppri
 | Action | Règle |
 |---|---|
 | Modifier, supprimer, purger un utilisateur | **toutes** ses habilitations sont dans les entités de l'admin, et il n'a pas plus de droits que lui |
+| Ajouter, modifier, supprimer une adresse e-mail d'un utilisateur | même règle, quel que soit le chemin (fiche, adresse directe, API) |
 | Créer un utilisateur | sa première habilitation va dans une entité de l'admin |
 | Ajouter ou déplacer une habilitation | refusé hors des entités de l'admin, quel que soit le chemin (formulaire, API, autre plugin) |
 
@@ -810,8 +811,9 @@ Un utilisateur partagé entre deux clients, ou un technicien Aptitude habilité 
 le client, n'est modifiable que par Aptitude. L'admin se modifie toujours lui-même. Sur une
 fiche qu'il ne peut pas modifier, il ne voit ni Enregistrer ni Supprimer ; un envoi forcé
 reçoit un refus (403). Message : « Vous ne pouvez rattacher un utilisateur qu'à vos propres
-entités. » Hooks `item_can` (User), `pre_item_add` (User, Profile_User), `pre_item_update`
-(Profile_User) : `inc/userscope.class.php`.
+entités. » ou « Vous ne pouvez pas modifier les adresses e-mail de cet utilisateur. » Hooks
+`item_can` (User, UserEmail), `pre_item_add` (User, UserEmail, Profile_User), `pre_item_update`
+(User, UserEmail, Profile_User) : `inc/userscope.class.php`.
 
 ### L'admin client n'attribue que les profils User et Admin, et ceux de son entité
 

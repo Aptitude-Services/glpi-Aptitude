@@ -829,6 +829,10 @@ msgid "You can only assign the %1$s and %2$s profiles, or those of your organiza
 msgstr ""
 
 #: inc/userscope.class.php
+msgid "You cannot change the email addresses of this user."
+msgstr ""
+
+#: inc/userscope.class.php
 msgid "You can only attach a user to your own entities."
 msgstr ""
 
