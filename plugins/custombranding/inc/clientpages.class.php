@@ -30,6 +30,10 @@ if (!defined('GLPI_ROOT')) {
  *
  * GLPI trouve la page demandée avant l'événement « kernel.controller » : c'est là que le plugin
  * la refuse ou la remplace, comme le pare-feu de GLPI (FirewallStrategyListener).
+ *
+ * Fermer la page ne suffit pas : le profil garde ses droits sur ces réglages, communs à tous les
+ * clients. Leur modification et leur suppression sont donc refusées sur l'objet lui-même, quel que
+ * soit le chemin (action en masse, API…) : itemCan() et preAdd().
  */
 class PluginCustombrandingClientpages
 {
@@ -57,10 +61,13 @@ class PluginCustombrandingClientpages
     /** Autres adresses refusées. */
     private const CLOSED_ROUTES = '#^/(?:Config|Inventory|AuthLDAP)(?:/|$)'
         . '|^/(?:front|ajax)/(?:asset|dropdown)/(?:assetdefinition|customfield|dropdowndefinition|ruledictionary)'
-        . '|^/ajax/(?:entitytreesons|rule\w*|transfers|webhook|mailcollector|marketplace|logviewer|notificationmailingsettings)\.php$#';
+        . '|^/ajax/(?:entitytreesons|rule\w*|transfers|webhook|mailcollector|marketplace|logviewer|notificationmailingsettings)\.php$#i';
 
     /** Intitulés au sens de GLPI (CommonDropdown) qui ne sont pas de la configuration. */
     private const OPEN_DROPDOWNS = ['TicketRecurrent', 'RecurrentChange', 'SoftwareLicense', 'Budget', 'Group'];
+
+    /** Actions d'un formulaire de GLPI, hors création (GenericFormController, DropdownFormController). */
+    private const OTHER_ACTIONS = ['update', 'delete', 'purge', 'restore', 'replace', 'unglobalize', 'execute'];
 
     /**
      * @return bool compte client sur l'interface standard (l'admin d'une entité)
@@ -101,12 +108,14 @@ class PluginCustombrandingClientpages
         }
         $request = $event->getRequest();
         $path    = PluginCustombrandingToolbox::normalizePath($request->getPathInfo());
-        $input   = array_merge($request->query->all(), $request->request->all());
+        $query   = $request->query->all();
+        $body    = $request->request->all();
+        $input   = array_merge($query, $body);
 
-        if (self::isClosed($path, $input, $request->getMethod(), $request->attributes->get('class'))) {
+        if (self::isClosed($path, $query, $body, $request->getMethod(), $request->attributes->get('class'))) {
             throw new \Glpi\Exception\Http\AccessDeniedHttpException();
         }
-        PluginCustombrandingEntityprofiles::open($path, $request->query->all(), $request->request->all());
+        PluginCustombrandingEntityprofiles::open($path, $query, $body);
 
         // Fenêtre « + » : GLPI ouvrirait ensuite la fiche créée, fermée à ce compte. Sans la
         // préférence « Aller à l'élément créé », il revient au formulaire, avec la confirmation.
@@ -182,21 +191,35 @@ class PluginCustombrandingClientpages
     /**
      * Page refusée à un compte client ?
      *
+     * GLPI lit tantôt l'adresse, tantôt le formulaire : les deux sont contrôlés séparément, l'un ne
+     * peut pas cacher l'autre.
+     *
      * @param string      $path   adresse sans la racine de l'application
-     * @param array       $input  paramètres de l'adresse et du formulaire
+     * @param array       $query  paramètres de l'adresse
+     * @param array       $body   paramètres du formulaire
      * @param string      $method GET, POST…
      * @param string|null $class  classe trouvée par GLPI pour une page générique (« /front/location.php »)
      *
      * @return bool
      */
-    public static function isClosed(string $path, array $input, string $method = 'GET', ?string $class = null): bool
+    public static function isClosed(string $path, array $query, array $body, string $method = 'GET', ?string $class = null): bool
     {
         // Une entité, le coût ou le fournisseur d'un contrat ne sont jamais montrés, quelle que
         // soit la page qui les demande.
         $closed = array_map('strtolower', array_merge(['Entity'], PluginCustombrandingContractprivacy::CLOSED_TYPES));
-        foreach (['itemtype', '_itemtype', 'item_type', 'type'] as $key) {
-            if (isset($input[$key]) && is_string($input[$key]) && in_array(strtolower($input[$key]), $closed, true)) {
-                return true;
+        foreach ([$query, $body] as $input) {
+            foreach (['itemtype', '_itemtype', 'item_type', 'type'] as $key) {
+                if (isset($input[$key]) && is_string($input[$key]) && in_array(strtolower(ltrim($input[$key], '\\')), $closed, true)) {
+                    return true;
+                }
+            }
+            // Actions en masse : le type est la clé des lignes cochées, « items[Location][12] ».
+            foreach (['item', 'items'] as $key) {
+                foreach (is_array($input[$key] ?? null) ? array_keys($input[$key]) : [] as $type) {
+                    if (is_string($type) && self::isClosedType($type)) {
+                        return true;
+                    }
+                }
             }
         }
 
@@ -205,20 +228,22 @@ class PluginCustombrandingClientpages
         }
 
         // Onglets, listes et exports d'un type : même règle que sa page.
-        $type = null;
+        $key = null;
         if ($path === '/ajax/common.tabs.php') {
-            $type = $input['_itemtype'] ?? null;
+            $key = '_itemtype';
         } elseif (in_array($path, ['/ajax/search.php', '/ajax/treebrowse.php'], true)) {
-            $type = $input['itemtype'] ?? null;
+            $key = 'itemtype';
         } elseif ($path === '/front/report.dynamic.php') {
-            $type = $input['item_type'] ?? null;
+            $key = 'item_type';
         }
-        if (is_string($type)) {
-            return self::isClosedType($type);
+        foreach ($key !== null ? [$query[$key] ?? null, $body[$key] ?? null] : [] as $type) {
+            if (is_string($type) && self::isClosedType($type)) {
+                return true;
+            }
         }
 
         if (
-            preg_match('#^/front/([^/]+?)(?:\.form)?\.php$#', $path, $match) === 1
+            preg_match('#^/front/([^/]+?)(?:\.form)?\.php$#i', $path, $match) === 1
             && self::isClosedPage($match[1])
         ) {
             return true;
@@ -228,9 +253,60 @@ class PluginCustombrandingClientpages
         }
 
         // Bouton « + » d'une liste déroulante (une fonction, un lieu…) : la fenêtre de création
-        // reste permise selon les droits du profil, jamais la page elle-même.
-        $creates = $method === 'POST' ? isset($input['add']) : (int) ($input['id'] ?? 0) <= 0;
-        return !($creates && !empty($input['_in_modal']) && substr($path, -9) === '.form.php');
+        // reste permise selon les droits du profil, jamais la page elle-même. Une règle ou une page
+        // d'administration n'a pas cette fenêtre. GLPI lit l'action dans le formulaire seulement.
+        if (self::isClosedPage($class) || !is_a($class, CommonDropdown::class, true)) {
+            return true;
+        }
+        $creates = in_array($method, ['GET', 'HEAD'], true)
+            ? (int) ($query['id'] ?? 0) <= 0
+            : isset($body['add']) && array_intersect_key($body, array_flip(self::OTHER_ACTIONS)) === [];
+        $in_modal = !empty($query['_in_modal']) || !empty($body['_in_modal']);
+        return !($creates && $in_modal && substr($path, -9) === '.form.php');
+    }
+
+    /**
+     * Hook « item_can », tous types : un compte client lit les réglages communs (listes déroulantes),
+     * mais ne les modifie ni ne les supprime, même si son profil en a le droit.
+     *
+     * Les profils et les fonctions de son entité ont leur propre règle (Entityprofiles, Entitytitles).
+     *
+     * @param mixed $item
+     *
+     * @return void
+     */
+    public static function itemCan($item): void
+    {
+        if (
+            $item instanceof CommonDBTM
+            && $item->right !== READ
+            && !$item instanceof Profile
+            && !$item instanceof UserTitle
+            && PluginCustombrandingClientaccount::isClient()
+            && self::isClosedType(get_class($item))
+        ) {
+            // Valeur différente du droit demandé : GLPI refuse.
+            $item->right = 0;
+        }
+    }
+
+    /**
+     * Hook « pre_item_add », tous types : pas de règle créée ou complétée par un compte client (GLPI
+     * n'appelle pas « item_can » pour une création). Les autres créations restent selon les droits
+     * du profil, pour le bouton « + » : GLPI en fait aussi de lui-même (courriels en attente…).
+     *
+     * @param mixed $item
+     *
+     * @return void
+     */
+    public static function preAdd($item): void
+    {
+        if (
+            ($item instanceof Rule || $item instanceof RuleCriteria || $item instanceof RuleAction)
+            && PluginCustombrandingClientaccount::isClient()
+        ) {
+            $item->input = false;
+        }
     }
 
     /**
@@ -240,6 +316,7 @@ class PluginCustombrandingClientpages
      */
     private static function isClosedType(string $type): bool
     {
+        $type = ltrim($type, '\\');
         if (self::isClosedPage($type)) {
             return true;
         }

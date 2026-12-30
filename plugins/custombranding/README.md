@@ -971,6 +971,10 @@ ne changent pas : GLPI les compare à ceux du profil qu'un admin attribue.
 Le bouton « + » d'une liste déroulante (créer une fonction, un lieu) reste permis, selon les
 droits du profil.
 
+Ces réglages sont communs à tous les clients. Un compte client les lit, mais ne peut ni les modifier
+ni les supprimer, par aucun chemin (page, action en masse, API) : GLPI le refuse sur l'objet lui-même.
+Il ne peut pas non plus créer de règle.
+
 ### Types de matériel visibles, client par client
 
 Onglet **Types** de la fiche d'une entité (*Administration > Entités*), sous *Logo* : les types de

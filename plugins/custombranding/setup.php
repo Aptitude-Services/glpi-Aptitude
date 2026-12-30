@@ -290,8 +290,12 @@ function plugin_custombranding_init_client_space(array &$hooks, callable $js)
     // Admin client : les utilisateurs de ses entités, et seulement eux, avec les profils
     // User et Admin ; les contrats de ses entités, en lecture seule, sans y rattacher ni en
     // détacher un matériel ou un document (PluginCustombrandingContractlinks).
-    // Pour tous les types : pas d'historique par l'API.
-    $hooks['item_can']['custombranding'] = new PluginCustombrandingClientitemhooks(['PluginCustombrandingContractprivacy', 'closeApiHistory'], [
+    // Pour tous les types : pas d'historique par l'API ; réglages communs à tous les clients
+    // (règles, intitulés…) en lecture seule.
+    $hooks['item_can']['custombranding'] = new PluginCustombrandingClientitemhooks(static function ($item): void {
+        PluginCustombrandingContractprivacy::closeApiHistory($item);
+        PluginCustombrandingClientpages::itemCan($item);
+    }, [
         'User'          => ['PluginCustombrandingUserscope', 'itemCan'],
         'Profile'       => ['PluginCustombrandingEntityprofiles', 'itemCan'],
         'UserTitle'     => ['PluginCustombrandingEntitytitles', 'itemCan'],
@@ -307,7 +311,10 @@ function plugin_custombranding_init_client_space(array &$hooks, callable $js)
         'Contract_Supplier' => ['PluginCustombrandingContractprivacy', 'itemCan'],
     ]);
     $hooks['redefine_api_schemas']['custombranding'] = 'plugin_custombranding_redefine_api_schemas';
-    $hooks['pre_item_add']['custombranding'] = new PluginCustombrandingClientitemhooks(['PluginCustombrandingEntityprivacy', 'preAdd'], [
+    $hooks['pre_item_add']['custombranding'] = new PluginCustombrandingClientitemhooks(static function ($item): void {
+        PluginCustombrandingClientpages::preAdd($item);
+        PluginCustombrandingEntityprivacy::preAdd($item);
+    }, [
         'User'          => ['PluginCustombrandingUserscope', 'preAddUser'],
         'Profile_User'  => ['PluginCustombrandingUserscope', 'preAddAuthorization'],
         'Profile'       => ['PluginCustombrandingEntityprofiles', 'preAdd'],
