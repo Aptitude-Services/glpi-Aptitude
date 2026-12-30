@@ -416,7 +416,7 @@ final class GeneralWidget
         $url    = Widget::safeUrl($action['url'] ?? '');
         if ($url !== '') {
             $html  .= '<a class="advdash-g-action" href="' . htmlescape($url) . '"'
-                . (($action['download'] ?? false) ? ' download' : '') . '>'
+                . (($action['new_tab'] ?? false) ? ' target="_blank" rel="noopener"' : '') . '>'
                 . (($action['icon'] ?? '') !== '' ? '<i class="' . htmlescape((string) $action['icon']) . '" aria-hidden="true"></i> ' : '')
                 . htmlescape((string) ($action['label'] ?? '')) . '</a>';
         }

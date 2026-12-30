@@ -1376,6 +1376,10 @@ msgid "The file could not be kept for the next step."
 msgstr "Le fichier n'a pas pu être gardé pour l'étape suivante."
 
 #: inc/assetimport.class.php
+msgid "Nothing was imported: another file has been sent since this preview, probably in another tab. It is the one shown here."
+msgstr "Rien n'a été importé : un autre fichier a été envoyé depuis cet aperçu, sans doute dans un autre onglet. C'est lui qui est affiché ici."
+
+#: inc/assetimport.class.php
 msgid "This import has expired: send the file again."
 msgstr "Cet import a expiré : envoyez de nouveau le fichier."
 

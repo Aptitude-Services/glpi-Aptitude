@@ -495,6 +495,26 @@ class Builder
         ];
     }
 
+    /**
+     * Délais d'un rapport figé, repris du ticket quand il a changé depuis : pris en charge, résolu
+     * ou rouvert après la soumission. Un délai déjà terminé reste tel quel : le calendrier du SLA
+     * a pu être modifié entre-temps.
+     *
+     * @param array<string, mixed> $frozen délais figés, voir slaInfo()
+     * @return array{tto: ?array<string, mixed>, ttr: ?array<string, mixed>}
+     */
+    public static function currentSla(array $frozen, Ticket $ticket): array
+    {
+        $sla = self::slaInfo($ticket);
+        foreach (['tto' => 'takeintoaccountdate', 'ttr' => 'solvedate'] as $kind => $field) {
+            $done = (string) ($frozen[$kind]['done'] ?? '');
+            if ($done !== '' && $done === (string) ($ticket->fields[$field] ?? '')) {
+                $sla[$kind] = $frozen[$kind];
+            }
+        }
+        return $sla;
+    }
+
     /** @return array<string, mixed>|null */
     private static function slaPart(Ticket $ticket, int $slm_type, ?string $due, ?string $done, int $waiting, string $now): ?array
     {

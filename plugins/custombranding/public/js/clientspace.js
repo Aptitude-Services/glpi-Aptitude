@@ -44,6 +44,13 @@
         return node;
     }
 
+    /** Un texte réécrit à l'identique compte comme un changement : decorate() serait rappelé sans fin. */
+    function setText(node, text) {
+        if (node.textContent !== text) {
+            node.textContent = text;
+        }
+    }
+
     function icon(name) {
         var node = el('i', 'ti ' + name);
         node.setAttribute('aria-hidden', 'true');
@@ -350,12 +357,12 @@
         var secret = block.querySelector('input[type="checkbox"][name="is_private"]');
         var internal = secret !== null && secret.checked;
         var text = internal ? button.dataset.cbLabel : texts.send;
-        head.textContent = internal
+        setText(head, internal
             ? texts.internal
-            : (block.id === 'new-ITILSolution-block' ? texts.solution : texts.reply);
+            : (block.id === 'new-ITILSolution-block' ? texts.solution : texts.reply));
         head.classList.toggle('cb-reply-head--internal', internal);
         if (label) {
-            label.textContent = text;
+            setText(label, text);
         }
         var symbol = button.querySelector('.ti-plus, .ti-send');
         if (symbol) {

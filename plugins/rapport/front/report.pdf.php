@@ -5,7 +5,8 @@
  * Rapport – plugin GLPI
  * -------------------------------------------------------------------------
  *
- * Téléchargement du PDF d'un rapport validé (généré depuis son contenu figé).
+ * Ancienne adresse du PDF : renvoie vers la version imprimable, que le navigateur enregistre
+ * en PDF. Elle sera reprise par le PDF fait par le serveur (ARCHITECTURE.md, lot 4).
  *
  * @license   GPLv3+ https://www.gnu.org/licenses/gpl-3.0.html
  * -------------------------------------------------------------------------
@@ -23,14 +24,4 @@ Session::checkRight(Report::$rightname, READ);
 $report = new Report();
 $report->check((int) ($_GET['id'] ?? 0), READ);
 
-if (!$report->isFrozen()) {
-    throw new NotFoundHttpException();
-}
-
-$content = $report->generatePdf();
-
-header('Content-Type: application/pdf');
-header('Content-Disposition: attachment; filename="' . $report->getPdfFilename() . '"');
-header('Content-Length: ' . strlen($content));
-header('Cache-Control: private, no-store');
-echo $content;
+Html::redirect($report->getPrintURL());

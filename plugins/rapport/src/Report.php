@@ -901,10 +901,14 @@ class Report extends CommonDBTM
             // Contenu soumis ; figé maintenant pour un rapport soumis avant la 2.2.
             $raw      = $this->getRawData();
             $snapshot = is_array($raw['snapshot'] ?? null) ? $raw['snapshot'] : $this->buildSnapshot();
-            // Résolution et clôture ont pu suivre la soumission. Un rapport signé avant la 2.4
-            // garde le contenu que l'intervenant a signé.
+            // Résolution et clôture ont pu suivre la soumission : état du ticket et respect des
+            // délais. Un rapport signé avant la 2.4 garde le contenu que l'intervenant a signé.
             if (is_array($snapshot['ticket'] ?? null) && Signature::active($this->getID(), Signature::ROLE_AUTHOR) === null) {
                 $snapshot['ticket'] = array_merge($snapshot['ticket'], Builder::ticketState((int) $this->fields['tickets_id']));
+                $ticket             = new Ticket();
+                if ($ticket->getFromDB((int) $this->fields['tickets_id'])) {
+                    $snapshot['sla'] = Builder::currentSla((array) ($snapshot['sla'] ?? []), $ticket);
+                }
             }
             $snapshot['validator']       = (string) User::getFriendlyNameById($this->fields['users_id_validator']);
             $this->fields['data']        = self::encode(array_replace($raw, ['snapshot' => $snapshot]));

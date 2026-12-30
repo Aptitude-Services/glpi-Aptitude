@@ -45,7 +45,7 @@ tableau distingue ce qui existe, ce qui est livré dans le lot 1 et ce qui reste
 | `front/comex.php` | Page COMEX (404 hors entité racine) | **lot 1** |
 | `front/report.form.php` | Création par type (`?type=`), formulaire et actions du circuit | **lot 2** |
 | `front/report.print.php` | Version imprimable (`Renderer::document()`), PDF par le navigateur | **lot 2** |
-| `front/report.pdf.php` | Téléchargement du PDF serveur | existant, hors service jusqu'au lot 4 |
+| `front/report.pdf.php` | Renvoie vers `report.print.php`, en attendant le PDF serveur | lot 4 |
 | `front/comex.pptx.php` | Téléchargement de la présentation COMEX d'un trimestriel (404 hors COMEX) | **lot 5** |
 | `front/comex.export.php` | Export PDF consolidé du COMEX | lot 5 |
 | `front/ack.php` | Page publique du lien personnel : rapport, accusé de réception facultatif | **2.4** |
@@ -237,5 +237,4 @@ d'action, à partir de `Quarterly::compute()` appliqué à chaque contrat puis c
   rapport » appelle `confirmReception()` (l'ancien `markReceived()` n'existait plus) ;
 - `front/report.print.php` existe : bouton « Imprimer / PDF » du formulaire et lien des notifications.
 
-Reste : `front/report.pdf.php` appelle `generatePdf()` et `getPdfFilename()`, supprimés en v2. Aucun lien n'y mène ;
-il sera refait avec `PdfDocument` (lot 4).
+Reste : `front/report.pdf.php` renvoie vers la version imprimable ; il sera refait avec `PdfDocument` (lot 4).

@@ -89,7 +89,7 @@ class PluginCustombrandingAssetimport extends CommonGLPI
             return $url;
         }
         if (isset($post['import'])) {
-            self::import();
+            self::import(is_string($post['import']) ? $post['import'] : '');
             return $url;
         }
 
@@ -150,6 +150,7 @@ class PluginCustombrandingAssetimport extends CommonGLPI
         }
         $_SESSION[self::SESSION_KEY] = [
             'pending' => [
+                'key'          => bin2hex(random_bytes(8)),
                 'file'         => basename($path),
                 'name'         => mb_substr(basename(str_replace('\\', '/', (string) $file['name'])), 0, 120),
                 'entities_id'  => $entities_id,
@@ -161,10 +162,23 @@ class PluginCustombrandingAssetimport extends CommonGLPI
     /**
      * Crée les équipements de l'aperçu. Un second clic ne crée rien : le fichier n'attend plus.
      *
+     * @param string $key aperçu où l'utilisateur a cliqué. La session ne garde que le dernier fichier
+     *                    envoyé : depuis l'aperçu d'un autre onglet, rien n'est créé.
+     *
      * @return void
      */
-    private static function import(): void
+    private static function import(string $key): void
     {
+        $current = $_SESSION[self::SESSION_KEY]['pending']['key'] ?? $_SESSION[self::SESSION_KEY]['report']['key'] ?? null;
+        if (is_string($current) && !hash_equals($current, $key)) {
+            Session::addMessageAfterRedirect(
+                __s('Nothing was imported: another file has been sent since this preview, probably in another tab. It is the one shown here.', 'custombranding'),
+                false,
+                WARNING
+            );
+            return;
+        }
+
         $pending = self::getPending();
         if ($pending === null) {
             if (!isset($_SESSION[self::SESSION_KEY]['report'])) {
@@ -194,7 +208,7 @@ class PluginCustombrandingAssetimport extends CommonGLPI
         }
         $_SESSION[self::SESSION_KEY] = [
             'report' => ['created' => $created, 'linked' => $result['linked'], 'rows' => $left]
-                + array_intersect_key($pending, ['name' => 1, 'entities_id' => 1, 'contracts_id' => 1]),
+                + array_intersect_key($pending, ['key' => 1, 'name' => 1, 'entities_id' => 1, 'contracts_id' => 1]),
         ];
     }
 
@@ -462,7 +476,7 @@ class PluginCustombrandingAssetimport extends CommonGLPI
 
         return $html . '</div><form method="post" class="card-footer cb-import__actions" action="' . self::e(PluginCustombrandingToolbox::getFrontUrl('assetimport.php')) . '" data-cb-import>'
             . '<button type="submit" class="btn btn-ghost-secondary" name="cancel" value="1">' . self::e(__('Choose another file', 'custombranding')) . '</button>'
-            . '<button type="submit" class="btn btn-primary" name="import" value="1"' . ($new === 0 ? ' disabled' : '')
+            . '<button type="submit" class="btn btn-primary" name="import" value="' . self::e($pending['key'] ?? '1') . '"' . ($new === 0 ? ' disabled' : '')
             . ' data-cb-wait="' . self::e(__('Importing…', 'custombranding')) . '">'
             . self::e(sprintf(_n('Import %d piece of equipment', 'Import %d pieces of equipment', $new, 'custombranding'), $new)) . '</button>'
             . Html::closeForm(false) . '</div>';

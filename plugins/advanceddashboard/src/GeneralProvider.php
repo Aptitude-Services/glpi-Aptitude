@@ -1108,10 +1108,11 @@ final class GeneralProvider
                 'meta'   => implode(' · ', array_filter($meta)),
                 'url'    => Report::getFormURLWithID((int) $report['id']),
                 'action' => $frozen ? [
-                    'label'    => __('PDF', 'advanceddashboard'),
-                    'icon'     => 'ti ti-file-type-pdf',
-                    'url'      => $CFG_GLPI['root_doc'] . '/plugins/rapport/front/report.pdf.php?id=' . (int) $report['id'],
-                    'download' => true,
+                    'label'   => __('PDF', 'advanceddashboard'),
+                    'icon'    => 'ti ti-file-type-pdf',
+                    // Version imprimable : le navigateur l'enregistre en PDF, comme depuis la fiche du rapport.
+                    'url'     => $CFG_GLPI['root_doc'] . '/plugins/rapport/front/report.print.php?id=' . (int) $report['id'],
+                    'new_tab' => true,
                 ] : null,
             ];
         }

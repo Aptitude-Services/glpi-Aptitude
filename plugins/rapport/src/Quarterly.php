@@ -275,8 +275,13 @@ class Quarterly
         if (in_array($status, [CommonITILObject::SOLVED, CommonITILObject::CLOSED], true)) {
             $priority_acc[$priority]['resolved']++;
         }
-        $tto = $snapshot['sla']['tto'] ?? null;
-        $ttr = $snapshot['sla']['ttr'] ?? null;
+        // Le ticket a pu être résolu après la validation de son curatif, donc en retard.
+        $sla = (array) ($snapshot['sla'] ?? []);
+        if (!$live->isNewItem()) {
+            $sla = Builder::currentSla($sla, $live);
+        }
+        $tto = $sla['tto'] ?? null;
+        $ttr = $sla['ttr'] ?? null;
         foreach (['tto' => $tto, 'ttr' => $ttr] as $kind => $part) {
             if (!is_array($part) || $part['respected'] === null) {
                 continue;

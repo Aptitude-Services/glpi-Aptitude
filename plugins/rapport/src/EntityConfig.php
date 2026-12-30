@@ -292,9 +292,11 @@ class EntityConfig extends CommonDBTM
             $input['logo'] = '';
         }
         $upload = $files['logo'] ?? null;
-        if (is_array($upload) && (int) ($upload['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK && is_uploaded_file((string) $upload['tmp_name'])) {
-            $mime = (string) (new \finfo(FILEINFO_MIME_TYPE))->file((string) $upload['tmp_name']);
-            $size = (int) filesize((string) $upload['tmp_name']);
+        $error  = is_array($upload) ? (int) ($upload['error'] ?? UPLOAD_ERR_NO_FILE) : UPLOAD_ERR_NO_FILE;
+        if ($error !== UPLOAD_ERR_NO_FILE) {
+            $received = $error === UPLOAD_ERR_OK && is_uploaded_file((string) $upload['tmp_name']);
+            $mime     = $received ? (string) (new \finfo(FILEINFO_MIME_TYPE))->file((string) $upload['tmp_name']) : '';
+            $size     = $received ? (int) filesize((string) $upload['tmp_name']) : 0;
             if (!in_array($mime, ['image/png', 'image/jpeg', 'image/webp'], true) || $size > self::LOGO_MAX_BYTES) {
                 Session::addMessageAfterRedirect(__('Logo refusé : PNG, JPEG ou WebP de 500 Ko au plus.', 'rapport'), false, ERROR);
             } else {

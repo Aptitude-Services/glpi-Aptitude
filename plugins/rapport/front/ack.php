@@ -38,7 +38,9 @@ $e = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBST
 header('Content-Type: text/html; charset=UTF-8');
 header('Cache-Control: no-store');
 header('X-Robots-Tag: noindex');
-header('Referrer-Policy: no-referrer');
+// L'adresse contient le jeton : elle ne part vers aucun autre site. Pas « no-referrer » : le
+// navigateur enverrait « Origin: null » avec le formulaire, que GLPI refuse sur un site en HTTP.
+header('Referrer-Policy: same-origin');
 
 $report = $found['report'] ?? null;
 if ($report === null || (int) $report->fields['status'] !== Report::STATUS_SENT) {
