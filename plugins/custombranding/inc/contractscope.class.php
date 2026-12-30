@@ -79,7 +79,7 @@ class PluginCustombrandingContractscope
      */
     private static function isContractRequest(): bool
     {
-        $path = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+        $path = PluginCustombrandingToolbox::getRequestPath();
 
         return preg_match('#/front/contract(\.form)?\.php$#', $path) === 1
             || ($_REQUEST['itemtype'] ?? null) === 'Contract'

@@ -129,11 +129,11 @@ final class GeneralWidget
         if ($chips !== []) {
             $html .= '<div class="advdash-g-chips" role="group" aria-label="' . htmlescape((string) $p['label']) . '">';
             foreach (array_values($chips) as $i => $chip) {
-                $tone = (string) ($chip['tone'] ?? '');
+                $tone = isset(self::TONES[$chip['tone'] ?? '']) ? (string) $chip['tone'] : '';
                 $html .= '<button type="button" class="advdash-g-chip' . ($tone !== '' ? " advdash-tone-$tone" : '') . '"'
                     . ' data-chip="' . htmlescape((string) ($chip['key'] ?? $i)) . '"'
                     . ' data-footer-label="' . htmlescape((string) ($chip['footer'] ?? '')) . '"'
-                    . ' data-footer-url="' . htmlescape((string) ($chip['url'] ?? '')) . '"'
+                    . ' data-footer-url="' . htmlescape(Widget::safeUrl($chip['url'] ?? '')) . '"'
                     . ' aria-pressed="' . ($i === 0 ? 'true' : 'false') . '">'
                     . htmlescape((string) ($chip['label'] ?? ''))
                     . ' <span class="advdash-g-chip-count">' . htmlescape(Html::formatNumber((float) ($chip['count'] ?? 0), false, 0)) . '</span>'
@@ -173,8 +173,9 @@ final class GeneralWidget
             $footer = ['label' => (string) ($first['footer'] ?? ''), 'url' => (string) ($first['url'] ?? '')];
         }
         if ($footer !== null) {
-            $hidden = ($footer['url'] ?? '') === '' ? ' hidden' : '';
-            $html .= '<a class="advdash-g-footer" data-footer href="' . htmlescape((string) ($footer['url'] ?? '')) . '"' . $hidden . '>'
+            $url    = Widget::safeUrl($footer['url'] ?? '');
+            $hidden = $url === '' ? ' hidden' : '';
+            $html .= '<a class="advdash-g-footer" data-footer href="' . htmlescape($url) . '"' . $hidden . '>'
                 . htmlescape((string) ($footer['label'] ?? '')) . ' <i class="ti ti-arrow-right" aria-hidden="true"></i></a>';
         }
 
@@ -411,9 +412,10 @@ final class GeneralWidget
 
         $html  = '<li class="advdash-g-row advdash-tone-' . htmlescape($tone) . '"' . ($chip !== null ? ' data-chip="' . htmlescape($chip) . '"' : '') . $hidden . '>';
         $html .= self::link((string) ($row['url'] ?? ''), $main, 'advdash-g-row-main');
-        if (is_array($row['action'] ?? null) && ($row['action']['url'] ?? '') !== '') {
-            $action = $row['action'];
-            $html  .= '<a class="advdash-g-action" href="' . htmlescape((string) $action['url']) . '"'
+        $action = is_array($row['action'] ?? null) ? $row['action'] : [];
+        $url    = Widget::safeUrl($action['url'] ?? '');
+        if ($url !== '') {
+            $html  .= '<a class="advdash-g-action" href="' . htmlescape($url) . '"'
                 . (($action['download'] ?? false) ? ' download' : '') . '>'
                 . (($action['icon'] ?? '') !== '' ? '<i class="' . htmlescape((string) $action['icon']) . '" aria-hidden="true"></i> ' : '')
                 . htmlescape((string) ($action['label'] ?? '')) . '</a>';
@@ -461,6 +463,7 @@ final class GeneralWidget
 
     private static function link(string $url, string $inner, string $class, string $attrs = ''): string
     {
+        $url = Widget::safeUrl($url);
         if ($url === '') {
             return '<span class="' . htmlescape($class) . '"' . $attrs . '>' . $inner . '</span>';
         }

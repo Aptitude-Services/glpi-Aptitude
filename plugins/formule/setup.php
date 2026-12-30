@@ -78,9 +78,12 @@ function plugin_init_formule(): void
     // Ticket : contrat déduit de l'équipement, blocage hors couverture,
     // ouverture en P3/P4, escalade justifiée.
     $PLUGIN_HOOKS[Hooks::PRE_ITEM_ADD]['formule'] = [
-        'Contract' => 'plugin_formule_contract_pre_add',
-        'Ticket'   => 'plugin_formule_ticket_pre_add',
+        'Contract'     => 'plugin_formule_contract_pre_add',
+        'ContractType' => 'plugin_formule_contracttype_pre_add',
+        'Ticket'       => 'plugin_formule_ticket_pre_add',
     ];
+    // Formules communes à tous les clients : en lecture seule pour un compte client.
+    $PLUGIN_HOOKS[Hooks::ITEM_CAN]['formule'] = ['ContractType' => 'plugin_formule_contracttype_can'];
     $PLUGIN_HOOKS[Hooks::PRE_ITEM_UPDATE]['formule'] = [
         'Contract' => 'plugin_formule_contract_pre_update',
         'Ticket'   => 'plugin_formule_ticket_pre_update',

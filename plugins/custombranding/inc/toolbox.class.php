@@ -67,6 +67,34 @@ class PluginCustombrandingToolbox
     }
 
     /**
+     * Adresse d'une page sous sa forme simple, pour la comparer : GLPI ouvre aussi « /front/x.php »
+     * avec « /front/x.php/y » ou « /front//x.php », et ses autres routes avec des lettres codées
+     * (« /%43onfig »). Une page fermée à un compte le reste sous ces écritures.
+     *
+     * @param string $uri adresse demandée, avec ou sans paramètres
+     *
+     * @return string
+     */
+    public static function normalizePath(string $uri): string
+    {
+        $path = (string) preg_replace('/[?#].*$/s', '', $uri);
+        if ($path !== '' && $path[0] !== '/') {
+            $path = (string) parse_url($path, PHP_URL_PATH); // « https://serveur/page »
+        }
+        $path = (string) preg_replace('#/{2,}#', '/', rawurldecode($path));
+
+        return (string) preg_replace('#\.php/.*$#s', '.php', $path);
+    }
+
+    /**
+     * @return string adresse de la page demandée, racine de l'application comprise (voir normalizePath())
+     */
+    public static function getRequestPath(): string
+    {
+        return self::normalizePath((string) ($_SERVER['REQUEST_URI'] ?? ''));
+    }
+
+    /**
      * URL d'un script du dossier « front/ » du plugin.
      *
      * @param string $script Nom du script, ex. « asset.php »

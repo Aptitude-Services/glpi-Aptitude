@@ -191,7 +191,7 @@ class PluginCustombrandingEntityprivacy
             self::removeOptions($itemtype);
         }
 
-        $path = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+        $path = PluginCustombrandingToolbox::getRequestPath();
         if (preg_match(self::GROUPED_LISTS, $path) === 1 && self::isActive()) {
             ob_start([self::class, 'removeEntityGroups']);
         }

@@ -32,7 +32,16 @@ class Formula extends CommonDBTM
 {
     // Pas de redéclaration de $rightname : typée en GLPI 12, non typée en 11,
     // toute redéclaration casse l'une des deux versions. Les droits sont
-    // contrôlés sur le type de contrat (ContractType::canUpdate()).
+    // contrôlés par canManage().
+
+    /**
+     * Une formule est commune à tous les clients : seul le super-administrateur la modifie, comme
+     * l'offre d'un contrat. Le droit « Intitulés » ne suffit pas, un admin client peut l'avoir.
+     */
+    public static function canManage(): bool
+    {
+        return ContractOffer::isSuperAdmin() && !ClientAccount::isClient() && ContractType::canUpdate();
+    }
 
     public static function getTypeName($nb = 0)
     {
@@ -110,7 +119,7 @@ class Formula extends CommonDBTM
 
         $formula  = self::getForContractType($type->getID());
         $included = $formula ? self::getCriterionIds((int) $formula['id']) : [];
-        $canedit  = ContractType::canUpdate();
+        $canedit  = self::canManage();
         $disabled = $canedit ? '' : ' disabled';
 
         echo '<form method="post" action="' . htmlescape($CFG_GLPI['root_doc'] . '/plugins/formule/front/formula.form.php') . '">';
@@ -146,7 +155,7 @@ class Formula extends CommonDBTM
 
         echo CriteriaBoard::render(Criterion::getBoardCatalog(), $included, [
             'canedit'  => $canedit,
-            'can_add'  => Criterion::canCreate(),
+            'can_add'  => $canedit && Criterion::canCreate(),
             'title'    => __('Critères & prestations incluses', 'formule'),
             'add_hint' => __('Le critère est ajouté au catalogue et inclus dans cette formule à l\'enregistrement.', 'formule'),
         ]);
@@ -176,7 +185,7 @@ class Formula extends CommonDBTM
 
         $contracttypes_id = (int) ($post['contracttypes_id'] ?? 0);
         $type = new ContractType();
-        if (!$type->getFromDB($contracttypes_id) || !$type->can($contracttypes_id, UPDATE)) {
+        if (!self::canManage() || !$type->getFromDB($contracttypes_id) || !$type->can($contracttypes_id, UPDATE)) {
             Session::addMessageAfterRedirect(__('Type de contrat introuvable ou non modifiable.', 'formule'), false, ERROR);
             return false;
         }

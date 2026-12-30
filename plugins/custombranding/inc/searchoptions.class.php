@@ -88,7 +88,7 @@ class PluginCustombrandingSearchoptions
         /** @var array $CFG_GLPI */
         global $CFG_GLPI;
 
-        $path = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+        $path = PluginCustombrandingToolbox::getRequestPath();
         if (preg_match('#/(ajax/(search|treebrowse)|front/report\.dynamic)\.php$#', $path) === 1) {
             $itemtype = $_REQUEST['itemtype'] ?? $_REQUEST['item_type'] ?? null;
             return is_string($itemtype) ? [$itemtype] : [];

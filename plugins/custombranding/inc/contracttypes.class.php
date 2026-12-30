@@ -109,7 +109,7 @@ class PluginCustombrandingContracttypes
         /** @var array $CFG_GLPI */
         global $CFG_GLPI;
 
-        if (!$event->isMainRequest() || $event->getRequest()->getPathInfo() !== '/ajax/dropdownMassiveAction.php') {
+        if (!$event->isMainRequest() || PluginCustombrandingToolbox::normalizePath($event->getRequest()->getPathInfo()) !== '/ajax/dropdownMassiveAction.php') {
             return;
         }
         $input = $event->getRequest()->request->all();

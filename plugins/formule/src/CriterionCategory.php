@@ -18,6 +18,8 @@ use CommonDropdown;
  */
 class CriterionCategory extends CommonDropdown
 {
+    use SharedCatalog;
+
     public static function getTypeName($nb = 0)
     {
         return _n('Catégorie de critère', 'Catégories de critère', $nb, 'formule');

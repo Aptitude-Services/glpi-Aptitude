@@ -85,8 +85,9 @@ final class Widget
         }
 
         $classes = 'card advdash-kpi' . self::filterClasses($p['filters']) . ($status !== null ? " advdash-status-$status" : '');
-        $tag     = $p['url'] !== '' ? 'a href="' . htmlescape($p['url']) . '"' : 'div';
-        $end_tag = $p['url'] !== '' ? 'a' : 'div';
+        $url     = self::safeUrl($p['url']);
+        $tag     = $url !== '' ? 'a href="' . htmlescape($url) . '"' : 'div';
+        $end_tag = $url !== '' ? 'a' : 'div';
 
         $html = self::colorStyle($id, (string) $p['color'], '#ffffff') . self::kpiStyle();
         $html .= '<' . $tag . ' id="' . $id . '" class="' . htmlescape($classes) . '" data-testid="dashboard-widget"'
@@ -329,7 +330,7 @@ final class Widget
 
         foreach ($rows as $row) {
             $cells = is_array($row['cells'] ?? null) ? array_values($row['cells']) : [];
-            $url   = (string) ($row['url'] ?? '');
+            $url   = self::safeUrl($row['url'] ?? '');
             $html .= '<tr>';
             foreach ($columns as $index => $column) {
                 $type  = (string) ($column['type'] ?? 'text');
@@ -520,16 +521,31 @@ final class Widget
     }
 
     /**
-     * @internal partagé avec GeneralWidget
+     * Classes « filter-… » d'une carte. GLPI ajoute aux données d'une carte les arguments reçus dans
+     * l'adresse : seuls des noms de filtre sont écrits dans la page.
      *
-     * @param mixed $filters
+     * @internal partagé avec GeneralWidget et OverviewWidget
      */
     public static function filterClasses(mixed $filters): string
     {
-        if (!is_array($filters) || $filters === []) {
-            return '';
+        $classes = '';
+        foreach (is_array($filters) ? $filters : [] as $filter) {
+            if (is_string($filter) && preg_match('/^[\w-]+$/D', $filter) === 1) {
+                $classes .= ' filter-' . $filter;
+            }
         }
-        return ' filter-' . implode(' filter-', array_map('strval', $filters));
+        return $classes;
+    }
+
+    /**
+     * Lien d'une carte : une page de cette application, sinon rien. Même raison que ci-dessus : un
+     * lien reçu dans l'adresse pourrait lancer un script ou mener à un autre site.
+     *
+     * @internal partagé avec GeneralWidget et OverviewWidget
+     */
+    public static function safeUrl(mixed $url): string
+    {
+        return is_string($url) && preg_match('#^/(?![/\\\\])[^\x00-\x1F\x7F]*$#D', $url) === 1 ? $url : '';
     }
 
     /**
@@ -627,7 +643,7 @@ CSS;
     {
         $js_id   = self::json($id);
         $js_opts = self::json($options);
-        $js_url  = self::json($url);
+        $js_url  = self::json(self::safeUrl($url));
         $formatter = $tooltip_formatter !== '' ? "options.tooltip.formatter = {$tooltip_formatter};" : '';
 
         return <<<HTML

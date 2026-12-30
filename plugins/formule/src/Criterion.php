@@ -22,6 +22,8 @@ use Toolbox;
  */
 class Criterion extends CommonDropdown
 {
+    use SharedCatalog;
+
     public static function getTypeName($nb = 0)
     {
         return _n('Critère de service', 'Critères de service', $nb, 'formule');

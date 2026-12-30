@@ -150,8 +150,9 @@ final class Coverage
             return;
         }
 
-        // 0) Contrat déduit de l'équipement mentionné (onglet « Éléments » du contrat).
-        $ticket->input = ItemContract::completeTicketInput($ticket->input);
+        // 0) Contrat d'un autre client écarté, puis contrat déduit de l'équipement mentionné
+        //    (onglet « Éléments » du contrat).
+        $ticket->input = ItemContract::completeTicketInput(ItemContract::keepOwnContracts($ticket->input));
 
         // 1) Couverture.
         if (!self::isCovered($ticket->input)) {
@@ -196,6 +197,8 @@ final class Coverage
         if (!is_array($ticket->input)) {
             return;
         }
+
+        $ticket->input = ItemContract::keepOwnContracts($ticket->input, (int) ($ticket->fields['entities_id'] ?? 0));
 
         $new = self::priorityAfterUpdate($ticket);
         if ($new === null) {

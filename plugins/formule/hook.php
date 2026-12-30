@@ -13,6 +13,7 @@
  */
 
 use Glpi\Cache\CacheManager;
+use GlpiPlugin\Formule\ClientAccount;
 use GlpiPlugin\Formule\ContractAlert;
 use GlpiPlugin\Formule\ContractAlertSetting;
 use GlpiPlugin\Formule\ContractEngineer;
@@ -1207,6 +1208,28 @@ function plugin_formule_slm_purge(SLM $slm): void
 function plugin_formule_contracttype_purge(ContractType $type): void
 {
     SlaObjective::syncRulesForFormula($type->getID());
+}
+
+/**
+ * Type de contrat, donc formule : commun à tous les clients. Un compte client peut le lire, jamais
+ * le modifier ni le supprimer, quels que soient les droits de son profil.
+ */
+function plugin_formule_contracttype_can(ContractType $type): void
+{
+    if ($type->right !== READ && ClientAccount::isClient()) {
+        // Valeur différente du droit demandé : GLPI refuse.
+        $type->right = 0;
+    }
+}
+
+/**
+ * Compte client : pas de création non plus (GLPI n'appelle pas « item_can » pour une création).
+ */
+function plugin_formule_contracttype_pre_add(ContractType $type): void
+{
+    if (ClientAccount::isClient()) {
+        $type->input = false;
+    }
 }
 
 /**

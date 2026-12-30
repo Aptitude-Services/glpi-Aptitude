@@ -86,7 +86,7 @@ class PluginCustombrandingIdprivacy
         }
         self::adaptTitles();
 
-        $path = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+        $path = PluginCustombrandingToolbox::getRequestPath();
         if (self::isActive()) {
             $types = PluginCustombrandingSearchoptions::getListedTypes();
             if ($types !== null) {
@@ -113,7 +113,7 @@ class PluginCustombrandingIdprivacy
     {
         global $TRANSLATE;
 
-        $path      = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+        $path      = PluginCustombrandingToolbox::getRequestPath();
         $id        = $_GET['id'] ?? null;
         $reference = preg_match(self::TICKET_PAGE, $path) === 1 && is_numeric($id)
             ? PluginCustombrandingTicketref::get((int) $id)
@@ -277,6 +277,7 @@ class PluginCustombrandingIdprivacy
 
         try {
             $request = $event->getRequest();
+            $path    = PluginCustombrandingToolbox::normalizePath($request->getPathInfo());
             $query   = $request->query->all();
             $input   = $request->request->all() + $query;
             $id      = $query['id'] ?? null;
@@ -285,7 +286,7 @@ class PluginCustombrandingIdprivacy
                 $clean = is_numeric($id) && strpos($type, 'text/html') !== false
                     ? self::cleanTicketName($content, (int) $id, $id . ' · ')
                     : $content;
-            } elseif ($request->getPathInfo() === '/front/log/export.php') {
+            } elseif ($path === '/front/log/export.php') {
                 $clean = self::cleanHistoryExport($content);
             } elseif (strpos($type, 'json') !== false) {
                 $clean = self::cleanJson($content, is_string($input['itemtype'] ?? null) ? $input['itemtype'] : '');
@@ -293,7 +294,7 @@ class PluginCustombrandingIdprivacy
                 $clean = self::cleanHtml($content, $id);
                 if (
                     is_numeric($id)
-                    && ($request->getPathInfo() === '/front/ticket.form.php' || ($query['_itemtype'] ?? null) === Ticket::class)
+                    && ($path === '/front/ticket.form.php' || ($query['_itemtype'] ?? null) === Ticket::class)
                 ) {
                     $clean = self::cleanTicketName($clean, (int) $id);
                 }

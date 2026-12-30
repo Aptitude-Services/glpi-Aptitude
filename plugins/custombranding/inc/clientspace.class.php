@@ -189,7 +189,7 @@ class PluginCustombrandingClientspace
             self::refuseOldTab($event, $marker, $current);
         } elseif ($current === null) {
             self::askClient($event);
-        } elseif ($request->getPathInfo() === '/Session/ChangeEntity') {
+        } elseif (PluginCustombrandingToolbox::normalizePath($request->getPathInfo()) === '/Session/ChangeEntity') {
             self::respond($event, static function () use ($request) {
                 return $request->isXmlHttpRequest()
                     ? new \Symfony\Component\HttpFoundation\Response('', 403)
@@ -358,7 +358,7 @@ class PluginCustombrandingClientspace
      */
     private static function findOtherClient($request, ?int $current_id): ?array
     {
-        $path = $request->getPathInfo();
+        $path = PluginCustombrandingToolbox::normalizePath($request->getPathInfo());
         $id   = $request->query->get('id');
         if (!is_string($id) || !ctype_digit($id) || (int) $id <= 0 || substr($path, -9) !== '.form.php') {
             return null;

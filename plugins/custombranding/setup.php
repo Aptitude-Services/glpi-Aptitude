@@ -402,7 +402,7 @@ function plugin_custombranding_init_client_space(array &$hooks, callable $js)
     }
 
     // Profils de l'équipe, un client à la fois : couleur et nom du client choisi sur chaque page.
-    $path = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+    $path = PluginCustombrandingToolbox::getRequestPath();
     if (PluginCustombrandingClientspace::isActive()) {
         try {
             $client_tags = PluginCustombrandingClientspace::headerTags();

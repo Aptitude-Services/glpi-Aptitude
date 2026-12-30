@@ -84,7 +84,7 @@ final class OverviewWidget
         foreach ($tiles as $tile) {
             $inner = '<span class="advdash-ov-tile-text"><span class="advdash-ov-tile-label">' . htmlescape($tile['label']) . '</span>'
                 . '<span class="advdash-ov-tile-value">' . htmlescape($tile['value']) . '</span></span>' . ($tile['extra'] ?? '');
-            $html .= '<li><a class="advdash-ov-tile" href="' . htmlescape($tile['url']) . '" title="' . htmlescape($tile['title']) . '">' . $inner . '</a></li>';
+            $html .= '<li><a class="advdash-ov-tile" href="' . htmlescape(Widget::safeUrl($tile['url'])) . '" title="' . htmlescape($tile['title']) . '">' . $inner . '</a></li>';
         }
         $html .= '</ul>';
 
@@ -118,7 +118,7 @@ final class OverviewWidget
             $label = self::ucfirst((string) ($row['label'] ?? ''));
             $lead  = (string) ($row['lead'] ?? '');
             $meta  = (string) ($row['meta'] ?? '');
-            $url   = (string) ($row['url'] ?? '');
+            $url   = Widget::safeUrl($row['url'] ?? '');
 
             $html .= '<li class="advdash-ov-row advdash-ov-' . $tone . '"' . (isset($row['title']) ? ' title="' . htmlescape((string) $row['title']) . '"' : '') . '>';
             $html .= '<i class="advdash-ov-row-icon ' . self::TONES[$tone] . '" aria-hidden="true"></i>';
@@ -226,8 +226,8 @@ final class OverviewWidget
                 $type  = (string) ($column['type'] ?? 'text');
                 $value = $cells[$index] ?? null;
                 if ($type === 'text') {
-                    $logo  = (string) ($row['logo'] ?? '');
-                    $html .= '<th scope="row"><a class="advdash-ov-client" href="' . htmlescape((string) $row['url']) . '"><span class="advdash-ov-logo">'
+                    $logo  = Widget::safeUrl($row['logo'] ?? '');
+                    $html .= '<th scope="row"><a class="advdash-ov-client" href="' . htmlescape(Widget::safeUrl($row['url'] ?? '')) . '"><span class="advdash-ov-logo">'
                         . ($logo !== '' ? '<img src="' . htmlescape($logo) . '" alt="" data-logo>' : '<i class="ti ti-building" aria-hidden="true"></i>')
                         . '</span>' . htmlescape((string) $value) . '</a></th>';
                     continue;
@@ -278,7 +278,7 @@ final class OverviewWidget
                 : $count . ' ' . $type['label'];
 
             $html .= '<li><i class="advdash-ov-asset-icon ' . htmlescape((string) $type['icon']) . '" aria-hidden="true"></i><div class="advdash-ov-asset">';
-            $html .= '<a class="advdash-ov-asset-label" href="' . htmlescape((string) $type['url']) . '">' . htmlescape($title) . '</a>';
+            $html .= '<a class="advdash-ov-asset-label" href="' . htmlescape(Widget::safeUrl($type['url'] ?? '')) . '">' . htmlescape($title) . '</a>';
 
             $details = [];
             if (($type['connected'] ?? null) !== null) {

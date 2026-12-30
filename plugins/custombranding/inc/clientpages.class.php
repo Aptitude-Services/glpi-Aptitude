@@ -100,7 +100,7 @@ class PluginCustombrandingClientpages
             return;
         }
         $request = $event->getRequest();
-        $path    = $request->getPathInfo();
+        $path    = PluginCustombrandingToolbox::normalizePath($request->getPathInfo());
         $input   = array_merge($request->query->all(), $request->request->all());
 
         if (self::isClosed($path, $input, $request->getMethod(), $request->attributes->get('class'))) {

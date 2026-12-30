@@ -201,7 +201,7 @@ class PluginCustombrandingTeamcontracts
      */
     public static function onResponse($event): void
     {
-        $path   = $event->getRequest()->getPathInfo();
+        $path   = PluginCustombrandingToolbox::normalizePath($event->getRequest()->getPathInfo());
         $is_tab = in_array($path, self::TAB_PAGES, true);
         if (!$event->isMainRequest() || (!$is_tab && preg_match(self::SEARCH_PAGES, $path) !== 1)) {
             return;

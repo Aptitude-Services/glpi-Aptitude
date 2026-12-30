@@ -96,7 +96,7 @@ class PluginCustombrandingContractlabels
             self::adaptOptions($itemtype);
         }
 
-        $path = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+        $path = PluginCustombrandingToolbox::getRequestPath();
         if (preg_match('#/ajax/(?:massiveaction|dropdownMassiveAction\w*)\.php$#', $path) === 1) {
             self::adaptOptions('Contract');
         }

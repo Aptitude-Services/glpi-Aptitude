@@ -13,7 +13,8 @@
 
 use GlpiPlugin\Formule\Formula;
 
-Session::checkRight('dropdown', UPDATE);
+// Réservé au super-administrateur (Formula::canManage()).
+Session::checkRight('profile', UPDATE);
 
 if (isset($_POST['save'])) {
     Formula::handlePost($_POST);

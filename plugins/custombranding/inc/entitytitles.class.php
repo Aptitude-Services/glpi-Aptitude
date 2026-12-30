@@ -381,7 +381,7 @@ class PluginCustombrandingEntitytitles
      */
     public static function postInit(): void
     {
-        $path = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+        $path = PluginCustombrandingToolbox::getRequestPath();
         if (
             preg_match('#/ajax/(getDropdownValue|comments)\.php$#', $path, $match) !== 1
             || ($_POST['itemtype'] ?? null) !== UserTitle::class

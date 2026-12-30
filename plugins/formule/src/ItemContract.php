@@ -88,16 +88,81 @@ final class ItemContract
     }
 
     /**
-     * Contrats utilisables pour un ticket de cette entité : non supprimés, pas des gabarits, non
-     * échus, placés dans l'entité ou dans une entité parente avec récursivité.
+     * Contrats envoyés avec un ticket : GLPI les lie sans regarder à quel client ils sont, et le
+     * ticket prendrait les délais et l'ingénieur d'un autre client. Ne restent que ceux de l'entité
+     * du ticket ; pour un compte client, seulement s'ils sont en cours. Notre équipe peut choisir un
+     * contrat échu.
      *
-     * @return array<mixed> critères sur la table glpi_contracts
+     * @param array<string, mixed> $input
+     * @param int|null             $entities_id entité du ticket, si $input ne la donne pas
+     * @return array<string, mixed>
      */
-    public static function runningCriteria(int $entities_id): array
+    public static function keepOwnContracts(array $input, ?int $entities_id = null): array
     {
         /** @var \DBmysql $DB */
         global $DB;
 
+        // Types de contrat évalués par les règles métier : GLPI les remplit d'après le contrat.
+        unset($input['_contract_types']);
+
+        $sent = array_filter(
+            (array) ($input['_contracts_id'] ?? []),
+            static fn(mixed $id): bool => !is_scalar($id) || (int) $id > 0
+        );
+        if ($sent === []) {
+            return $input;
+        }
+
+        $is_client = ClientAccount::isClient() || Session::getCurrentInterface() === 'helpdesk';
+        // L'entité envoyée par un client ne compte que si elle est à lui.
+        if (isset($input['entities_id']) && (!$is_client || Session::haveAccessToEntity((int) $input['entities_id']))) {
+            $entities_id = (int) $input['entities_id'];
+        }
+        $entities_id ??= Session::getLoginUserID() !== false ? Session::getActiveEntity() : null;
+        if ($entities_id === null) {
+            return $input;
+        }
+
+        $ids = array_map('intval', array_values(array_filter($sent, 'is_scalar')));
+        $own = [];
+        foreach (
+            $DB->request([
+                'SELECT' => 'glpi_contracts.id',
+                'FROM'   => 'glpi_contracts',
+                'WHERE'  => [
+                    'glpi_contracts.id' => $ids !== [] ? $ids : 0,
+                    ...($is_client ? self::runningCriteria($entities_id) : self::entityCriteria($entities_id)),
+                ],
+            ]) as $row
+        ) {
+            $own[] = (int) $row['id'];
+        }
+
+        // Les identifiants vérifiés remplacent toujours ceux reçus : « 12.9 » deviendrait 13 en base.
+        $kept = array_values(array_intersect($ids, $own));
+        if ($kept === []) {
+            unset($input['_contracts_id']); // comme si aucun contrat n'avait été choisi
+        } else {
+            $input['_contracts_id'] = is_array($input['_contracts_id']) ? $kept : $kept[0];
+        }
+        if (count($kept) < count($sent) && !$is_client && Session::getCurrentInterface() === 'central') {
+            Session::addMessageAfterRedirect(
+                htmlescape(__('Le contrat choisi n\'est pas à ce client : il n\'a pas été rattaché au ticket.', 'formule')),
+                false,
+                WARNING
+            );
+        }
+        return $input;
+    }
+
+    /**
+     * Contrats d'une entité : non supprimés, pas des gabarits, placés dans l'entité ou dans une
+     * entité parente avec récursivité.
+     *
+     * @return array<mixed> critères sur la table glpi_contracts
+     */
+    private static function entityCriteria(int $entities_id): array
+    {
         $ancestors = array_map('intval', array_values(getAncestorsOf('glpi_entities', $entities_id)));
         $entity_criteria = [['glpi_contracts.entities_id' => $entities_id]];
         if ($ancestors !== []) {
@@ -108,6 +173,22 @@ final class ItemContract
             'glpi_contracts.is_deleted'  => 0,
             'glpi_contracts.is_template' => 0,
             ['OR' => $entity_criteria],
+        ];
+    }
+
+    /**
+     * Contrats utilisables pour un ticket de cette entité : non supprimés, pas des gabarits, non
+     * échus, placés dans l'entité ou dans une entité parente avec récursivité.
+     *
+     * @return array<mixed> critères sur la table glpi_contracts
+     */
+    public static function runningCriteria(int $entities_id): array
+    {
+        /** @var \DBmysql $DB */
+        global $DB;
+
+        return [
+            ...self::entityCriteria($entities_id),
             ['OR' => [
                 'glpi_contracts.renewal'    => 1,
                 'glpi_contracts.begin_date' => null,
