@@ -10,11 +10,14 @@
 
 namespace GlpiPlugin\Perimetre;
 
+use Appliance;
 use Computer;
 use ComputerType;
 use Config;
+use Dropdown;
 use Glpi\Asset\AssetDefinitionManager;
 use NetworkEquipment;
+use NetworkEquipmentType;
 use Phone;
 use Printer;
 use Session;
@@ -25,9 +28,14 @@ use function Safe\json_encode;
 /**
  * Familles d'équipements proposées dans le formulaire de ticket.
  *
- * Une famille = un type GLPI, sauf les ordinateurs, coupés en deux selon leur
- * type d'ordinateur : serveurs (physiques et virtuels) et postes de travail.
- * Sans ce découpage, retirer les postes d'un client retirerait aussi ses serveurs.
+ * Une famille = un type GLPI, sauf :
+ *  - les ordinateurs, coupés en deux selon leur type d'ordinateur : serveurs (physiques et
+ *    virtuels) et postes de travail. Sans ce découpage, retirer les postes d'un client
+ *    retirerait aussi ses serveurs ;
+ *  - le matériel réseau, une famille par type utilisé (« Configuration > Intitulés > Types de
+ *    matériel réseau » : Switch, Routeur…), puis une dernière pour les fiches sans type.
+ *
+ * « Software » : les applicatifs de GLPI, c'est-à-dire les applications du client à protéger.
  *
  * Les types ajoutés à GLPI (« Actifs personnalisés », ou onglet « Types » d'une entité avec le
  * plugin custombranding) sont chacun une famille de plus.
@@ -39,6 +47,10 @@ final class Family
     public const NETWORK     = 'network';
     public const PRINTER     = 'printer';
     public const PHONE       = 'phone';
+    public const SOFTWARE    = 'software';
+
+    /** Clé d'un type de matériel réseau : ce préfixe et son numéro (le nom peut changer). */
+    private const NETWORK_PREFIX = 'network_';
 
     /** Clé d'un type ajouté : ce préfixe et le numéro de sa définition, jamais réutilisé par GLPI. */
     private const ADDED_PREFIX = 'asset_';
@@ -49,10 +61,18 @@ final class Family
     /** Noms de types d'ordinateur reconnus comme serveurs tant que la liste n'a pas été réglée. */
     private const SERVER_TYPE_PATTERN = '/serveur|server|virtu/i';
 
+    /** Icône d'un type de matériel réseau d'après son nom ; les autres gardent celle du réseau. */
+    private const NETWORK_ICONS = [
+        '/switch|commutateur/iu'                                   => 'ti ti-switch-horizontal',
+        '/rout(eu|e)r/iu'                                          => 'ti ti-router',
+        '/point d.acc[èe]s|access point|wi-?fi|borne|\bAP\b/iu'    => 'ti ti-wifi',
+        '/pare-?feu|firewall/iu'                                   => 'ti ti-shield',
+    ];
+
     /** @var list<int>|null */
     private static ?array $server_type_ids = null;
 
-    /** @var array<string, array<string, array{itemtype: class-string, label: string, one: string, icon: string}>> langue => les 5 familles */
+    /** @var array<string, array<string, array{itemtype: class-string, label: string, one: string, icon: string}>> langue => les familles d'origine */
     private static array $fixed = [];
 
     /**
@@ -74,12 +94,7 @@ final class Family
                 'one'      => __('Serveur', 'perimetre'),
                 'icon'     => 'ti ti-server',
             ],
-            self::NETWORK => [
-                'itemtype' => NetworkEquipment::class,
-                'label'    => __('Matériel réseau', 'perimetre'),
-                'one'      => __('Matériel réseau', 'perimetre'),
-                'icon'     => 'ti ti-network',
-            ],
+        ] + self::network() + [
             self::PRINTER => [
                 'itemtype' => Printer::class,
                 'label'    => __('Imprimantes', 'perimetre'),
@@ -94,7 +109,70 @@ final class Family
             ],
         ];
 
-        return self::$fixed[(string) Session::getLanguage()] + self::added();
+        return self::$fixed[(string) Session::getLanguage()] + self::added() + [
+            self::SOFTWARE => [
+                'itemtype' => Appliance::class,
+                'label'    => __('Software', 'perimetre'),
+                'one'      => __('Software', 'perimetre'),
+                'icon'     => 'ti ti-apps',
+            ],
+        ];
+    }
+
+    /**
+     * Matériel réseau : une famille par type utilisé, dans l'ordre alphabétique, puis les fiches
+     * sans type. Une seule famille tant qu'aucune fiche n'a de type.
+     *
+     * @return array<string, array{itemtype: class-string, label: string, one: string, icon: string}>
+     */
+    private static function network(): array
+    {
+        /** @var \DBmysql $DB */
+        global $DB;
+
+        $names = [];
+        foreach ($DB->request([
+            'SELECT'   => ['networkequipmenttypes_id'],
+            'DISTINCT' => true,
+            'FROM'     => NetworkEquipment::getTable(),
+            'WHERE'    => ['is_deleted' => 0, 'is_template' => 0, 'networkequipmenttypes_id' => ['>', 0]],
+        ]) as $row) {
+            $id   = (int) $row['networkequipmenttypes_id'];
+            $name = trim((string) Dropdown::getDropdownName(NetworkEquipmentType::getTable(), $id, false, true, false, ''));
+            // Intitulé supprimé ou sans nom : ces fiches restent avec celles sans type.
+            if ($name !== '' && $name !== '&nbsp;') {
+                $names[$id] = $name;
+            }
+        }
+        asort($names, SORT_NATURAL | SORT_FLAG_CASE);
+
+        $families = [];
+        foreach ($names as $id => $name) {
+            $families[self::NETWORK_PREFIX . $id] = [
+                'itemtype' => NetworkEquipment::class,
+                'label'    => $name,
+                'one'      => $name,
+                'icon'     => self::getNetworkIcon($name),
+            ];
+        }
+        $label = $names === [] ? __('Matériel réseau', 'perimetre') : __('Autre matériel réseau', 'perimetre');
+        $families[self::NETWORK] = [
+            'itemtype' => NetworkEquipment::class,
+            'label'    => $label,
+            'one'      => $label,
+            'icon'     => 'ti ti-network',
+        ];
+        return $families;
+    }
+
+    private static function getNetworkIcon(string $name): string
+    {
+        foreach (self::NETWORK_ICONS as $pattern => $icon) {
+            if (preg_match($pattern, $name) === 1) {
+                return $icon;
+            }
+        }
+        return 'ti ti-network';
     }
 
     /**
@@ -121,12 +199,40 @@ final class Family
         return str_starts_with($family, self::ADDED_PREFIX);
     }
 
+    public static function isNetworkType(string $family): bool
+    {
+        return str_starts_with($family, self::NETWORK_PREFIX);
+    }
+
+    /**
+     * Types de matériel réseau qui ont leur propre famille.
+     *
+     * @return list<int>
+     */
+    private static function getNetworkTypeIds(): array
+    {
+        return array_map(
+            static fn(string $key) => (int) substr($key, strlen(self::NETWORK_PREFIX)),
+            array_values(array_filter(self::keys(), self::isNetworkType(...)))
+        );
+    }
+
     /**
      * @return list<string>
      */
     public static function keys(): array
     {
         return array_keys(self::all());
+    }
+
+    /**
+     * Familles proposées tant que rien n'est réglé : toutes, sauf les postes de travail.
+     *
+     * @return list<string>
+     */
+    public static function defaults(): array
+    {
+        return array_values(array_diff(self::keys(), [self::WORKSTATION]));
     }
 
     // ---------------------------------------------------------------------
@@ -203,10 +309,25 @@ final class Family
         $itemtype = self::all()[$family]['itemtype'];
         $table    = $itemtype::getTable();
         // Les types ajoutés partagent une même table : critère propre à chacun.
-        $where = $itemtype::getSystemSQLCriteria($table) + [
-            "$table.is_deleted"  => 0,
-            "$table.is_template" => 0,
-        ];
+        $where = $itemtype::getSystemSQLCriteria($table) + ["$table.is_deleted" => 0];
+        if ($family === self::SOFTWARE) {
+            // Pas de gabarit d'applicatif ; « Associable à un ticket » se règle sur sa fiche.
+            $where["$table.is_helpdesk_visible"] = 1;
+            return $where;
+        }
+        $where["$table.is_template"] = 0;
+
+        if (self::isNetworkType($family)) {
+            $where["$table.networkequipmenttypes_id"] = (int) substr($family, strlen(self::NETWORK_PREFIX));
+            return $where;
+        }
+        if ($family === self::NETWORK) {
+            $types = self::getNetworkTypeIds();
+            if ($types !== []) {
+                $where[] = ['NOT' => ["$table.networkequipmenttypes_id" => $types]];
+            }
+            return $where;
+        }
 
         $server_types = self::getServerTypeIds();
         if ($family === self::SERVER) {
@@ -342,6 +463,11 @@ final class Family
                 continue;
             }
             $choices[$family] = $definition + ['items' => $items];
+        }
+
+        // « Autre » n'a de sens qu'à côté d'un type.
+        if (isset($choices[self::NETWORK]) && array_filter(array_keys($choices), self::isNetworkType(...)) === []) {
+            $choices[self::NETWORK]['one'] = __('Matériel réseau', 'perimetre');
         }
 
         return $choices;

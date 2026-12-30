@@ -7,8 +7,8 @@
  *
  * Formulaire de ticket adapté à chaque client :
  *  - onglet « Formulaire de ticket » de l'entité : familles d'équipements
- *    proposées (postes de travail, serveurs, matériel réseau, imprimantes,
- *    téléphones), héritées de l'entité parente par défaut ;
+ *    proposées (serveurs, switchs, routeurs…, imprimantes, téléphones,
+ *    applications), héritées de l'entité parente par défaut ;
  *  - question de formulaire « Équipement du client » : famille, puis équipement
  *    du parc du client, limités à ce réglage ;
  *  - champ de destination qui rattache l'équipement choisi au ticket.
@@ -27,7 +27,7 @@ use GlpiPlugin\Perimetre\ClientEquipmentField;
 use GlpiPlugin\Perimetre\EntityScope;
 use GlpiPlugin\Perimetre\QuestionTypeClientEquipment;
 
-define('PLUGIN_PERIMETRE_VERSION', '1.0.0');
+define('PLUGIN_PERIMETRE_VERSION', '1.1.0');
 define('PLUGIN_PERIMETRE_MIN_GLPI', '11.0.0');
 define('PLUGIN_PERIMETRE_MAX_GLPI', '12.0.99');
 

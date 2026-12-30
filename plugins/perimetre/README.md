@@ -3,17 +3,28 @@
 Adapte le formulaire de création de ticket à chaque client : il ne propose que les
 familles d'équipements utilisées chez lui ou couvertes par son contrat.
 
-État : **1.0.0**, testé sur une pile locale (GLPI 12.0.3-dev) : réglage par entité, question
+État : **1.1.0**, testé sur une pile locale (GLPI 12.0.3-dev) : réglage par entité, question
 dans le formulaire, ticket créé avec l'équipement rattaché.
 
 ## Ce que voit le client
 
 Dans « Signaler un incident » / « Demander un service », la question **Équipement concerné** :
 
-1. des boutons par famille : *Poste de travail, Serveur, Matériel réseau, Imprimante, Téléphone*,
-   seulement celles cochées pour son entité **et** dont il a au moins un équipement dans GLPI ;
-   s'il n'y en a qu'une, elle est déjà choisie ;
+1. des boutons par famille : *Serveur, Pare-feu, Point d'accès, Routeur, Switch, Imprimante,
+   Téléphone, Software*…, seulement celles cochées pour son entité **et** dont il a au moins un
+   équipement dans GLPI ; s'il n'y en a qu'une, elle est déjà choisie ;
 2. la liste de **ses** équipements de cette famille (recherche possible), avec le lieu.
+
+**Matériel réseau** : un bouton par type inscrit sur les fiches (*Configuration > Intitulés > Types
+de matériel réseau*), dans l'ordre alphabétique. Un nouveau type a son bouton dès qu'une fiche
+l'utilise, et un type renommé change de nom ici aussi. Les fiches sans type sont sous *Autre
+matériel réseau* (*Matériel réseau* si le client n'a aucun type).
+
+**Software** : les applicatifs de GLPI, c'est-à-dire les applications du client à protéger, si
+« Associable à un ticket » est à *Oui* sur leur fiche (c'est le cas d'origine).
+
+**Postes de travail** : décochés d'origine ; à cocher dans l'onglet pour les proposer. Un serveur
+dont la fiche n'a pas un type d'ordinateur « serveur » compte comme un poste de travail.
 
 Un type ajouté à GLPI (*Configuration > Actifs personnalisés*, ou onglet *Types* d'une entité avec
 le plugin custombranding) est une famille de plus, avec son nom et son icône. Il est proposé dès que
@@ -35,13 +46,14 @@ et portables sont tous des « Ordinateurs ». Retirer « Ordinateur » retirerai
 
 | Réglage | Où |
 |---|---|
-| Familles proposées à un client | *Administration > Entités > (client)*, onglet **Formulaire de ticket** : un interrupteur par famille, avec le nombre d'équipements du client |
-| Héritage | Par défaut, une entité suit son entité parente (interrupteur « Même réglage que l'entité parente ») ; l'entité racine sans réglage propose tout. Les sites d'un client (sous-entités) suivent donc le client. |
+| Familles proposées à un client | *Administration > Entités > (client)*, onglet **Formulaire de ticket** : un interrupteur par famille, avec le nombre d'équipements du client. *Autre matériel réseau* règle aussi les types utilisés pour la première fois après l'enregistrement. |
+| Héritage | Par défaut, une entité suit son entité parente (interrupteur « Même réglage que l'entité parente ») ; l'entité racine sans réglage propose tout, sauf les postes de travail. Les sites d'un client (sous-entités) suivent donc le client. |
 | Types d'ordinateur « Serveurs » | *Configuration > Plugins > Périmètre client* (clé à molette). Tant que la liste n'est pas enregistrée, elle est déduite des noms (*Serveur*, *Server*, *Machine virtuelle*…), y compris pour les types créés plus tard par l'inventaire. |
 | Rattachement au ticket | Formulaire > onglet *Destinations* > ticket > section *Éléments associés* : « Équipement du client », activé par défaut. |
 
 Le profil garde le dernier mot : une famille dont le type n'est pas dans *Profils > Assistance >
-Types d'éléments associables* n'est pas proposée.
+Éléments associables aux tickets, changements et problèmes* n'est pas proposée. Pour **Software**, il faut y cocher
+« Applicatif » : GLPI ne le coche dans aucun profil d'origine.
 
 Droits : voir l'onglet = lire les entités ; le modifier = modifier les entités.
 
@@ -69,8 +81,8 @@ php bin/console cache:clear
 
 ## Limites connues
 
-- Types d'origine de GLPI : 5 familles fixes. Écrans, périphériques, logiciels : à ajouter dans
-  `src/Family.php` si besoin. Les types ajoutés le sont tout seuls.
+- Types d'origine de GLPI : ordinateurs, matériel réseau, imprimantes, téléphones et applicatifs.
+  Écrans, périphériques, logiciels : à ajouter dans `src/Family.php` si besoin. Les types ajoutés le sont tout seuls.
 - La question liste tout le parc du client, quel que soit le réglage « Matériel de l'utilisateur »
   du profil (c'était déjà le cas avec les questions « Équipement » précédentes).
 - Un technicien qui remplit le formulaire sur l'entité racine voit le parc de tous les clients
@@ -85,8 +97,8 @@ php bin/console cache:clear
 | Fichier | Rôle |
 |---|---|
 | `setup.php` | Onglet d'entité, page de configuration, question et champ de destination |
-| `hook.php` | Table `glpi_plugin_perimetre_entityscopes` (une ligne par entité réglée), purge |
-| `src/Family.php` | Les 5 familles et les types ajoutés, types « serveurs », parc d'un client, choix proposés à la session |
+| `hook.php` | Table `glpi_plugin_perimetre_entityscopes` (une ligne par entité réglée ; une famille décochée y est précédée de « - »), purge |
+| `src/Family.php` | Les familles (dont une par type de matériel réseau) et les types ajoutés, types « serveurs », parc d'un client, choix proposés à la session |
 | `src/EntityScope.php` | Réglage par entité (héritage) et onglet « Formulaire de ticket » |
 | `src/QuestionTypeClientEquipment.php` | Question « Équipement du client » : affichage, contrôle, réponse |
 | `src/ClientEquipmentField.php` (+ `Config`) | Destination : rattache l'équipement au ticket |

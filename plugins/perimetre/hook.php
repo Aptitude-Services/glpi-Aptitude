@@ -23,7 +23,7 @@ use GlpiPlugin\Perimetre\Family;
 function plugin_perimetre_tables(): array
 {
     return [
-        // Familles proposées par entité (JSON : ["server","network"] ; "-asset_8" : type ajouté, décoché).
+        // Familles proposées par entité (JSON : ["server","network_3","-asset_8"] ; « - » : décochée).
         // Pas de ligne = même réglage que l'entité parente.
         'glpi_plugin_perimetre_entityscopes' => "
             `id` int {SIGN} NOT NULL AUTO_INCREMENT,

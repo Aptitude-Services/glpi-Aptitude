@@ -24,17 +24,18 @@ use function Safe\json_encode;
  * Réglage d'un client : familles d'équipements proposées dans son formulaire de ticket.
  *
  * Une ligne par entité qui a son propre réglage ; sans ligne, l'entité suit
- * son entité parente, et l'entité racine sans ligne propose toutes les familles.
+ * son entité parente, et l'entité racine sans ligne propose les familles d'origine
+ * (Family::defaults()).
  *
- * Un type ajouté à GLPI après l'enregistrement est proposé tant qu'il n'a pas été décoché : décoché,
- * il est enregistré précédé de REFUSED (["server","-asset_8"]).
+ * Une famille décochée est enregistrée précédée de REFUSED (["server","-asset_8"]) : une famille
+ * absente du réglage est donc plus récente que lui, voir isChecked().
  */
 class EntityScope extends CommonDBTM
 {
     // Pas de redéclaration de $rightname (typée en GLPI 12, non typée en 11) :
     // les droits sont ceux de l'entité (Entity::canUpdate()).
 
-    /** Devant la clé d'un type ajouté : décoché. */
+    /** Devant la clé d'une famille : décochée. */
     private const REFUSED = '-';
 
     /** @var array<int, list<string>> */
@@ -96,15 +97,35 @@ class EntityScope extends CommonDBTM
         }
         return array_values(array_filter(
             Family::keys(),
-            static fn(string $key) => Family::isAdded($key)
-                ? !in_array(self::REFUSED . $key, $families, true)
-                : in_array($key, $families, true)
+            static fn(string $key) => self::isChecked($key, $families)
         ));
     }
 
     /**
+     * Famille cochée dans un réglage enregistré.
+     *
+     * Absente du réglage, elle est plus récente que lui : un type de matériel réseau suit alors la
+     * case du matériel réseau, un type ajouté et Software sont proposés.
+     *
+     * @param array<mixed> $stored
+     */
+    private static function isChecked(string $key, array $stored): bool
+    {
+        if (in_array($key, $stored, true)) {
+            return true;
+        }
+        if (in_array(self::REFUSED . $key, $stored, true)) {
+            return false;
+        }
+        if (Family::isNetworkType($key)) {
+            return in_array(Family::NETWORK, $stored, true);
+        }
+        return Family::isAdded($key) || $key === Family::SOFTWARE;
+    }
+
+    /**
      * Familles proposées pour une entité : son réglage, sinon celui du plus proche
-     * parent réglé, sinon toutes.
+     * parent réglé, sinon celles d'origine.
      *
      * @return list<string>
      */
@@ -122,7 +143,7 @@ class EntityScope extends CommonDBTM
             }
         }
 
-        return self::$families_cache[$entities_id] = $families ?? Family::keys();
+        return self::$families_cache[$entities_id] = $families ?? Family::defaults();
     }
 
     /**
@@ -175,7 +196,8 @@ class EntityScope extends CommonDBTM
         );
         $scope = array_values(array_unique($scope));
 
-        $families = [];
+        $families  = [];
+        $has_types = array_filter(Family::keys(), Family::isNetworkType(...)) !== [];
         foreach (Family::all() as $key => $definition) {
             $families[] = [
                 'key'     => $key,
@@ -183,6 +205,9 @@ class EntityScope extends CommonDBTM
                 'icon'    => $definition['icon'],
                 'count'   => Family::countItems($key, $scope),
                 'checked' => in_array($key, $effective, true),
+                'hint'    => $key === Family::NETWORK && $has_types
+                    ? __('Sans type sur la fiche, ou d\'un type créé après cet enregistrement', 'perimetre')
+                    : '',
             ];
         }
 
@@ -230,6 +255,9 @@ class EntityScope extends CommonDBTM
                         <span class="flex-fill">
                             {{ family.label }}
                             <span class="badge bg-secondary-lt ms-2" title="{{ count_title }}">{{ family.count }}</span>
+                            {% if family.hint is not empty %}
+                                <span class="form-hint">{{ family.hint }}</span>
+                            {% endif %}
                         </span>
                         <span class="form-check form-switch mb-0">
                             <input class="form-check-input" type="checkbox" name="families[]" value="{{ family.key }}"
@@ -279,7 +307,7 @@ TWIG;
             'source_label'  => sprintf(__('Réglage repris de : %s', 'perimetre'), $source_name),
             'families'      => $families,
             'count_title'   => __('Équipements de cette entité et de ses sous-entités', 'perimetre'),
-            'help'          => __('Seules les familles cochées, et dont le client a au moins un équipement, apparaissent dans la question « Équipement du client ». Un ticket concerne toujours un équipement : un client sans équipement proposé ne peut pas envoyer ce formulaire.', 'perimetre'),
+            'help'          => __('Seules les familles cochées, et dont le client a au moins un équipement, apparaissent dans la question « Équipement du client ». Leur type doit aussi être associable à un ticket dans le profil (« Applicatif » pour Software). Un ticket concerne toujours un équipement : un client sans équipement proposé ne peut pas envoyer ce formulaire.', 'perimetre'),
             'save_label'    => _x('button', 'Save'),
         ]);
     }
@@ -311,10 +339,10 @@ TWIG;
         }
 
         $checked  = array_map('strval', (array) ($post['families'] ?? []));
-        $families = array_values(array_intersect(Family::keys(), $checked));
-        foreach (array_diff(array_filter(Family::keys(), Family::isAdded(...)), $checked) as $key) {
-            $families[] = self::REFUSED . $key;
-        }
+        $families = array_map(
+            static fn(string $key) => in_array($key, $checked, true) ? $key : self::REFUSED . $key,
+            Family::keys()
+        );
         $input = ['families' => json_encode($families)];
 
         if ($existing) {
