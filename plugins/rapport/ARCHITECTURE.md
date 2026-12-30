@@ -132,7 +132,7 @@ les mêmes numéros (`Schema::preventif()`).
 | Contrôle | Curatif / Préventif / Trimestriel | COMEX |
 |---|---|---|
 | Profil | `plugin_rapport_report` | `plugin_rapport_comex` › Lire |
-| Entité | Entité du rapport : celle du client final, ou celle de l'ESN en mode récursif. Appliquée par GLPI (recherche, `checkEntity`, `canViewItem`) | Habilitation **récursive** du profil actif sur l'entité 0 **et** entité 0 comprise dans les entités actives |
+| Entité | Entité du rapport : celle du client final, sinon celle de l'ESN. Visible depuis cette entité et ses entités parentes, jamais depuis les sous-entités (`Report::maybeRecursive()`). Appliquée par GLPI (recherche, `checkEntity`, `canViewItem`) | Habilitation **récursive** du profil actif sur l'entité 0 **et** entité 0 comprise dans les entités actives |
 | Clients (sans droit de rédaction) | Rapports envoyés uniquement (`plugin_rapport_addDefaultWhere`) ; un supérieur voit aussi ceux de ses ingénieurs | jamais |
 | Menu | entrée visible avec Lire | entrée absente sans les trois conditions |
 | URL directe | `Report::check()` → accès refusé | **404** : la page n'existe pas pour l'utilisateur |

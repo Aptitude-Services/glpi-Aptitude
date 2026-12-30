@@ -237,6 +237,16 @@ class Report extends CommonDBTM
         return $supervisor > 0 && $supervisor === (int) Session::getLoginUserID();
     }
 
+    /**
+     * Un rapport n'est visible que depuis sa propre entité ou une entité parente. Celui qui n'a
+     * pas de client final parle de tous les clients de l'ESN : aucun d'eux ne doit le voir. La
+     * colonne « is_recursive » des rapports déjà créés n'est donc plus lue.
+     */
+    public function maybeRecursive()
+    {
+        return false;
+    }
+
     public function canViewItem(): bool
     {
         if (!parent::canViewItem()) {
@@ -539,20 +549,27 @@ class Report extends CommonDBTM
         }
         if ($item instanceof Contract) {
             $nb = $_SESSION['glpishow_count_on_tabs']
-                ? countElementsInTable(self::getTable(), ['contracts_id' => $item->getID()])
+                ? countElementsInTable(self::getTable(), self::contractReportsCriteria($item->getID()))
                 : 0;
             return self::createTabEntry(self::getTypeName(2), $nb, $item::class, self::getIcon());
         }
         return '';
     }
 
+    /**
+     * GLPI affiche un onglet dont l'adresse est demandée, même s'il n'est pas proposé : les règles
+     * de getTabNameForItem() sont donc reprises ici.
+     */
     public static function displayTabContentForItem(CommonGLPI $item, $tabnum = 1, $withtemplate = 0)
     {
+        if (!self::canView()) {
+            return false;
+        }
         if ($item instanceof Ticket && !self::isTeamMember()) {
             self::showForTicketClient($item);
         } elseif ($item instanceof Ticket) {
             self::showForTicket($item);
-        } elseif ($item instanceof Contract) {
+        } elseif ($item instanceof Contract && self::isTeamMember()) {
             self::showForContract($item);
         }
         return true;
@@ -570,7 +587,11 @@ class Report extends CommonDBTM
             return false;
         }
         // « Contrat — ESN → client final » : valeur combinée « contrat:client ».
-        if (isset($input['_contract_client']) && preg_match('/^(\d+):(\d+)$/', (string) $input['_contract_client'], $m)) {
+        if (isset($input['_contract_client'])) {
+            if (!preg_match('/^(\d+):(\d+)$/', (string) $input['_contract_client'], $m)) {
+                Session::addMessageAfterRedirect(__('Choisissez d\'abord le client final du rapport.', 'rapport'), false, ERROR);
+                return false;
+            }
             $input['contracts_id']       = (int) $m[1];
             $input['entities_id_client'] = (int) $m[2];
         }
@@ -581,11 +602,17 @@ class Report extends CommonDBTM
             'users_id' => (int) Session::getLoginUserID(),
         ];
 
-        return match ($type) {
+        $prepared = match ($type) {
             self::TYPE_CURATIF     => $this->prepareCuratif($input, $base),
             self::TYPE_PREVENTIF   => $this->preparePreventif($input, $base),
             default                => $this->prepareTrimestriel($input, $base),
         };
+        // Un contrat visible depuis une sous-entité : son rapport « général » reste hors de portée.
+        if ($prepared !== false && !Session::haveAccessToEntity($prepared['entities_id'])) {
+            Session::addMessageAfterRedirect(__('Vous n\'avez pas accès à l\'entité de ce rapport : choisissez un autre client final.', 'rapport'), false, ERROR);
+            return false;
+        }
+        return $prepared;
     }
 
     /**
@@ -624,7 +651,6 @@ class Report extends CommonDBTM
             'tickets_id'         => $ticket->getID(),
             'contracts_id'       => $contract->getID(),
             'entities_id'        => $parties['entities_id'],
-            'is_recursive'       => $parties['is_recursive'],
             'entities_id_esn'    => $parties['esn'],
             'entities_id_client' => $parties['client'],
             'date_begin'         => (string) $ticket->fields['date'],
@@ -651,7 +677,6 @@ class Report extends CommonDBTM
         return $base + [
             'contracts_id'       => $contract->getID(),
             'entities_id'        => $parties['entities_id'],
-            'is_recursive'       => $parties['is_recursive'],
             'entities_id_esn'    => $parties['esn'],
             'entities_id_client' => $parties['client'],
             'date_begin'         => $start,
@@ -703,7 +728,6 @@ class Report extends CommonDBTM
         return $base + [
             'contracts_id'       => $contract->getID(),
             'entities_id'        => $parties['entities_id'],
-            'is_recursive'       => $parties['is_recursive'],
             'entities_id_esn'    => $parties['esn'],
             'entities_id_client' => $parties['client'],
             'date_begin'         => $begin,
@@ -1528,12 +1552,17 @@ class Report extends CommonDBTM
             $contract->fields = $row;
             $entity           = (int) $row['entities_id'];
             $name             = (string) $row['name'] . (!empty($row['num']) ? ' (' . $row['num'] . ')' : '');
+            $allowed          = Session::haveAccessToEntity($entity);
             if (EntityConfig::isDirectSale($entity)) {
-                $choices[$row['id'] . ':' . $entity] = sprintf(__('%1$s — %2$s (vente directe)', 'rapport'), $name, EntityConfig::entityName($entity));
+                if ($allowed) {
+                    $choices[$row['id'] . ':' . $entity] = sprintf(__('%1$s — %2$s (vente directe)', 'rapport'), $name, EntityConfig::entityName($entity));
+                }
                 continue;
             }
-            $esn                        = EntityConfig::entityName($entity);
-            $choices[$row['id'] . ':0'] = sprintf(__('%1$s — %2$s → général', 'rapport'), $name, $esn);
+            $esn = EntityConfig::entityName($entity);
+            if ($allowed) {
+                $choices[$row['id'] . ':0'] = sprintf(__('%1$s — %2$s → général', 'rapport'), $name, $esn);
+            }
             foreach (EntityConfig::clientEntities($contract) as $client) {
                 if (Session::haveAccessToEntity($client)) {
                     $choices[$row['id'] . ':' . $client] = sprintf('%s — %s → %s', $name, $esn, EntityConfig::entityName($client));
@@ -1593,7 +1622,7 @@ class Report extends CommonDBTM
                 'type'       => self::TYPE_CURATIF,
                 'tickets_id' => $tickets_id,
                 'status'     => self::CLIENT_VISIBLE_STATUSES,
-            ] + getEntitiesRestrictCriteria(self::getTable(), '', '', true))
+            ] + getEntitiesRestrictCriteria(self::getTable()))
         ) {
             return null;
         }
@@ -1611,7 +1640,17 @@ class Report extends CommonDBTM
         $report->showForm($report->getID());
     }
 
-    /** Onglet du contrat : rapports du contrat et création préventif / trimestriel. */
+    /**
+     * Rapports d'un contrat que l'utilisateur peut ouvrir : ceux de ses entités.
+     *
+     * @return array<mixed>
+     */
+    private static function contractReportsCriteria(int $contracts_id): array
+    {
+        return ['contracts_id' => $contracts_id] + getEntitiesRestrictCriteria(self::getTable());
+    }
+
+    /** Onglet du contrat (équipe) : rapports du contrat et création préventif / trimestriel. */
     public static function showForContract(Contract $contract): void
     {
         /** @var \DBmysql $DB */
@@ -1623,13 +1662,15 @@ class Report extends CommonDBTM
         if (self::canCreate()) {
             $url     = htmlescape(self::getFormURL());
             $choices = self::contractClientChoices($cid);
+            // Rien n'est choisi d'avance quand il y a un choix à faire.
+            $select = ['width' => '100%', 'display_emptychoice' => count($choices) !== 1];
             echo '<div class="row g-3 mb-3">';
 
             echo '<div class="col-md-6"><div class="card"><div class="card-body">';
             echo '<h4>' . htmlescape(__('Nouvelle visite préventive', 'rapport')) . '</h4>';
             echo '<form method="post" action="' . $url . '"><input type="hidden" name="type" value="' . self::TYPE_PREVENTIF . '">';
             echo '<label class="form-label">' . htmlescape(__('Client final', 'rapport')) . '</label>';
-            Dropdown::showFromArray('_contract_client', $choices, ['width' => '100%']);
+            Dropdown::showFromArray('_contract_client', $choices, $select);
             echo '<label class="form-label mt-2">' . htmlescape(__('Début de la visite', 'rapport')) . '</label>';
             Html::showDateTimeField('date_begin', ['value' => $_SESSION['glpi_currenttime'], 'maybeempty' => false]);
             echo '<button class="btn btn-primary mt-2" name="add" value="1"><i class="ti ti-plus me-1"></i>' . htmlescape(__('Créer le rapport préventif', 'rapport')) . '</button>';
@@ -1640,7 +1681,7 @@ class Report extends CommonDBTM
             echo '<h4>' . htmlescape(__('Nouveau rapport trimestriel', 'rapport')) . '</h4>';
             echo '<form method="post" action="' . $url . '"><input type="hidden" name="type" value="' . self::TYPE_TRIMESTRIEL . '">';
             echo '<label class="form-label">' . htmlescape(__('Client final', 'rapport')) . '</label>';
-            Dropdown::showFromArray('_contract_client', $choices, ['width' => '100%']);
+            Dropdown::showFromArray('_contract_client', $choices, $select);
             echo self::quarterSelect();
             echo '<button class="btn btn-primary mt-2" name="add" value="1"><i class="ti ti-plus me-1"></i>' . htmlescape(__('Créer', 'rapport')) . '</button>';
             Html::closeForm();
@@ -1649,7 +1690,7 @@ class Report extends CommonDBTM
             echo '</div>';
         }
 
-        $rows = $DB->request(['FROM' => self::getTable(), 'WHERE' => ['contracts_id' => $cid], 'ORDER' => ['date_begin DESC', 'id DESC']]);
+        $rows = $DB->request(['FROM' => self::getTable(), 'WHERE' => self::contractReportsCriteria($cid), 'ORDER' => ['date_begin DESC', 'id DESC']]);
         if (count($rows) === 0) {
             echo '<p class="text-muted">' . htmlescape(__('Aucun rapport pour ce contrat.', 'rapport')) . '</p></div>';
             return;

@@ -898,7 +898,7 @@ final class GeneralProvider
         $iterator = $db->request([
             'SELECT' => ['id', 'name', 'reference', 'status', 'rejection_comment', 'date_mod'],
             'FROM'   => $table,
-            'WHERE'  => array_merge(getEntitiesRestrictCriteria($table, '', '', true), [
+            'WHERE'  => array_merge(getEntitiesRestrictCriteria($table), [
                 'users_id' => $me,
                 'status'   => [Report::STATUS_TO_FIX, Report::STATUS_DRAFT],
             ]),
@@ -1076,7 +1076,7 @@ final class GeneralProvider
         $statuses = Report::getStatuses();
         $team   = Report::isTeamMember();
 
-        $where = getEntitiesRestrictCriteria($table, '', '', true);
+        $where = getEntitiesRestrictCriteria($table);
         if (!$team) {
             $where["$table.status"] = Report::CLIENT_VISIBLE_STATUSES;
         }
@@ -1227,7 +1227,7 @@ final class GeneralProvider
                 new QueryExpression('MIN(CASE WHEN `status` = ' . Report::STATUS_SUBMITTED . ' THEN `date_submit` END)', 'oldest'),
             ],
             'FROM'   => $table,
-            'WHERE'  => getEntitiesRestrictCriteria($table, '', '', true),
+            'WHERE'  => getEntitiesRestrictCriteria($table),
         ])->current() ?? [];
 
         $submitted = (int) ($row['submitted'] ?? 0);

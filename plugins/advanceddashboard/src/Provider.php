@@ -717,7 +717,7 @@ final class Provider
      */
     private static function rapportVisibility(string $table): array
     {
-        $where = getEntitiesRestrictCriteria($table, '', '', true);
+        $where = getEntitiesRestrictCriteria($table);
         if (!Report::isTeamMember()) {
             $where["$table.status"] = Report::CLIENT_VISIBLE_STATUSES;
         }

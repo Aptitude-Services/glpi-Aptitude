@@ -127,22 +127,22 @@ class EntityConfig extends CommonDBTM
     /**
      * Parties d'un rapport à partir du contrat et du client final choisi.
      *
-     * @return array{esn: int, client: int, entities_id: int, is_recursive: int}
+     * @return array{esn: int, client: int, entities_id: int}
      *   esn = entité ESN (-1 en vente directe), client = client final (0 = aucun / général).
-     *   entities_id / is_recursive : entité du rapport, qui fixe sa visibilité dans GLPI
-     *   (un rapport sans client final est visible de toutes les sous-entités de l'ESN).
+     *   entities_id : entité du rapport, qui fixe sa visibilité dans GLPI (sans client final,
+     *   l'ESN : ses sous-entités ne le voient pas, voir Report::maybeRecursive()).
      */
     public static function resolveParties(Contract $contract, int $client_entity): array
     {
         $contract_entity = (int) $contract->fields['entities_id'];
 
         if (self::isDirectSale($contract_entity)) {
-            return ['esn' => -1, 'client' => $contract_entity, 'entities_id' => $contract_entity, 'is_recursive' => 0];
+            return ['esn' => -1, 'client' => $contract_entity, 'entities_id' => $contract_entity];
         }
         if ($client_entity > 0 && $client_entity !== $contract_entity && in_array($client_entity, self::clientEntities($contract), true)) {
-            return ['esn' => $contract_entity, 'client' => $client_entity, 'entities_id' => $client_entity, 'is_recursive' => 0];
+            return ['esn' => $contract_entity, 'client' => $client_entity, 'entities_id' => $client_entity];
         }
-        return ['esn' => $contract_entity, 'client' => 0, 'entities_id' => $contract_entity, 'is_recursive' => 1];
+        return ['esn' => $contract_entity, 'client' => 0, 'entities_id' => $contract_entity];
     }
 
     /**
