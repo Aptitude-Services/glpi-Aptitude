@@ -418,6 +418,8 @@ function plugin_custombranding_add_default_where($params)
     if (!is_array($params) || count($params) < 2) {
         return $params;
     }
+    $params = PluginCustombrandingAssetmenu::addDefaultWhere($params);
+
     return PluginCustombrandingEntitytitles::addDefaultWhere(
         PluginCustombrandingEntityprofiles::addDefaultWhere(
             PluginCustombrandingContractprivacy::addDefaultWhere(

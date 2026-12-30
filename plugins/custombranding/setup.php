@@ -427,8 +427,8 @@ function plugin_custombranding_init_client_space(array &$hooks, callable $js)
         $hooks['add_javascript']['custombranding'][] = $js('assetimport.js');
     }
 
-    // Liste « Software » du menu Parc : statuts en pastilles de couleur.
-    if (preg_match('#/front/appliance\.php$#', $path) === 1) {
+    // Listes du menu Parc : pastilles des statuts (Software), type précis du matériel réseau (Hardware).
+    if (preg_match('#/front/(appliance|allassets)\.php$#', $path) === 1) {
         $hooks['add_javascript']['custombranding'][] = $js('assetmenu.js');
     }
 

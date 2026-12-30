@@ -1673,3 +1673,7 @@ msgstr ""
 #: inc/assetmenu.class.php
 msgid "Filter the list"
 msgstr ""
+
+#: inc/assetmenu.class.php
+msgid "Network without type"
+msgstr ""

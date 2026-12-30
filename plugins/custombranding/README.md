@@ -177,10 +177,13 @@ entrée par type de matériel, mais deux entrées :
 
 - **Hardware** : tout le matériel dans une seule liste. C'est la liste *Global* de GLPI, sans les
   licences, certificats et applicatifs qu'elle y mélange. En haut, des filtres avec leur nombre : *Tous*,
-  *Postes de travail*, *Serveurs*, *Matériels réseau*, *Imprimantes*… Chacun ouvre la liste native du
-  type, avec toutes ses colonnes (modèle, lieu…). Un ordinateur est un serveur selon son type : ceux
+  *Postes de travail*, *Serveurs*, *AP*, *Routeur*, *Switch*, *Imprimantes*… Chacun ouvre la liste native
+  du type, avec toutes ses colonnes (modèle, lieu…). Un ordinateur est un serveur selon son type : ceux
   réglés dans le plugin `perimetre`, sinon d'après le nom du type (« serveur », « server »,
   « virtuelle »). *Ajouter* propose les types que le profil peut créer.
+  Le matériel réseau a un filtre par type utilisé, sous le nom donné dans *Configuration > Intitulés >
+  Types de matériel réseau*, et la colonne *Type d'élément* de *Tous* affiche ce nom. Les fiches sans type
+  sont sous *Réseau sans type* ; si aucune fiche n'a de type, il n'y a qu'un filtre *Matériels réseau*.
 - **Software** : les applications du client à protéger. Ce sont les *Applicatifs* de GLPI, déplacés de
   *Gestion* vers *Parc* : contrats, tickets, documents et serveurs liés fonctionnent comme avant. Les
   filtres suivent le statut des applications. À ne pas confondre avec les *Logiciels* de GLPI,
@@ -1175,7 +1178,7 @@ custombranding/
 ├── public/css/header.css      En-tête : recherche unique, « Find menu » masqué, style de la cloche
 ├── public/js/assetimport.js   Importer un parc : contrats du client choisi
 ├── public/css/assetimport.css Importer un parc : style de la page
-├── public/js/assetmenu.js     Liste Software : statuts en pastilles de couleur
+├── public/js/assetmenu.js     Listes Hardware et Software : type précis du matériel réseau, statuts en couleur
 ├── public/js/bell.js          Cloche de l'en-tête
 ├── public/js/clientspace.js   Un client à la fois : nom du client, blocage d'un onglet
 ├── public/js/clientchoice.js  Page de choix : champ « Trouver un client »
@@ -1434,10 +1437,13 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
     décocher *Imprimantes* : l'inverse à sa page suivante, sans se reconnecter ; un autre client ne
     change pas. L'admin client peut toujours créer un utilisateur de profil Admin.
     **Hardware et Software** : *Parc* n'a plus que ces deux entrées (et *Importer un parc*). Dans
-    *Hardware*, chaque filtre donne autant de lignes que son nombre, et la liste ne contient ni licence
+    *Hardware*, chaque filtre donne autant de lignes que son nombre, un switch a le type *Switch* dans la
+    colonne *Type d'élément*, même après un tri, et la liste ne contient ni licence
     ni applicatif, même après un tri ou un export. Dans *Software*, créer deux applications de statuts
     différents : deux filtres, et l'entrée reste surlignée sur la fiche. Avec *Ordinateurs* masqué
-    dans l'onglet *Types* d'un client, son admin n'en voit aucun dans *Hardware*.
+    dans l'onglet *Types* d'un client, son admin n'en voit aucun dans *Hardware*. Contrôler les lignes, pas
+    seulement le nombre : uniquement des matériels de ses entités, hors corbeille et gabarits, à l'écran
+    comme dans un export.
     **Types ajoutés** : ajouter « Borne Wi-Fi » depuis la fiche d'un client : l'admin de ce client a
     l'entrée dans *Parc*, celui d'un autre client non. Avec un matériel de ce type, le bouton
     *Supprimer* n'est plus proposé ; sans matériel, la suppression retire l'entrée du menu.
@@ -1458,7 +1464,8 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
 - Hardware et Software : une fiche garde le nom de GLPI (« Ordinateur », « Applicatif »), dans son titre
   et dans l'onglet du navigateur. « Chercher dans le menu » (raccourci clavier) garde les entrées de
   GLPI. Baies, châssis et PDU ne sont pas dans la liste *Global* de GLPI : ils gardent leur entrée.
-  L'import d'un parc ne crée pas d'applicatif.
+  L'import d'un parc ne crée pas d'applicatif. Un export de *Tous* garde « Matériel réseau » dans la
+  colonne *Type d'élément* : le type précis y est écrit par script, à l'écran seulement.
 - Types ajoutés : l'import d'un parc et les tableaux de bord du plugin advanceddashboard ne
   connaissent que les types d'origine. Le formulaire de ticket (plugin `perimetre`) les propose.
   GLPI écrit le nom technique de tous les types dans le code de ses pages : ne pas y mettre le nom

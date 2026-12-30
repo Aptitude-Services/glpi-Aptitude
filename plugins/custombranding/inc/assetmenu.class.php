@@ -18,7 +18,8 @@ if (!defined('GLPI_ROOT')) {
  *
  *  - « Hardware » remplace les entrées des types de matériel (ordinateurs, matériels réseau,
  *    imprimantes…) : c'est la liste « Global » de GLPI, limitée au matériel. Une barre de filtres,
- *    en haut, mène à la liste native de chaque famille ;
+ *    en haut, mène à la liste native de chaque famille ; le matériel réseau y est détaillé par type
+ *    (AP, routeur, switch…) ;
  *  - « Software » : les applications du client à protéger. Ce sont les « Applicatifs » de GLPI, que
  *    GLPI range dans « Gestion ». Leur barre filtre par statut.
  *
@@ -328,6 +329,27 @@ class PluginCustombrandingAssetmenu
     }
 
     /**
+     * Hook « add_default_where » : les listes qui réunissent plusieurs types (« Global », réservations)
+     * ont toujours une condition de base, à laquelle GLPI ajoute celles de chaque type.
+     *
+     * @param mixed $params [type, critères]
+     *
+     * @return mixed
+     */
+    public static function addDefaultWhere($params)
+    {
+        /** @var array $CFG_GLPI */
+        global $CFG_GLPI;
+
+        $table = is_array($params) && is_string($params[0] ?? null) ? ($CFG_GLPI['union_search_type'][$params[0]] ?? null) : null;
+        if (self::isActive() && $table !== null && is_array($params[1] ?? null)) {
+            // Sans valeur liée : GLPI remplace le nom de la table par celui de chaque type.
+            $params[1][] = ['NOT' => [$table . '.id' => null]];
+        }
+        return $params;
+    }
+
+    /**
      * Hook « post_init » : rechargement de la liste (tri, page suivante, filtre) et exports.
      *
      * @return void
@@ -411,11 +433,15 @@ class PluginCustombrandingAssetmenu
             'url'    => self::getListUrl(self::HARDWARE, []),
             'active' => $itemtype === self::HARDWARE,
         ]);
-        return self::renderBar($filters, $create);
+        // Lu par public/js/assetmenu.js : type précis du matériel réseau dans la liste « Tous ».
+        $kinds = $itemtype === self::HARDWARE ? self::getNetworkKinds() : [];
+        return self::renderBar($filters, $create, $kinds === [] ? '' : ' data-kinds="'
+            . PluginCustombrandingToolbox::e((string) json_encode($kinds)) . '"');
     }
 
     /**
-     * Un type de matériel est une famille, sauf les ordinateurs : postes de travail et serveurs.
+     * Un type de matériel est une famille, sauf les ordinateurs (postes de travail et serveurs) et le
+     * matériel réseau (une famille par type).
      *
      * @param string $type
      *
@@ -423,6 +449,9 @@ class PluginCustombrandingAssetmenu
      */
     private static function getFamilies(string $type): array
     {
+        if ($type === NetworkEquipment::class) {
+            return self::getNetworkFamilies();
+        }
         $servers = $type === Computer::class ? self::getServerTypes() : [];
         if ($servers === []) {
             return [self::getFamily($type, self::getTypeLabel($type), [], [])];
@@ -440,6 +469,92 @@ class PluginCustombrandingAssetmenu
             self::getFamily($type, __('Workstations', 'custombranding'), $is_not, [['NOT' => [$table . '.computertypes_id' => $servers]]]),
             self::getFamily($type, __('Servers', 'custombranding'), $is, [[$table . '.computertypes_id' => $servers]]),
         ];
+    }
+
+    /**
+     * Matériel réseau : une famille par type utilisé (« Configuration > Intitulés > Types de matériel
+     * réseau »), puis les fiches sans type. Une seule famille tant qu'aucune fiche n'a de type.
+     *
+     * @return array<int, array{label: string, count: int, url: string, criteria: array}>
+     */
+    private static function getNetworkFamilies(): array
+    {
+        $type   = NetworkEquipment::class;
+        $table  = NetworkEquipmentType::getTable();
+        $counts = self::countItems($type, [], $type::getTable() . '.networkequipmenttypes_id');
+        $names  = self::getNames($table, array_keys($counts));
+        if ($names === []) {
+            return [self::getFamily($type, self::getTypeLabel($type), [], [])];
+        }
+
+        $untyped = array_sum(array_diff_key($counts, $names));
+        if ($untyped > 0) {
+            $names[0]  = __('Network without type', 'custombranding');
+            $counts[0] = $untyped;
+        }
+        $field    = PluginCustombrandingClientassets::getSearchOption(new $type(), $table);
+        $families = [];
+        foreach ($names as $id => $name) {
+            $criteria   = [['link' => 'AND', 'field' => $field, 'searchtype' => 'equals', 'value' => $id]];
+            $families[] = [
+                'label'    => $name,
+                'count'    => $counts[$id],
+                'url'      => self::getListUrl($type, $criteria),
+                'criteria' => $criteria,
+            ];
+        }
+        return $families;
+    }
+
+    /**
+     * Type précis de chaque matériel réseau que le compte peut voir.
+     *
+     * @return array<string, int[]> nom du type => identifiants des fiches
+     */
+    private static function getNetworkKinds(): array
+    {
+        /** @var \DBmysql $DB */
+        global $DB;
+
+        $type = NetworkEquipment::class;
+        if (!in_array($type, self::getHardwareTypes(), true) || !$type::canView()) {
+            return [];
+        }
+        $table = $type::getTable();
+        $ids   = [];
+        foreach ($DB->request([
+            'SELECT' => [$table . '.id', $table . '.networkequipmenttypes_id'],
+            'FROM'   => $table,
+            'WHERE'  => self::getVisibleCriteria($type),
+        ]) as $row) {
+            $ids[(int) $row['networkequipmenttypes_id']][] = (int) $row['id'];
+        }
+        $kinds = [];
+        foreach (self::getNames(NetworkEquipmentType::getTable(), array_keys($ids)) as $id => $name) {
+            $kinds[$name] = array_merge($kinds[$name] ?? [], $ids[$id]);
+        }
+        return $kinds;
+    }
+
+    /**
+     * Noms d'intitulés, dans l'ordre alphabétique.
+     *
+     * @param string $table
+     * @param int[]  $ids
+     *
+     * @return array<int, string> sans ceux qui n'existent plus
+     */
+    private static function getNames(string $table, array $ids): array
+    {
+        $names = [];
+        foreach ($ids as $id) {
+            $name = $id > 0 ? trim((string) Dropdown::getDropdownName($table, $id, false, true, false, '')) : '';
+            if ($name !== '' && $name !== '&nbsp;') {
+                $names[$id] = $name;
+            }
+        }
+        asort($names, SORT_NATURAL | SORT_FLAG_CASE);
+        return $names;
     }
 
     /**
@@ -494,16 +609,7 @@ class PluginCustombrandingAssetmenu
         $colors = self::getStateColors();
         $field  = PluginCustombrandingClientassets::getSearchOption($item, State::getTable(), 'completename');
 
-        $states = [];
-        foreach (array_keys($counts) as $id) {
-            if ($id > 0) {
-                $states[$id] = (string) Dropdown::getDropdownName(State::getTable(), $id, false, true, false, '');
-            }
-        }
-        $states = array_filter($states, static function (string $name): bool {
-            return trim($name) !== '';
-        });
-        asort($states, SORT_NATURAL | SORT_FLAG_CASE);
+        $states = self::getNames(State::getTable(), array_keys($counts));
         // Les statuts des applications d'abord, dans leur ordre.
         $states = array_intersect_key(array_replace(array_intersect_key($colors, $states), $states), $states);
 
@@ -612,6 +718,21 @@ class PluginCustombrandingAssetmenu
      * Fiches que la liste de GLPI montre au compte connecté.
      *
      * @param string $type
+     *
+     * @return array critères SQL
+     */
+    private static function getVisibleCriteria(string $type): array
+    {
+        return array_merge(
+            PluginCustombrandingClientassets::getListCriteria($type),
+            method_exists($type, 'getAssignableVisiblityCriteria') ? $type::getAssignableVisiblityCriteria() : []
+        );
+    }
+
+    /**
+     * Nombre de ces fiches.
+     *
+     * @param string $type
      * @param array  $where
      * @param string $group champ de regroupement
      *
@@ -622,11 +743,7 @@ class PluginCustombrandingAssetmenu
         /** @var \DBmysql $DB */
         global $DB;
 
-        $criteria = ['COUNT' => 'total', 'FROM' => $type::getTable(), 'WHERE' => array_merge(
-            PluginCustombrandingClientassets::getListCriteria($type),
-            method_exists($type, 'getAssignableVisiblityCriteria') ? $type::getAssignableVisiblityCriteria() : [],
-            $where
-        )];
+        $criteria = ['COUNT' => 'total', 'FROM' => $type::getTable(), 'WHERE' => array_merge(self::getVisibleCriteria($type), $where)];
         if ($group !== '') {
             $criteria['SELECT']  = [$group . ' AS value'];
             $criteria['GROUPBY'] = [$group];
