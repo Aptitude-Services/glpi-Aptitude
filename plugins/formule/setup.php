@@ -33,7 +33,7 @@ use GlpiPlugin\Formule\LicenseAlert;
 use GlpiPlugin\Formule\SlaObjective;
 use GlpiPlugin\Formule\SlmCoverage;
 
-define('PLUGIN_FORMULE_VERSION', '0.10.0');
+define('PLUGIN_FORMULE_VERSION', '0.10.1');
 define('PLUGIN_FORMULE_MIN_GLPI', '11.0.0');
 define('PLUGIN_FORMULE_MAX_GLPI', '12.0.99');
 
@@ -116,7 +116,7 @@ function plugin_init_formule(): void
 
     // Bandeau « hors couverture » et champ de justification d'escalade dans le ticket.
     $PLUGIN_HOOKS[Hooks::PRE_ITEM_FORM]['formule']  = [Coverage::class, 'showBanner'];
-    // Fiche contrat : activité (Support N2 ou N3) et ses champs.
+    // Fiche contrat : suivi (statut, responsables, alertes de fin).
     $PLUGIN_HOOKS[Hooks::POST_ITEM_FORM]['formule'] = 'plugin_formule_post_item_form';
 
     // Critère « Formule du contrat » dans les règles métier des tickets

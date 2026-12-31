@@ -136,7 +136,6 @@ class NotificationTargetContractAlert extends NotificationTarget
             'contratalerte.name'      => __('Contrat', 'formule'),
             'contratalerte.reference' => __('Référence de contrat', 'formule'),
             'contratalerte.type'      => __('Type', 'formule'),
-            'contratalerte.activity'  => __('Activité', 'formule'),
             'contratalerte.client'    => __('Client', 'formule'),
             'contratalerte.enddate'   => __('Dernier jour', 'formule'),
             'contratalerte.url'       => __('Lien vers le contrat dans GLPI', 'formule'),
@@ -160,7 +159,6 @@ class NotificationTargetContractAlert extends NotificationTarget
         $f         = $contract->fields;
         $recipient = $options['additionnaloption'] ?? [];
         $is_client = !empty($recipient[self::CLIENT_OPTION]);
-        $activity  = (string) ContractInfo::getForContract($contract->getID())['activity'];
         $last      = (string) Html::convDate($this->obj->fields['end_date'], $recipient['date_format'] ?? null);
         $type      = (int) $f['contracttypes_id'];
 
@@ -178,9 +176,6 @@ class NotificationTargetContractAlert extends NotificationTarget
         $this->data['##contratalerte.name##']      = (string) $f['name'];
         $this->data['##contratalerte.reference##'] = (string) $f['num'];
         $this->data['##contratalerte.type##']      = $type > 0 ? Dropdown::getDropdownName('glpi_contracttypes', $type, false, true, false, '') : '';
-        $this->data['##contratalerte.activity##']  = $is_client && $activity === ContractInfo::ACTIVITY_NONE
-            ? ''
-            : ContractInfo::getActivities()[$activity];
         $this->data['##contratalerte.client##']    = $is_client
             ? ''
             : Dropdown::getDropdownName('glpi_entities', (int) $f['entities_id'], false, true, false, '');

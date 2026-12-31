@@ -1,6 +1,6 @@
 {#
  # Plugin Formule : suivi du contrat, en bas de la fiche contrat (src/ContractInfo.php).
- # Un compte client ne reçoit que le statut et l'activité, en lecture seule.
+ # Un compte client ne reçoit que le statut, en lecture seule.
  #}
 {% import 'components/form/fields_macros.html.twig' as fields %}
 {% set rand = random() %}
@@ -13,11 +13,7 @@
    {% if not is_template %}
       {{ fields.htmlField('', status, __('Statut', 'formule')) }}
    {% endif %}
-   {% if is_client %}
-      {% if activity_badge is not empty %}
-         {{ fields.htmlField('', activity_badge, __('Activité', 'formule')) }}
-      {% endif %}
-   {% else %}
+   {% if not is_client %}
       {% if engineers.can_edit %}
          {{ fields.dropdownArrayField(input ~ '[engineers]', '', engineers.choices, __('Responsable', 'formule'), {
             'multiple': true,
@@ -28,46 +24,12 @@
       {% else %}
          {{ fields.htmlField('', engineers.names|default('—')|e, __('Responsable', 'formule')) }}
       {% endif %}
-      {{ fields.dropdownArrayField(input ~ '[activity]', info['activity'], activities, __('Activité', 'formule'), {
-         'required': not is_template,
-         'helper': __("Support N2 : solution d'un autre éditeur, nous assurons le niveau 2. Support N3 : notre solution, nous assurons le niveau 3.", 'formule')
-      }) }}
-      {% if is_template %}
-         {{ fields.nullField() }}
-      {% endif %}
-
-      <div class="col-12 p-0" data-formule-activity="n2">
-         <div class="row mx-0">
-            {{ fields.dropdownField('Manufacturer', input ~ '[manufacturers_id]', info['manufacturers_id'], __('Éditeur', 'formule')) }}
-            {{ fields.textField(input ~ '[publisher_reference]', info['publisher_reference'], __('Référence du contrat éditeur', 'formule')) }}
-            {{ fields.textField(input ~ '[escalation_contact]', info['escalation_contact'], __("Contact d'escalade", 'formule')) }}
-            {{ fields.dateField(input ~ '[publisher_end_date]', info['publisher_end_date'], __("Fin chez l'éditeur", 'formule')) }}
-         </div>
-      </div>
-      <div class="col-12 p-0" data-formule-activity="n3">
-         <div class="row mx-0">
-            {{ fields.textField(input ~ '[product]', info['product'], __('Produit', 'formule')) }}
-            {{ fields.textField(input ~ '[product_version]', info['product_version'], __('Version', 'formule')) }}
-            {{ fields.dropdownField('Group', input ~ '[groups_id]', info['groups_id'], __('Équipe N3', 'formule')) }}
-         </div>
-      </div>
       {{ fields.sliderField(input ~ '[notify_client]', info['notify_client'], __('Prévenir aussi le client avant la fin', 'formule'), {
          'helper': __("Alertes pour cette entité : %s. Notre équipe les reçoit toujours. Cochée, cette case les envoie aussi aux administrateurs du client.", 'formule')|format(alert_delays)
       }) }}
       {% if alerts is not empty %}
          {{ fields.htmlField('', alerts, __('Alertes de fin', 'formule')) }}
       {% endif %}
-      <script>
-         (function () {
-            const block  = document.getElementById('formule-contract-{{ rand }}');
-            const select = block.querySelector('select[name="{{ input ~ '[activity]' }}"]');
-            const update = () => block.querySelectorAll('[data-formule-activity]').forEach((part) => {
-               part.classList.toggle('d-none', part.dataset.formuleActivity !== select.value);
-            });
-            $(select).on('change', update);
-            update();
-         })();
-      </script>
    {% endif %}
    <script>
       // « Commentaires » en dernier, après la période d'alerte (GLPI le place avec les premiers champs).

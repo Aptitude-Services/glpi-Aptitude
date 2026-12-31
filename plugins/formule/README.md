@@ -28,7 +28,6 @@ La 0.2.0 (onglets à interrupteurs, ajout de critères, catalogue initial) n'a p
 | Liste des SLA : colonnes Nom et Couverture, filtre Couverture (8x5 / 24x7) | Option de recherche 31501 (`src/SlmCoverage.php`) |
 | « Niveaux de services » s'appelle « SLA » (français), sans toucher au cœur | Traduction locale `files/_locales/core_formule/fr_FR.php`, écrite à l'installation, supprimée à la désinstallation |
 | Fiche d'un SLA : onglets horizontaux « Objectifs SLA » puis « Historique » ; onglets natifs « Niveau de service », « SLA », « OLA » et « Tous » masqués (le formulaire de création reste natif) | `public/css/slm.css`, `public/js/slm.js`, chargés sur les pages des SLA seulement (`plugin_formule_slm_page()` dans `setup.php`) |
-| Activité d'un contrat, à part de la formule : **Support N2** (solution d'un autre éditeur : éditeur, référence du contrat éditeur, contact d'escalade, fin chez l'éditeur) ou **Support N3** (notre solution : produit, version, équipe N3). Obligatoire à la création ; les contrats existants et les copies sont « À qualifier » jusqu'au choix. Un compte client voit « Support N2 » ou « Support N3 », rien d'autre | Bas de la fiche contrat, colonnes et filtres de la liste (`src/ContractInfo.php`, options 31512 à 31520) |
 | Statut d'un contrat calculé, jamais saisi : **Actif** (dernier jour inclus ; toujours en tacite reconduction, avec la fin de la période en cours), **Expiré**, **À venir**, **À compléter** (date de début ou durée manquante). Calculé à chaque lecture : juste sans tâche planifiée ni ouverture du contrat. Le statut natif de GLPI n'est plus enregistré (valeurs existantes gardées en base) et sa colonne est remplacée | `src/ContractStatus.php` (même règle en PHP et en SQL), colonne et filtre 31511 |
 | Liste des contrats sans la colonne « Coût - Coût total » de GLPI, retirée de toutes les vues à l'installation, une seule fois (la remettre dans GLPI est respecté) | `plugin_formule_remove_contract_cost_column()` dans `hook.php` |
 | « Date de fin » dans la fiche contrat, après la durée : la choisir calcule la durée, changer la date de début ou la durée la recalcule. Rien de plus n'est enregistré (GLPI garde la date de début et la durée en mois) : une date de fin entre deux mois est ramenée au dernier jour du nombre de mois le plus proche (120 au plus), avec un message. Absente pour un compte qui ne peut pas modifier le contrat | `templates/contract_end_date.html.twig`, même règle que `src/ContractStatus.php` |
@@ -121,6 +120,15 @@ Grille de départ de chaque SLA (celle de l'application, identique pour les 5 fo
 
 Pas encore dans GLPI : mode de facturation, engagement contractuel.
 
+### Mise à jour 0.10.0 → 0.10.1
+
+`plugin:install` puis `plugin:activate` (la mise à jour désactive le plugin). L'activité d'un contrat (Support N2 ou N3) est
+retirée, en attendant une nouvelle définition : ni champ, ni choix obligatoire à la création, ni colonnes et filtres
+(options 31512 à 31519 : activité, éditeur et escalade, produit et équipe N3), ni ligne dans le courriel d'alerte de fin. Les
+colonnes quittent les vues de la liste, personnelles comprises. Les valeurs déjà saisies restent dans la table
+`glpi_plugin_formule_contractinfos`, sans être lues. Les critères « Support N1 / N2 » et « Support N3 expert » des formules ne
+changent pas.
+
 ### Mise à jour 0.9.0 → 0.10.0
 
 `plugin:install` puis `plugin:activate` (la mise à jour désactive le plugin). Le forfait de tickets n'est plus informatif :
@@ -153,7 +161,7 @@ liste des contrats, vues personnelles comprises. Les coûts enregistrés ne chan
 ### Mise à jour 0.5.0 → 0.6.0
 
 `plugin:install` puis `plugin:activate` (la mise à jour désactive le plugin), puis `cache:clear`. Les contrats existants
-passent « À qualifier » : filtrer la liste sur *Activité est À qualifier* pour les classer.
+passent « À qualifier » (activité retirée en 0.10.1).
 
 ### Mise à jour 0.4.0 → 0.5.0
 

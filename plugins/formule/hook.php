@@ -115,7 +115,8 @@ function plugin_formule_tables(): array
             KEY `plugin_formule_criterions_id` (`plugin_formule_criterions_id`),
             KEY `mode` (`mode`)",
 
-        // Suivi d'un contrat : activité (Support N2 ou N3) et ses champs, réservés à notre équipe.
+        // Suivi d'un contrat, réservé à notre équipe. L'activité (Support N2 ou N3) et ses champs, de
+        // `manufacturers_id` à `groups_id`, ne servent plus depuis la 0.10.1 : valeurs gardées, pas lues.
         'glpi_plugin_formule_contractinfos' => "
             `id` int {SIGN} NOT NULL AUTO_INCREMENT,
             `contracts_id` int {SIGN} NOT NULL DEFAULT '0',
@@ -278,9 +279,9 @@ function plugin_formule_install(): bool
     plugin_formule_install_display_preferences();
     plugin_formule_replace_contract_status_column();
     plugin_formule_install_contract_column(ContractInfo::SEARCH_STATUS);
-    plugin_formule_install_contract_column(ContractInfo::SEARCH_ACTIVITY);
     plugin_formule_install_contract_column(ContractEngineer::SEARCH_ENGINEERS);
     plugin_formule_remove_contract_cost_column();
+    plugin_formule_remove_contract_activity_columns();
     plugin_formule_inherit_ticket_quotas();
 
     // Paramètres (Configuration > Plugins > Formules de contrat : à venir).
@@ -325,7 +326,6 @@ function plugin_formule_install_notifications(array $months_list): void
             . '<p>##lang.contratalerte.reference## : ##contratalerte.reference##<br>'
             . '##IFcontratalerte.client####lang.contratalerte.client## : ##contratalerte.client##<br>##ENDIFcontratalerte.client##'
             . '##IFcontratalerte.type####lang.contratalerte.type## : ##contratalerte.type##<br>##ENDIFcontratalerte.type##'
-            . '##IFcontratalerte.activity####lang.contratalerte.activity## : ##contratalerte.activity##<br>##ENDIFcontratalerte.activity##'
             . '##lang.contratalerte.enddate## : ##contratalerte.enddate##</p>'
             . '<p><a href="##contratalerte.url##">Ouvrir le contrat</a></p>';
         $DB->insert('glpi_notificationtemplates', [
@@ -941,6 +941,18 @@ function plugin_formule_remove_contract_cost_column(): void
 }
 
 /**
+ * 0.10.1 : l'activité (Support N2 ou N3) et ses champs (options 31512 à 31519) n'existent plus. Leurs
+ * colonnes quittent les vues de la liste des contrats, personnelles comprises.
+ */
+function plugin_formule_remove_contract_activity_columns(): void
+{
+    /** @var \DBmysql $DB */
+    global $DB;
+
+    $DB->delete('glpi_displaypreferences', ['itemtype' => 'Contract', 'num' => range(31512, 31519)]);
+}
+
+/**
  * 0.10.0 : un contrat suit le forfait de tickets de sa formule. Il en avait reçu une copie à sa
  * création : elle est retirée, une seule fois, si elle vaut encore celui de la formule. Un autre
  * nombre est un forfait propre au contrat : il reste.
@@ -1094,7 +1106,6 @@ function plugin_formule_ruleCollectionPrepareInputDataForProcess(array $params):
 
 function plugin_formule_contract_pre_add(Contract $contract): void
 {
-    // L'activité d'abord : un contrat refusé ne consomme pas de référence.
     ContractInfo::preAddContract($contract);
     ContractOffer::preAddContract($contract);
 }
@@ -1198,8 +1209,7 @@ function plugin_formule_ticket_contract_purge(Ticket_Contract $link): void
 // -------------------------------------------------------------------------
 
 /**
- * Colonnes et filtres : « Couverture » de la liste des SLA, statut et activité de la
- * liste des contrats.
+ * Colonnes et filtres : « Couverture » de la liste des SLA, statut de la liste des contrats.
  *
  * @return array<int, array<string, mixed>>
  */
