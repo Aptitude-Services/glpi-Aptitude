@@ -21,9 +21,9 @@ if (!defined('GLPI_ROOT')) {
  *
  * Option « portal_layout = modern ». Rien ne change dans le cœur de GLPI :
  *  - menu : GLPI impose la barre horizontale au self-service ; resources/portal.css la place
- *    en colonne à gauche (écrans d'au moins 992 px). Le hook « redefine_menus » y ajoute les
- *    formulaires des tuiles de l'accueil (« Signaler un incident »…) et renomme « Accueil »
- *    et « Tickets » ;
+ *    en colonne à gauche (écrans d'au moins 992 px). Le hook « redefine_menus » renomme
+ *    « Accueil » et « Tickets », et range dans la rubrique « Assistance » les formulaires des
+ *    tuiles de l'accueil (« Signaler un incident »…), le catalogue et « Mes tickets » ;
  *  - barre du haut : recherche de tickets, cloche et bouton « Nouveau ticket »,
  *    construite par resources/portal.js, servi par front/portal.js.php avec ses textes et
  *    ses données ;
@@ -55,6 +55,13 @@ class PluginCustombrandingPortal
 
     /** Pages des tuiles « page de GLPI » déjà présentes dans le menu natif du self-service. */
     private const NATIVE_MENU_PAGES = ['service_catalog', 'faq', 'reservation', 'tickets'];
+
+    /**
+     * Rubrique « Assistance » du portail. Clés de GLPI : les pages de tickets les citent pour le fil
+     * d'Ariane et l'entrée active.
+     */
+    private const ASSISTANCE = 'tickets';
+    private const MY_TICKETS = 'ticket';
 
     /** @var array<int, array{key: string, kind: string, title: string, path: string, url: string, icon: string, renamed: bool}>|null */
     private static $tile_links = null;
@@ -161,32 +168,96 @@ class PluginCustombrandingPortal
         unset($portal['plugins']); // Les plugins ont leurs propres rubriques dans l'interface standard.
         $portal['home']['default'] = '/front/central.php';
 
-        $duplicates = ['helpdesk' => ['ticket', 'glpi\\form\\servicecatalog\\servicecatalog']];
         if (isset($portal['reservation'])) {
-            $duplicates['tools'] = ['reservationitem'];
+            $menu = self::hideEntries($menu, 'tools', ['reservationitem']);
         }
-        foreach ($duplicates as $sector => $entries) {
-            if (!isset($menu[$sector]['content']) || !is_array($menu[$sector]['content'])) {
-                continue;
-            }
-            foreach ($entries as $entry) {
-                // Sans « page », l'entrée n'est plus dessinée ; ses boutons (« Ajouter »…) restent.
-                unset($menu[$sector]['content'][$entry]['page']);
-            }
-            $pages = array_filter($menu[$sector]['content'], static function ($entry): bool {
-                return is_array($entry) && isset($entry['page']);
-            });
-            if ($pages === []) {
-                $menu[$sector]['display'] = false;
-            }
-        }
+        $menu = self::hideEntries($menu, 'helpdesk', ['ticket', 'glpi\\form\\servicecatalog\\servicecatalog']);
 
-        return self::adaptPortalMenu($portal) + $menu;
+        $result = [];
+        foreach (self::adaptPortalMenu($portal) as $key => $entry) {
+            if ($key === self::ASSISTANCE) {
+                $result['helpdesk'] = self::mergeAssistance($entry, $menu['helpdesk'] ?? []);
+            } else {
+                $result[$key] = $entry;
+            }
+        }
+        return $result + $menu;
     }
 
     /**
-     * Menu de l'interface simplifiée : « Tableau de bord » et « Mes tickets »,
-     * plus un lien par formulaire des tuiles de l'accueil, juste après « Tableau de bord ».
+     * Entrées déjà dans le menu de l'utilisateur, retirées d'un secteur de l'interface standard.
+     *
+     * @param array    $menu
+     * @param string   $sector
+     * @param string[] $entries
+     *
+     * @return array
+     */
+    private static function hideEntries(array $menu, string $sector, array $entries): array
+    {
+        if (!isset($menu[$sector]['content']) || !is_array($menu[$sector]['content'])) {
+            return $menu;
+        }
+        foreach ($entries as $entry) {
+            // Sans « page », l'entrée n'est plus dessinée ; ses boutons (« Ajouter »…) restent.
+            unset($menu[$sector]['content'][$entry]['page']);
+        }
+        if (!self::hasPages($menu[$sector]['content'])) {
+            $menu[$sector]['display'] = false;
+        }
+        return $menu;
+    }
+
+    /**
+     * @param array $content entrées d'un secteur
+     *
+     * @return bool l'une d'elles est dessinée
+     */
+    private static function hasPages(array $content): bool
+    {
+        foreach ($content as $entry) {
+            if (is_array($entry) && isset($entry['page'])) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Admin client : une seule rubrique « Assistance », celle de l'utilisateur puis ce que
+     * l'interface standard y ajoute selon le profil (planning, statistiques…).
+     *
+     * @param array $portal rubrique du portail
+     * @param array $native secteur « helpdesk », sans ce que la première contient déjà
+     *
+     * @return array
+     */
+    private static function mergeAssistance(array $portal, array $native): array
+    {
+        $content = is_array($native['content'] ?? null) ? $native['content'] : [];
+        if (!self::hasPages($content)) {
+            // Sans autre entrée, ce secteur n'était pas dessiné : son lien « Tableau de bord » non plus.
+            unset($native['default_dashboard']);
+        }
+        unset($native['display']);
+
+        // Les boutons d'une liste sont ceux de l'interface standard. Pas de lettre soulignée
+        // (raccourci clavier de GLPI) au milieu du libellé.
+        $entries = [];
+        foreach ($portal['content'] as $key => $entry) {
+            $known = is_array($content[$key] ?? null) ? $content[$key] : [];
+            if (isset($known['links'])) {
+                unset($entry['links']);
+            }
+            $entries[$key] = array_merge($known, $entry, ['shortcut' => '']);
+        }
+        $portal['content'] = $entries + $content;
+        return array_merge($native, $portal);
+    }
+
+    /**
+     * Menu de l'interface simplifiée : « Tableau de bord », puis la rubrique « Assistance » avec un
+     * lien par formulaire des tuiles de l'accueil, le catalogue de services et « Mes tickets ».
      *
      * @param array $menu
      *
@@ -198,39 +269,51 @@ class PluginCustombrandingPortal
             $menu['home']['title'] = __('Dashboard');
             $menu['home']['icon']  = 'ti ti-layout-dashboard';
         }
-        if (isset($menu['tickets']) && is_array($menu['tickets'])) {
-            $menu['tickets']['title'] = __('My tickets', 'custombranding');
-            $menu['tickets']['icon']  = 'ti ti-ticket';
-        }
 
         // Entrées masquées dans la configuration du plugin : pages de GLPI, puis tuiles.
         $menu    = PluginCustombrandingPortalmenu::apply($menu);
         $hidden  = PluginCustombrandingPortalmenu::getHidden();
-        $entries = [];
+        $content = [];
         foreach (self::getTileLinks() as $index => $link) {
             if (isset($hidden[$link['key']])) {
                 continue;
             }
-            $entries['custombranding_tile_' . $index] = [
-                'default' => $link['path'],
-                'title'   => $link['title'],
-                'icon'    => $link['icon'],
+            $content['custombranding_tile_' . $index] = [
+                'title' => $link['title'],
+                'page'  => $link['path'],
+                'icon'  => $link['icon'],
             ];
         }
-        if (count($entries) === 0) {
+        if (isset($menu['create_ticket']['default']) && ($menu['create_ticket']['display'] ?? true) !== false) {
+            $content['create_ticket'] = [
+                'title' => $menu['create_ticket']['title'],
+                'page'  => $menu['create_ticket']['default'],
+                'icon'  => $menu['create_ticket']['icon'],
+            ];
+            // Plus dessinée ici ; son titre reste au fil d'Ariane de sa page.
+            $menu['create_ticket']['display'] = false;
+        }
+        if (isset($menu['tickets']['default'])) {
+            $content[self::MY_TICKETS] = array_merge($menu['tickets']['content'][self::MY_TICKETS] ?? [], [
+                'title' => __('My tickets', 'custombranding'),
+                'page'  => $menu['tickets']['default'],
+                'icon'  => 'ti ti-ticket',
+            ]);
+        }
+        if ($content === []) {
             return $menu;
         }
 
-        $result   = [];
-        $inserted = false;
-        foreach ($menu as $key => $entry) {
-            $result[$key] = $entry;
-            if ($key === 'home') {
-                $result  += $entries;
-                $inserted = true;
-            }
-        }
-        return $inserted ? $result : $entries + $menu;
+        $first  = $content[self::MY_TICKETS] ?? reset($content);
+        $result = isset($menu['home']) ? ['home' => $menu['home']] : [];
+        $result[self::ASSISTANCE] = [
+            'title'   => __('Assistance'),
+            'icon'    => 'ti ti-headset',
+            'default' => $first['page'],
+            'content' => $content,
+        ];
+        unset($menu['home'], $menu['tickets']);
+        return $result + $menu;
     }
 
     /**

@@ -561,10 +561,10 @@ Option *Portail self-service > Présentation moderne* (GLPI 11 et 12 ; grisée s
 Elle ne change que l'interface simplifiée (profil Self-Service) :
 
 - **menu en colonne à gauche** (écrans ≥ 992 px) aux couleurs « Fond du menu » et « Texte
-  du menu » : logo, *Tableau de bord*, les formulaires des tuiles de l'accueil
-  (« Créer un ticket », « Demander un service »…), *Catalogue de services*,
-  *Mes tickets*, *Réservations*, *FAQ*, les rubriques des plugins (« Rapports » se déplie
-  dans la colonne) ; l'utilisateur, son profil et son entité en bas. L'entrée de la page
+  du menu » : logo, *Tableau de bord*, la rubrique *Assistance* (les formulaires des tuiles de
+  l'accueil : « Créer un ticket », « Demander un service »… ; *Catalogue de services* ;
+  *Mes tickets*), *Réservations*, *FAQ*, les rubriques des plugins (« Rapports »). Une rubrique se
+  déplie dans la colonne ; l'utilisateur, son profil et son entité en bas. L'entrée de la page
   courante est surlignée (un ticket ouvert surligne *Mes tickets*). Sous 992 px, le menu
   natif (bouton ☰) est conservé ;
 - **barre du haut** sur toutes les pages : recherche d'un ticket (titre ou
@@ -605,7 +605,7 @@ Fonctionnement :
 - Éléments natifs de l'accueil (bandeau de recherche, tuiles, onglets) masqués en CSS
   seulement si le tableau de bord est présent (`:has(.cb-portal)`) : en cas d'erreur,
   l'accueil de GLPI réapparaît.
-- Menu : hook `redefine_menus` (libellés, formulaires des tuiles). Le formulaire d'incident
+- Menu : hook `redefine_menus` (libellés, rubrique *Assistance*). Le formulaire d'incident
   de GLPI, s'il a gardé son nom d'origine (« Signaler un incident »), s'affiche « Créer un
   ticket » dans le menu, le bouton « Nouveau ticket » et le titre de sa page ; un formulaire
   renommé par l'administrateur garde le nom choisi.
@@ -1083,7 +1083,8 @@ Avec le portail self-service moderne, l'admin client garde l'interface standard 
 avec la présentation de l'utilisateur (`PluginCustombrandingPortal::isClientAdmin()`) :
 
 - même colonne de menu : les entrées de l'utilisateur d'abord, puis les rubriques Parc,
-  Assistance, Gestion, Outils et Administration ;
+  Gestion, Outils et Administration. Il n'a qu'une rubrique *Assistance* : ce que l'interface
+  standard y range selon son profil (planning, statistiques…) suit *Mes tickets* ;
 - même barre du haut : recherche de tickets, cloche des tickets en attente, « Nouveau ticket » ;
 - même accueil, à la place des onglets « Vue personnelle », « Vue globale »…
 
@@ -1388,7 +1389,8 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
 14. **Portail self-service** : activer *Présentation moderne*, se connecter avec un profil
     Self-Service : menu à gauche, barre du haut, indicateurs et tableau. Tester onglets,
     filtres, tri, pagination, recherche de la barre du haut (depuis l'accueil et depuis un
-    ticket), cloche, « Nouveau ticket » ; ouvrir un ticket (*Mes tickets* surligné) ; réduire
+    ticket), cloche, « Nouveau ticket » ; ouvrir un ticket (*Assistance* dépliée, *Mes tickets*
+    surligné) ; réduire
     la fenêtre sous 992 px (menu natif, tableau défilant horizontalement). Cocher
     *Réservations* et *Foire aux questions* dans *Entrées masquées du menu* : elles
     disparaissent du menu à la page suivante, `front/helpdesk.faq.php` s'ouvre toujours.
