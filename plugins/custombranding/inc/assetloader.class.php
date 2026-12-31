@@ -177,11 +177,13 @@ class PluginCustombrandingAssetloader
         $here  = array_flip(array_map('intval', getSonsOf('glpi_entities', $this->entities_id)));
         foreach ($wanted as $itemtype => $values) {
             $table = getTableForItemType($itemtype);
+            // Une application n'a pas de gabarit.
+            $where = (new $itemtype())->maybeTemplate() ? ['is_template' => 0] : [];
             foreach (array_chunk(array_values(array_unique($values)), 200) as $chunk) {
                 $request = [
                     'SELECT' => [$field, 'entities_id', 'is_deleted'],
                     'FROM'   => $table,
-                    'WHERE'  => [$field => $chunk, 'is_template' => 0],
+                    'WHERE'  => [$field => $chunk] + $where,
                 ];
                 foreach ($DB->request($request) as $found) {
                     $key         = $itemtype . '|' . $field . '|' . mb_strtolower(trim((string) $found[$field]));
@@ -221,13 +223,18 @@ class PluginCustombrandingAssetloader
      */
     private function getLists(string $itemtype): array
     {
-        return [
+        $lists = [
             'manufacturer' => 'Manufacturer',
             'type'         => $itemtype . 'Type',
             'model'        => $itemtype . 'Model',
             'location'     => 'Location',
             'state'        => 'State',
         ];
+        // Une application n'a pas de modèle.
+        if ($itemtype === PluginCustombrandingAssetmenu::SOFTWARE) {
+            unset($lists['model']);
+        }
+        return $lists;
     }
 
     /**

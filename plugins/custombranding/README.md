@@ -303,9 +303,9 @@ Menu *Parc > Importer un parc* : les équipements d'un client sont créés depui
 part, au lieu d'être saisis un par un.
 
 1. **Modèle** : *Télécharger le modèle Excel*. Un onglet par type d'équipement (postes de travail,
-   serveurs, matériels réseau, imprimantes, téléphones, moniteurs, périphériques), sauf les types
-   masqués du menu, et un mode d'emploi. Il peut être envoyé au client : il ne contient ni lieu, ni
-   utilisateur, ni nom de client.
+   serveurs, matériels réseau, imprimantes, téléphones, moniteurs, périphériques) et un onglet
+   *Software* pour les applications, sauf les types masqués du menu, et un mode d'emploi. Il peut être
+   envoyé au client : il ne contient ni lieu, ni utilisateur, ni nom de client.
 2. **Client, contrat, fichier** : le contrat est facultatif ; seuls les contrats en cours du client
    sont proposés, et le seul est choisi d'office.
 3. **Aperçu** : lignes à créer, déjà dans le parc, en erreur, et valeurs qui seront ajoutées aux
@@ -318,6 +318,8 @@ Règles :
 - colonnes : nom (obligatoire), numéro de série, numéro d'inventaire, type, fabricant, modèle, lieu
   (« Site > Salle »), statut, utilisateur, commentaires. Un autre fichier que le modèle convient si
   ses onglets et ses titres ont un nom reconnu (« PC », « Marque », « N° de série »…) ;
+- onglet *Software* : nom, numéro de série, type, fabricant, statut et commentaires seulement. Une autre
+  colonne est ignorée, et l'aperçu le dit. Les applications créées sont associables à un ticket ;
 - une ligne est ignorée si son numéro de série est déjà chez le client, ou son nom quand elle n'a pas
   de numéro de série (corbeille et sous-entités comprises). Un numéro de série connu d'une autre
   entité est signalé, sans la nommer ;
@@ -1542,8 +1544,8 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
 - Hardware et Software : une fiche garde le nom de GLPI (« Ordinateur », « Applicatif »), dans son titre
   et dans l'onglet du navigateur. « Chercher dans le menu » (raccourci clavier) garde les entrées de
   GLPI. Baies, châssis et PDU ne sont pas dans la liste *Global* de GLPI : ils gardent leur entrée.
-  L'import d'un parc ne crée pas d'applicatif. Un export de *Tous* garde « Matériel réseau » dans la
-  colonne *Type d'élément* : le type précis y est écrit par script, à l'écran seulement.
+  Un export de *Tous* garde « Matériel réseau » dans la colonne *Type d'élément* : le type précis y est
+  écrit par script, à l'écran seulement.
 - Types ajoutés : l'import d'un parc et les tableaux de bord du plugin advanceddashboard ne
   connaissent que les types d'origine. Le formulaire de ticket (plugin `perimetre`) les propose.
   GLPI écrit le nom technique de tous les types dans le code de ses pages : ne pas y mettre le nom
@@ -1551,7 +1553,7 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
 - Profils de l'équipe : une page masquée du menu reste accessible par son adresse si le profil en a
   le droit. « Ses tickets seulement » limite les tickets, pas les contrats ni les équipements.
 - Import d'un parc : crée, ne met jamais à jour un équipement existant. Pas d'adresse IP, de garantie
-  ni de logiciel. Tout se fait en une requête : environ 30 s pour 1000 équipements.
+  ni de logiciel installé. Tout se fait en une requête : environ 30 s pour 1000 équipements.
 - En-tête : la recherche unique repose sur `:has()` ; un navigateur plus ancien garde les deux.
 - GLPI 13 et au-delà : refusé par la borne `12.0.99` tant que la compatibilité n'a pas été vérifiée.
 - GLPI 10 : les couleurs compilées par Bootstrap 5.1 sont surchargées pour les composants

@@ -69,7 +69,11 @@ class PluginCustombrandingAssetsheet
         'phone'       => ['Phone', ['telephones', 'telephone', 'telephonie', 'phones', 'phone']],
         'monitor'     => ['Monitor', ['moniteurs', 'moniteur', 'ecrans', 'ecran', 'monitors', 'monitor', 'screens']],
         'peripheral'  => ['Peripheral', ['peripheriques', 'peripherique', 'devices', 'peripherals', 'peripheral']],
+        'software'    => [PluginCustombrandingAssetmenu::SOFTWARE, ['software', 'applications', 'application', 'applicatifs', 'applicatif', 'appliances', 'appliance']],
     ];
+
+    /** Colonnes de l'onglet « Software » : celles de la fiche d'une application (PluginCustombrandingSoftwarefields). */
+    private const SOFTWARE_COLUMNS = ['name', 'serial', 'type', 'manufacturer', 'state', 'comment'];
 
     /** Colonnes, dans l'ordre du modèle : largeur, et autres titres reconnus. */
     private const COLUMNS = [
@@ -114,16 +118,20 @@ class PluginCustombrandingAssetsheet
                 return __('Workstations', 'custombranding');
             case 'server':
                 return __('Servers', 'custombranding');
+            case 'software':
+                return PluginCustombrandingAssetmenu::getTypeLabel($itemtype);
         }
         return $itemtype::getTypeName(Session::getPluralNumber());
     }
 
     /**
+     * @param string $family famille de l'onglet, vide : toutes les colonnes
+     *
      * @return array<string, string> colonne => titre
      */
-    public static function getColumns(): array
+    public static function getColumns(string $family = ''): array
     {
-        return [
+        $columns = [
             'name'         => __('Name'),
             'serial'       => __('Serial number'),
             'otherserial'  => __('Inventory number'),
@@ -135,6 +143,7 @@ class PluginCustombrandingAssetsheet
             'user'         => _n('User', 'Users', 1),
             'comment'      => __('Comments'),
         ];
+        return $family === 'software' ? array_intersect_key($columns, array_flip(self::SOFTWARE_COLUMNS)) : $columns;
     }
 
     /**
@@ -216,11 +225,12 @@ class PluginCustombrandingAssetsheet
      */
     private static function writeFamily(Worksheet $sheet, string $family, string $itemtype, array $ranges): void
     {
-        $last = Coordinate::stringFromColumnIndex(count(self::COLUMNS));
+        $columns = self::getColumns($family);
+        $last    = Coordinate::stringFromColumnIndex(count($columns));
         $sheet->getStyle('A1:' . $last . '1048576')->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_TEXT);
 
         $index = 0;
-        foreach (self::getColumns() as $column => $label) {
+        foreach ($columns as $column => $label) {
             $letter = Coordinate::stringFromColumnIndex(++$index);
             $sheet->setCellValueExplicit($letter . '1', $label . ($column === 'name' ? ' *' : ''), DataType::TYPE_STRING);
             $sheet->getColumnDimension($letter)->setWidth(self::COLUMNS[$column][0]);
@@ -466,7 +476,7 @@ class PluginCustombrandingAssetsheet
             }
             $found = true;
 
-            [$line, $columns, $unknown] = self::findTitles($sheet);
+            [$line, $columns, $unknown] = self::findTitles($sheet, $family);
             if ($columns === []) {
                 if ($sheet->getHighestDataRow() > 1) {
                     $notices[] = sprintf(__('Tab "%s" ignored: no "Name" column found.', 'custombranding'), $sheet->getTitle());
@@ -514,13 +524,14 @@ class PluginCustombrandingAssetsheet
      * Ligne des titres : la première qui a une colonne « Nom ».
      *
      * @param Worksheet $sheet
+     * @param string    $family
      *
      * @return array{0: int, 1: array<int, string>, 2: string[]} ligne, [n° de colonne => colonne], titres inconnus
      */
-    private static function findTitles(Worksheet $sheet): array
+    private static function findTitles(Worksheet $sheet, string $family): array
     {
         $known = [];
-        foreach (self::getColumns() as $column => $label) {
+        foreach (self::getColumns($family) as $column => $label) {
             foreach (array_merge(self::COLUMNS[$column][1], [$label]) as $name) {
                 $known[self::normalize($name)] = $column;
             }
