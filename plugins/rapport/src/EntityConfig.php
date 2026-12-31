@@ -211,14 +211,14 @@ class EntityConfig extends CommonDBTM
         echo '<input type="hidden" name="entities_id" value="' . $entities_id . '">';
         echo '<div class="row">';
 
-        echo '<div class="col-md-4 mb-3"><label class="form-label" for="rapport_code">' . htmlescape(__('Code pour les références', 'rapport')) . '</label>'
-            . '<input class="form-control" id="rapport_code" name="code" maxlength="20" pattern="[A-Za-z0-9]{1,20}" value="' . htmlescape($config['code']) . '" placeholder="' . htmlescape($code) . '"' . $disabled . '>'
-            . '<div class="form-text">' . htmlescape(sprintf(__('Code utilisé : %s (ex. RPT-CUR-%s-…).', 'rapport'), $code, $code)) . '</div></div>';
+        echo '<div class="col-md-4 mb-3"><label class="form-label" for="rapport_code">' . htmlescape(__('Code pour les références', 'rapport'))
+            . Hint::icon(sprintf(__('Code utilisé : %s (ex. RPT-CUR-%s-…).', 'rapport'), $code, $code)) . '</label>'
+            . '<input class="form-control" id="rapport_code" name="code" maxlength="20" pattern="[A-Za-z0-9]{1,20}" value="' . htmlescape($config['code']) . '" placeholder="' . htmlescape($code) . '"' . $disabled . '></div>';
 
         echo '<div class="col-md-4 mb-3"><div class="form-label">' . htmlescape(__('Vente directe', 'rapport')) . '</div>'
             . '<label class="form-check form-switch"><input class="form-check-input" type="checkbox" name="is_direct_sale" value="1"'
             . ($config['is_direct_sale'] ? ' checked' : '') . $disabled . '><span class="form-check-label">'
-            . htmlescape(__('Cette entité est un client final sans ESN (contrats signés en direct)', 'rapport')) . '</span></label></div>';
+            . htmlescape(__('Client final sans ESN', 'rapport')) . '</span></label></div>';
 
         echo '<div class="col-md-4 mb-3"><label class="form-label" for="rapport_brand">' . htmlescape(__('Nom affiché sur les documents', 'rapport')) . '</label>'
             . '<input class="form-control" id="rapport_brand" name="brand_name" maxlength="255" value="' . htmlescape($config['brand_name']) . '" placeholder="' . htmlescape(self::entityName($entities_id)) . '"' . $disabled . '></div>';
@@ -226,7 +226,8 @@ class EntityConfig extends CommonDBTM
         echo '<div class="col-md-4 mb-3"><label class="form-label" for="rapport_color">' . htmlescape(__('Couleur principale', 'rapport')) . '</label>'
             . '<input class="form-control form-control-color" type="color" id="rapport_color" name="color" value="' . htmlescape($config['color'] ?: self::DEFAULT_COLOR) . '"' . $disabled . '></div>';
 
-        echo '<div class="col-md-4 mb-3"><label class="form-label" for="rapport_logo">' . htmlescape(__('Logo (PNG, JPEG ou WebP, 500 Ko max.)', 'rapport')) . '</label>';
+        echo '<div class="col-md-4 mb-3"><label class="form-label" for="rapport_logo">' . htmlescape(__('Logo', 'rapport'))
+            . Hint::icon(__('PNG, JPEG ou WebP, 500 Ko max.', 'rapport')) . '</label>';
         if ($config['logo'] !== '') {
             echo '<div class="mb-2"><img src="' . htmlescape($config['logo']) . '" alt="" style="max-height:48px;max-width:200px"></div>';
             if ($canedit) {
@@ -239,9 +240,9 @@ class EntityConfig extends CommonDBTM
         }
         echo '</div>';
 
-        echo '<div class="col-md-4 mb-3"><label class="form-label" for="rapport_emails">' . htmlescape(__('Adresses à prévenir lors de l\'envoi d\'un rapport', 'rapport')) . '</label>'
-            . '<textarea class="form-control" id="rapport_emails" name="emails" rows="3"' . $disabled . '>' . htmlescape($config['emails']) . '</textarea>'
-            . '<div class="form-text">' . htmlescape(__('En plus des utilisateurs ayant le droit « Confirmer la réception » sur cette entité.', 'rapport')) . '</div></div>';
+        echo '<div class="col-md-4 mb-3"><label class="form-label" for="rapport_emails">' . htmlescape(__('Adresses à prévenir lors de l\'envoi d\'un rapport', 'rapport'))
+            . Hint::icon(__('En plus des utilisateurs ayant le droit « Confirmer la réception » sur cette entité.', 'rapport')) . '</label>'
+            . '<textarea class="form-control" id="rapport_emails" name="emails" rows="3"' . $disabled . '>' . htmlescape($config['emails']) . '</textarea></div>';
 
         echo '</div>';
         if ($canedit) {

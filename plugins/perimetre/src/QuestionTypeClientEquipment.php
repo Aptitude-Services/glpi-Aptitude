@@ -83,12 +83,12 @@ final class QuestionTypeClientEquipment extends AbstractQuestionType implements 
     public function renderAdministrationTemplate(?Question $question): string
     {
         $template = <<<'TWIG'
-<div class="d-flex flex-wrap gap-2 mb-2">
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
     {% for family in families %}
         <span class="btn btn-outline-secondary disabled"><i class="{{ family.icon }} me-1" aria-hidden="true"></i>{{ family.one }}</span>
     {% endfor %}
+    {{ call('GlpiPlugin\\Perimetre\\Hint::icon', [help])|raw }}
 </div>
-<div class="form-hint">{{ help }}</div>
 TWIG;
 
         return TemplateRenderer::getInstance()->renderFromStringTemplate($template, [

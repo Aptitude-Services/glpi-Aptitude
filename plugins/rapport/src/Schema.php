@@ -542,19 +542,19 @@ class Schema
     private static function renderField(array $field, mixed $value): string
     {
         $id    = 'rapport_' . $field['key'];
-        $label = htmlescape($field['label']) . (!empty($field['required']) ? ' <span class="text-danger">*</span>' : '');
-        $help  = isset($field['help']) ? '<div class="form-text">' . htmlescape($field['help']) . '</div>' : '';
+        $label = htmlescape($field['label']) . (!empty($field['required']) ? ' <span class="text-danger">*</span>' : '')
+            . (isset($field['help']) ? Hint::icon($field['help']) : '');
         $name  = 'data[' . $field['key'] . ']';
 
         if ($field['type'] === 'table') {
             // Champ caché : un tableau dont on a supprimé toutes les lignes est bien enregistré vide.
             return '<div class="col-12 mb-3"><div class="form-label fw-bold">' . $label . '</div>'
                 . '<input type="hidden" name="' . htmlescape($name) . '" value="">'
-                . self::renderTable($field, is_array($value) ? $value : []) . $help . '</div>';
+                . self::renderTable($field, is_array($value) ? $value : []) . '</div>';
         }
         $col = $field['type'] === 'textarea' ? 'col-12' : 'col-md-6 col-lg-4';
         return '<div class="' . $col . ' mb-3"><label class="form-label" for="' . htmlescape($id) . '">' . $label . '</label>'
-            . self::renderInput($field, $name, $value, $id) . $help . '</div>';
+            . self::renderInput($field, $name, $value, $id) . '</div>';
     }
 
     /** @param array<string, mixed> $field */

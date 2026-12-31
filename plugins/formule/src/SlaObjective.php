@@ -360,12 +360,12 @@ class SlaObjective extends CommonGLPI
         echo '</div>';
         // Pause : même présentation, facultative.
         echo '<div class="d-flex flex-wrap align-items-center gap-3 mb-2" role="group" aria-labelledby="' . $uid . '_break">';
-        echo '<span class="fw-medium formule-sla-label" id="' . $uid . '_break">' . htmlescape(__('Pause', 'formule')) . '</span>';
+        echo '<span class="fw-medium formule-sla-label" id="' . $uid . '_break">' . htmlescape(__('Pause', 'formule'))
+            . Hint::icon(__('Non comptée dans les délais. Laissez vide s\'il n\'y en a pas.', 'formule')) . '</span>';
         echo '<label class="form-label m-0" for="' . $uid . '_break_begin">' . htmlescape(__('De', 'formule')) . '</label>';
         echo '<input type="time" class="form-control w-auto" id="' . $uid . '_break_begin" name="break_begin" value="' . htmlescape($settings['break_begin']) . '"' . $disabled . '>';
         echo '<label class="form-label m-0" for="' . $uid . '_break_end">' . htmlescape(__('à', 'formule')) . '</label>';
         echo '<input type="time" class="form-control w-auto" id="' . $uid . '_break_end" name="break_end" value="' . htmlescape($settings['break_end']) . '"' . $disabled . '>';
-        echo '<span class="text-muted">' . htmlescape(__('Non comptée dans les délais. Laissez vide s\'il n\'y en a pas.', 'formule')) . '</span>';
         echo '</div>';
         echo '<fieldset class="d-flex flex-wrap align-items-center gap-3 m-0">';
         echo '<legend class="fw-medium formule-sla-label float-none w-auto fs-4 m-0">' . htmlescape(__('Jours ouvrés', 'formule')) . '</legend>';

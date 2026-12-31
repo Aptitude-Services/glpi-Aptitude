@@ -382,8 +382,8 @@ class PluginCustombrandingAssettypes
             echo $form;
             echo '<div class="row g-3 py-3 mt-3 border-top">';
             echo '<div class="col-12 col-lg-3">';
-            echo '<div class="form-label fw-bold mb-1">' . $e(__('Added types', 'custombranding')) . '</div>';
-            echo '<div class="small text-muted">' . $e(__('Shared by all the clients. The types provided by GLPI cannot be deleted: uncheck them to hide them.', 'custombranding')) . '</div>';
+            echo '<div class="form-label fw-bold mb-0">' . $e(__('Added types', 'custombranding'))
+                . PluginCustombrandingToolbox::hint(__('Shared by all the clients. The types provided by GLPI cannot be deleted: uncheck them to hide them.', 'custombranding')) . '</div>';
             echo '</div>';
             echo '<div class="col-12 col-lg-9"><ul class="list-unstyled mb-0">';
             foreach ($definitions as $definition) {
@@ -425,8 +425,7 @@ class PluginCustombrandingAssettypes
         echo $form;
         echo '<div class="row g-3 py-3 border-top' . ($definitions === [] ? ' mt-3' : '') . '">';
         echo '<div class="col-12 col-lg-3">';
-        echo '<div class="form-label fw-bold mb-1">' . $e(__('New type', 'custombranding')) . '</div>';
-        echo '<div class="small text-muted">' . $e(
+        echo '<div class="form-label fw-bold mb-0">' . $e(__('New type', 'custombranding')) . PluginCustombrandingToolbox::hint(
             $entities_id === 0
                 ? __('For equipment that fits no type of the list. Visible to all the clients.', 'custombranding')
                 : __('For equipment that fits no type of the list. Visible to this client only: check it on the form of another client to show it there too.', 'custombranding')

@@ -1231,12 +1231,6 @@ a.cb-assets-kind:hover {
     opacity: 0.45;
 }
 
-.cb-note {
-    margin: 12px 0 0;
-    color: var(--cb-muted);
-    font-size: 0.8rem;
-}
-
 @media (max-width: 767.98px) {
     .cb-tickets {
         padding: 16px;

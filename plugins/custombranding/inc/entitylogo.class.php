@@ -385,9 +385,9 @@ class PluginCustombrandingEntitylogo extends CommonGLPI
         echo '<div class="row g-3 align-items-center py-3 border-bottom">';
 
         echo '<div class="col-12 col-lg-3">';
-        echo '<label class="form-label fw-bold mb-1" for="' . PluginCustombrandingToolbox::e($id) . '">'
-            . PluginCustombrandingToolbox::e($meta['label']) . '</label>';
-        echo '<div class="small text-muted">' . PluginCustombrandingToolbox::e($meta['help']) . '</div>';
+        echo '<label class="form-label fw-bold mb-0" for="' . PluginCustombrandingToolbox::e($id) . '">'
+            . PluginCustombrandingToolbox::e($meta['label'])
+            . PluginCustombrandingToolbox::hint(PluginCustombrandingImage::getHint($meta)) . '</label>';
         echo '</div>';
 
         echo '<div class="col-12 col-md-5 col-lg-4">';
@@ -408,11 +408,6 @@ class PluginCustombrandingEntitylogo extends CommonGLPI
             echo '<input type="file" class="form-control" id="' . PluginCustombrandingToolbox::e($id) . '" name="'
                 . PluginCustombrandingToolbox::e($slot) . '" accept="'
                 . PluginCustombrandingToolbox::e('.' . implode(',.', $meta['extensions'])) . '">';
-            echo '<div class="small text-muted mt-1">' . PluginCustombrandingToolbox::e(sprintf(
-                __('%1$s – max. %2$s', 'custombranding'),
-                strtoupper(implode(', ', $meta['extensions'])),
-                Toolbox::getSize($meta['max_size'])
-            )) . '</div>';
             if ($own !== null) {
                 echo '<label class="form-check mt-2 mb-0">'
                     . '<input type="checkbox" class="form-check-input" name="delete_' . PluginCustombrandingToolbox::e($slot) . '" value="1">'

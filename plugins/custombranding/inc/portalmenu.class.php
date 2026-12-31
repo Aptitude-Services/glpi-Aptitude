@@ -181,10 +181,9 @@ class PluginCustombrandingPortalmenu
         echo '<input type="hidden" name="' . self::SECTION . '_form" value="1">';
         echo '<div class="row g-3 py-2">';
         echo '<div class="col-12 col-lg-4">';
-        echo '<div class="form-label fw-bold mb-1" id="' . PluginCustombrandingToolbox::e($id . '_title') . '">'
-            . PluginCustombrandingToolbox::e(__('Entries hidden from the menu', 'custombranding')) . '</div>';
-        echo '<div class="small text-muted">'
-            . PluginCustombrandingToolbox::e(__('For client accounts. Access rights do not change.', 'custombranding')) . '</div>';
+        echo '<div class="form-label fw-bold mb-0" id="' . PluginCustombrandingToolbox::e($id . '_title') . '">'
+            . PluginCustombrandingToolbox::e(__('Entries hidden from the menu', 'custombranding'))
+            . PluginCustombrandingToolbox::hint(__('For client accounts. Access rights do not change.', 'custombranding')) . '</div>';
         echo '</div>';
 
         echo '<div class="col-12 col-lg-8"><div class="row g-1">';

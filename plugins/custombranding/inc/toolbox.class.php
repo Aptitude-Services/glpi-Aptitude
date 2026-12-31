@@ -258,6 +258,28 @@ class PluginCustombrandingToolbox
     }
 
     /**
+     * Explication d'un libellé : petite icône, texte au survol, au clavier ou au toucher.
+     *
+     * Le texte est dans « title », pas dans « data-bs-title » : GLPI prépare les nouvelles
+     * info-bulles à chaque requête Ajax, et ne saute que celles dont il a déjà retiré « title ».
+     *
+     * @param string $text texte brut ; vide : pas d'icône
+     *
+     * @return string
+     */
+    public static function hint(string $text): string
+    {
+        if ($text === '') {
+            return '';
+        }
+        // Dans un <label>, toucher l'icône ne doit pas activer le champ.
+        return ' <span class="text-muted ms-1" tabindex="0" role="img" onclick="event.preventDefault()"'
+            . ' aria-label="' . self::e($text) . '" title="' . self::e($text) . '"'
+            . ' data-bs-toggle="tooltip" data-bs-trigger="hover focus" data-bs-placement="top">'
+            . '<i class="ti ti-info-circle" aria-hidden="true"></i></span>';
+    }
+
+    /**
      * Bouton « Revenir aux réglages d'origine » d'une carte de cases à cocher : coche les cases
      * d'origine et décoche les autres. Rien n'est enregistré avant « Sauvegarder ».
      *

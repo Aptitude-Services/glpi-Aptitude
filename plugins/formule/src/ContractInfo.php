@@ -117,8 +117,13 @@ class ContractInfo extends CommonDBChild
     {
         $status = ContractStatus::of($contract);
         $last   = ContractStatus::lastDay($contract);
+        if ($last === null) {
+            // Ce qui manque se lit au survol de la pastille.
+            return '<span tabindex="0" data-bs-toggle="tooltip" data-bs-trigger="hover focus" title="'
+                . htmlescape(__('Renseignez la date de début, puis la durée ou la date de fin.', 'formule')) . '">'
+                . ContractStatus::badge($status) . '</span>';
+        }
         $text   = match (true) {
-            $last === null                             => __('Renseignez la date de début, puis la durée ou la date de fin.', 'formule'),
             ContractStatus::isTacit($contract)         => sprintf(__('Tacite reconduction, période en cours jusqu\'au %s inclus', 'formule'), Html::convDate($last)),
             $status === ContractStatus::EXPIRED        => sprintf(__('Terminé le %s', 'formule'), Html::convDate($last)),
             $status === ContractStatus::UPCOMING       => sprintf(__('Du %1$s au %2$s inclus', 'formule'), Html::convDate($contract['begin_date']), Html::convDate($last)),

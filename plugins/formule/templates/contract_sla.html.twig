@@ -15,7 +15,7 @@
             <div class="fw-bold">{{ coverage }}</div>
          </div>
          <div class="col-md-4">
-            <div class="text-muted small">{{ __("Heures d'intervention", 'formule') }}</div>
+            <div class="text-muted small">{{ __("Heures d'intervention", 'formule') }}{{ is_8x5 ? call('GlpiPlugin\\Formule\\Hint::icon', [__("Les délais se comptent pendant les heures d'intervention.", 'formule')])|raw : '' }}</div>
             <div class="fw-bold">{{ hours }}</div>
          </div>
       </div>
@@ -44,8 +44,5 @@
             </tbody>
          </table>
       </div>
-      {% if is_8x5 %}
-         <p class="text-muted small mt-3 mb-0">{{ __("Les délais se comptent pendant les heures d'intervention.", 'formule') }}</p>
-      {% endif %}
    </div>
 {% endif %}

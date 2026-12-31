@@ -386,15 +386,11 @@ class PluginCustombrandingTeamprofiles
 
         echo '<div class="card mb-3">';
         echo '<div class="card-header"><h3 class="card-title"><i class="ti ti-users-group me-2"></i>'
-            . $e(__('Team profiles', 'custombranding')) . '</h3></div>';
+            . $e(__('Team profiles', 'custombranding'))
+            . PluginCustombrandingToolbox::hint(__('Hiding a menu does not change the rights of the profile.', 'custombranding')) . '</h3></div>';
         echo '<div class="card-body">';
         echo '<input type="hidden" name="' . self::SECTION . '_form" value="1">';
-        echo '<p class="text-muted mb-2">' . $e(__('Hiding a menu does not change the rights of the profile. "Own tickets only": tickets assigned to the user or their groups, and tickets they opened or follow. A ticket assigned to nobody is only seen by the profiles that see all tickets.', 'custombranding')) . '</p>';
         $has_contracts = PluginCustombrandingTeamcontracts::isAvailable();
-        if ($has_contracts) {
-            echo '<p class="text-muted mb-2">' . $e(__('"Own contracts only": the contracts whose "Person in charge" field names the user. The profile still needs the right to read contracts.', 'custombranding')) . '</p>';
-            echo '<p class="text-muted mb-2">' . $e(__('"One client at a time": the user first chooses one of their clients, then their whole screen is about this client only. Their clients: those with a contract they are in charge of, or with an open ticket assigned to them.', 'custombranding')) . '</p>';
-        }
 
         $columns = [
             'admin'       => sprintf(__('Hide "%s"', 'custombranding'), __('Administration')),
@@ -405,10 +401,15 @@ class PluginCustombrandingTeamprofiles
             $columns['own_contracts'] = __('Own contracts only', 'custombranding');
             $columns['one_client']    = __('One client at a time', 'custombranding');
         }
+        $hints = [
+            'own_tickets'   => __('Tickets assigned to the user or their groups, and tickets they opened or follow. A ticket assigned to nobody is only seen by the profiles that see all tickets.', 'custombranding'),
+            'own_contracts' => __('Contracts whose "Person in charge" field names the user. The profile still needs the right to read contracts.', 'custombranding'),
+            'one_client'    => __('The user first chooses one of their clients, then their whole screen is about this client only. Their clients: those with a contract they are in charge of, or with an open ticket assigned to them.', 'custombranding'),
+        ];
         echo '<div class="table-responsive"><table class="table table-sm table-vcenter mb-0"><thead><tr>';
         echo '<th scope="col">' . $e(_n('Profile', 'Profiles', 1)) . '</th>';
-        foreach ($columns as $label) {
-            echo '<th scope="col" class="text-center">' . $e($label) . '</th>';
+        foreach ($columns as $key => $label) {
+            echo '<th scope="col" class="text-center">' . $e($label) . PluginCustombrandingToolbox::hint($hints[$key] ?? '') . '</th>';
         }
         echo '</tr></thead><tbody>';
         foreach (self::getProfiles() as $id => $name) {

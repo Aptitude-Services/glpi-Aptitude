@@ -175,8 +175,7 @@ class Renderer
                 . '<h3>' . self::e(__('Respect des engagements (SLA)', 'rapport')) . '</h3>' . self::slaTable($s['sla'] ?? [])
                 . self::ticketSolutions($s['solutions'] ?? []);
         } else {
-            $html .= self::grid(self::parties($content))
-                . '<p class="rp-note">' . self::e(__('Les équipements du contrat et les contrôles standard actifs ont été repris à la création du rapport ; ils restent modifiables ci-dessous.', 'rapport')) . '</p>';
+            $html .= self::grid(self::parties($content));
         }
         return $html . '</div>';
     }

@@ -248,15 +248,13 @@ class ContractOffer extends CommonDBTM
         $formula_quota = TicketQuota::getFormulaLimit($contract->fields);
         $limit         = TicketQuota::getLimit($contract->fields);
         $quota         = $canedit ? ($offer->fields['ticket_quota'] ?? null) : $limit;
-        echo '<div class="col-md-4"><label class="form-label text-muted small" for="formule_quota">' . htmlescape(__('Forfait de tickets', 'formule')) . '</label>';
+        echo '<div class="col-md-4"><label class="form-label text-muted small" for="formule_quota">' . htmlescape(__('Forfait de tickets', 'formule'))
+            . ($canedit ? Hint::icon(__('Vide = forfait de la formule.', 'formule')) : '') . '</label>';
         echo '<input type="number" min="0" class="form-control" id="formule_quota" name="ticket_quota" value="'
             . htmlescape((string) ($quota ?? '')) . '" placeholder="' . htmlescape($formula_quota === null ? __('Illimité', 'formule') : (string) $formula_quota) . '"' . $disabled . '>';
         if ($limit !== null) {
             $used = TicketQuota::countTickets($contract->fields);
             echo '<div class="form-text">' . htmlescape(sprintf(__('Utilisés : %1$d, restants : %2$d', 'formule'), $used, max(0, $limit - $used))) . '</div>';
-        }
-        if ($canedit) {
-            echo '<div class="form-text">' . htmlescape(__('Vide = forfait de la formule.', 'formule')) . '</div>';
         }
         echo '</div>';
         echo '</div></div>';
@@ -271,11 +269,11 @@ class ContractOffer extends CommonDBTM
         } else {
             $help = __('Contenu du contrat = critères de la formule + suppléments − exclusions. Seul un super-administrateur peut le personnaliser.', 'formule');
         }
-        echo '<div class="alert alert-info mb-3"><i class="ti ti-info-circle me-1"></i>' . htmlescape($help) . '</div>';
         echo CriteriaBoard::render(Criterion::getBoardCatalog(), $content['final'], [
             'canedit'    => $canedit,
             'can_add'    => Criterion::canCreate(),
             'title'      => __('Critères & prestations du contrat', 'formule'),
+            'help'       => $help,
             'add_hint'   => __('Le critère est ajouté au catalogue et en supplément de ce contrat à l\'enregistrement.', 'formule'),
             'in_formula' => $content['included'],
         ]);

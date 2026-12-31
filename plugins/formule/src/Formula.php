@@ -136,10 +136,10 @@ class Formula extends CommonDBTM
         ]);
         echo '</div>';
 
-        echo '<div class="col-md-4"><label class="form-label" for="formule_quota">' . htmlescape(__('Forfait de tickets', 'formule')) . '</label>';
+        echo '<div class="col-md-4"><label class="form-label" for="formule_quota">' . htmlescape(__('Forfait de tickets', 'formule'))
+            . Hint::icon(__('Pour tous les contrats de cette formule, sauf forfait saisi sur le contrat ; vide = illimité.', 'formule')) . '</label>';
         echo '<input type="number" min="0" class="form-control" id="formule_quota" name="ticket_quota" value="'
-            . htmlescape((string) ($formula['ticket_quota'] ?? '')) . '" placeholder="' . htmlescape(__('Illimité', 'formule')) . '"' . $disabled . '>';
-        echo '<div class="form-text">' . htmlescape(__('Pour tous les contrats de cette formule, sauf forfait saisi sur le contrat ; vide = illimité.', 'formule')) . '</div></div>';
+            . htmlescape((string) ($formula['ticket_quota'] ?? '')) . '" placeholder="' . htmlescape(__('Illimité', 'formule')) . '"' . $disabled . '></div>';
 
         // Interrupteur : la case cachée envoie 0 quand il est éteint.
         $is_active = (int) ($formula['is_active'] ?? 1);

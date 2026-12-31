@@ -408,8 +408,7 @@ class PluginCustombrandingClienttypes extends CommonGLPI
 
         echo '<div class="row g-3 py-3 border-bottom">';
         echo '<div class="col-12 col-lg-3">';
-        echo '<div class="form-label fw-bold mb-1" id="custombranding_types_label">' . $e(__('Types visible to the client', 'custombranding')) . '</div>';
-        echo '<div class="small text-muted">' . $e(
+        echo '<div class="form-label fw-bold mb-0" id="custombranding_types_label">' . $e(__('Types visible to the client', 'custombranding')) . PluginCustombrandingToolbox::hint(
             $is_root
                 ? __('"Assets" menu of the administrators of the clients that do not have their own setting.', 'custombranding')
                 : __('"Assets" menu of the administrators of this client.', 'custombranding')

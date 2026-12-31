@@ -69,11 +69,6 @@
     margin: 0;
 }
 
-.cb-ci-later {
-    margin: .625rem 0 0;
-    color: var(--tblr-secondary);
-}
-
 .cb-ci-note {
     margin: .625rem 0;
     color: var(--tblr-warning-text-emphasis, #8a5a00);

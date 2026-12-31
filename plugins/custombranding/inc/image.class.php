@@ -154,7 +154,7 @@ class PluginCustombrandingImage
             ],
             'login_background' => [
                 __('Login page background', 'custombranding'),
-                __('Full screen.', 'custombranding'),
+                '',
             ],
             'login_illustration' => [
                 __('Login page illustration', 'custombranding'),
@@ -174,6 +174,22 @@ class PluginCustombrandingImage
             ];
         }
         return $slots;
+    }
+
+    /**
+     * Explication d'un emplacement : où il s'affiche, formats et taille acceptés.
+     *
+     * @param array $meta Emplacement (getSlots())
+     *
+     * @return string texte brut
+     */
+    public static function getHint(array $meta): string
+    {
+        return trim($meta['help'] . ' ' . sprintf(
+            __('%1$s – max. %2$s', 'custombranding'),
+            strtoupper(implode(', ', $meta['extensions'])),
+            Toolbox::getSize($meta['max_size'])
+        ));
     }
 
     /**

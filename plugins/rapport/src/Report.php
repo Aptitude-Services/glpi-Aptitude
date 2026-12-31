@@ -1280,12 +1280,15 @@ class Report extends CommonDBTM
     {
         $type = (string) $this->fields['type'];
 
-        echo '<form method="post" action="' . htmlescape(self::getFormURL()) . '">';
+        echo '<form method="post" action="' . htmlescape(self::getFormURL()) . '" data-rapport-edit>';
         echo '<input type="hidden" name="id" value="' . (int) $this->getID() . '">';
 
         // Données reprises automatiquement (lecture seule).
         echo '<div class="card mb-3"><div class="card-header"><h4 class="card-title">'
-            . htmlescape(__('Repris automatiquement', 'rapport')) . '</h4></div><div class="card-body">'
+            . htmlescape(__('Repris automatiquement', 'rapport'))
+            . ($type === self::TYPE_PREVENTIF
+                ? Hint::icon(__('Les équipements du contrat et les contrôles standard actifs ont été repris à la création du rapport ; ils restent modifiables ci-dessous.', 'rapport'))
+                : '') . '</h4></div><div class="card-body">'
             . Renderer::autoBlock($this->getContent()) . '</div></div>';
 
         echo '<div class="card mb-3"><div class="card-body"><label class="form-label" for="rapport_name">'
@@ -1301,10 +1304,11 @@ class Report extends CommonDBTM
     }
 
     /** Destinataires de l'envoi et adresses supplémentaires (validation et renvoi). */
-    private function recipientFields(string $button): string
+    private function recipientFields(string $button, string $hint = ''): string
     {
         $contacts = NotificationTargetReport::describeClientContacts($this);
-        return '<div class="mb-1 small text-muted">' . htmlescape(sprintf(__('Destinataires : %s', 'rapport'), $contacts !== '' ? $contacts : __('aucun contact client configuré', 'rapport'))) . '</div>'
+        return '<div class="mb-1 small text-muted">' . htmlescape(sprintf(__('Destinataires : %s', 'rapport'), $contacts !== '' ? $contacts : __('aucun contact client configuré', 'rapport')))
+            . ($hint === '' ? '' : Hint::icon($hint)) . '</div>'
             . '<div class="input-group"><input class="form-control" name="emails" style="min-width:18rem" value="' . htmlescape(str_replace("\n", ', ', (string) $this->fields['sent_to'])) . '" placeholder="'
             . htmlescape(__('Adresses supplémentaires (facultatif)', 'rapport')) . '">' . $button . '</div>';
     }
@@ -1335,9 +1339,11 @@ class Report extends CommonDBTM
                 $blocks[] = $form('<button class="btn btn-outline-secondary" name="refresh" value="1"><i class="ti ti-refresh me-1"></i>'
                     . htmlescape(__('Reprendre la chronologie du ticket', 'rapport')) . '</button>');
             }
-            $blocks[] = $form('<button class="btn btn-warning" name="submit_report" value="1"><i class="ti ti-send me-1"></i>'
-                . htmlescape(__('Soumettre à validation', 'rapport')) . '</button>'
-                . '<div class="form-text">' . htmlescape(__('Enregistrez d\'abord vos dernières saisies.', 'rapport') . ' ' . $this->reviewerHint()) . '</div>');
+            $blocks[] = $form(
+                '<button class="btn btn-warning" name="submit_report" value="1"><i class="ti ti-send me-1"></i>'
+                . htmlescape(__('Soumettre à validation', 'rapport')) . '</button>' . Hint::icon($this->reviewerHint()),
+                ' data-rapport-unsaved="' . htmlescape(__('Vos dernières saisies ne sont pas enregistrées et seront perdues. Soumettre quand même ?', 'rapport')) . '"'
+            );
             if ($this->canPurgeItem()) {
                 $blocks[] = $form(
                     '<button class="btn btn-outline-danger" name="purge" value="1"><i class="ti ti-trash me-1"></i>'
@@ -1349,11 +1355,13 @@ class Report extends CommonDBTM
 
         if ($status === self::STATUS_SUBMITTED) {
             if ($this->canValidate()) {
-                $blocks[] = $form($this->recipientFields('<button class="btn btn-success" name="validate_report" value="1"><i class="ti ti-check me-1"></i>'
-                    . htmlescape(__('Valider et envoyer au client', 'rapport')) . '</button>')
-                    . ($this->fields['type'] === self::TYPE_CURATIF
-                        ? '<div class="form-text">' . htmlescape(__('Le ticket résolu est clos en même temps, sans attendre le client.', 'rapport')) . '</div>'
-                        : ''));
+                $blocks[] = $form($this->recipientFields(
+                    '<button class="btn btn-success" name="validate_report" value="1"><i class="ti ti-check me-1"></i>'
+                    . htmlescape(__('Valider et envoyer au client', 'rapport')) . '</button>',
+                    $this->fields['type'] === self::TYPE_CURATIF
+                        ? __('Le ticket résolu est clos en même temps, sans attendre le client.', 'rapport')
+                        : ''
+                ));
                 $blocks[] = $form('<div class="input-group"><input class="form-control" name="rejection_comment" required style="min-width:18rem" placeholder="'
                     . htmlescape(__('Motif de la correction demandée', 'rapport')) . '"><button class="btn btn-outline-danger" name="reject_report" value="1">'
                     . htmlescape(__('Demander une correction', 'rapport')) . '</button></div>');
@@ -1387,6 +1395,17 @@ class Report extends CommonDBTM
                     if (!window.confirm(form.getAttribute('data-rapport-confirm'))) { event.preventDefault(); }
                 });
             });
+            // Rapport soumis sans avoir enregistré les dernières saisies : elles seraient perdues.
+            (function () {
+                var edit = document.querySelector('form[data-rapport-edit]');
+                var send = document.querySelector('form[data-rapport-unsaved]');
+                if (!edit || !send) { return; }
+                var read = function () { return new URLSearchParams(new FormData(edit)).toString(); };
+                var saved = read();
+                send.addEventListener('submit', function (event) {
+                    if (read() !== saved && !window.confirm(send.getAttribute('data-rapport-unsaved'))) { event.preventDefault(); }
+                });
+            })();
         JS);
     }
 
@@ -1442,9 +1461,9 @@ class Report extends CommonDBTM
             echo '<p class="text-muted mb-0">' . htmlescape(__('Aucun ticket pris en compte sans rapport curatif.', 'rapport')) . '</p>';
             return;
         }
-        echo '<label class="form-label">' . htmlescape(Ticket::getTypeName(1)) . '</label>';
+        echo '<label class="form-label">' . htmlescape(Ticket::getTypeName(1))
+            . Hint::icon(__('Le contrat est repris automatiquement : celui du ticket, sinon celui qui couvre son équipement (onglet « Éléments » du contrat).', 'rapport')) . '</label>';
         Dropdown::showFromArray('tickets_id', $tickets, ['width' => '100%', 'display_emptychoice' => true]);
-        echo '<div class="form-text mb-2">' . htmlescape(__('Le contrat est repris automatiquement : celui du ticket, sinon celui qui couvre son équipement (onglet « Éléments » du contrat).', 'rapport')) . '</div>';
         echo self::createButton('');
     }
 
@@ -1584,7 +1603,8 @@ class Report extends CommonDBTM
             return;
         }
 
-        echo '<p class="text-muted">' . htmlescape(__('Aucun rapport curatif pour ce ticket. Un ticket n\'est compté dans le trimestriel que si son rapport curatif est validé.', 'rapport')) . '</p>';
+        echo '<p class="text-muted">' . htmlescape(__('Aucun rapport curatif pour ce ticket.', 'rapport'))
+            . Hint::icon(__('Un ticket n\'est compté dans le trimestriel que si son rapport curatif est validé.', 'rapport')) . '</p>';
         if (!self::canCreate()) {
             echo '</div>';
             return;

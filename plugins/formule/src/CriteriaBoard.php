@@ -32,7 +32,7 @@ final class CriteriaBoard
      * @param list<array{id:int, name:string, criteria:list<array{id:int, code:string, name:string, comment:string}>}> $catalog
      *        catégories et critères actifs (Criterion::getBoardCatalog())
      * @param int[] $checked identifiants des critères cochés
-     * @param array{canedit:bool, can_add:bool, title:string, add_hint:string, in_formula?:int[]} $options
+     * @param array{canedit:bool, can_add:bool, title:string, help?:string, add_hint:string, in_formula?:int[]} $options
      *
      * @return string HTML (avec son style et son script)
      */
@@ -61,7 +61,7 @@ final class CriteriaBoard
 
         // En-tête : titre, total, recherche.
         $html .= '<div class="card-header formule-board-head">'
-            . '<h3 class="card-title mb-0">' . htmlescape($options['title']) . '</h3>'
+            . '<h3 class="card-title mb-0">' . htmlescape($options['title']) . (isset($options['help']) ? Hint::icon($options['help']) : '') . '</h3>'
             . '<span class="badge bg-secondary-lt ms-2" data-formule-total></span>'
             . '<div class="ms-auto formule-board-search">'
             . '<input type="search" class="form-control form-control-sm" data-formule-search autocomplete="off"'
@@ -100,7 +100,8 @@ final class CriteriaBoard
             if ($can_add) {
                 $html .= '<div class="card-footer formule-cat-foot">'
                     . '<div data-formule-new-list></div>'
-                    . '<button type="button" class="btn btn-sm btn-ghost-secondary" data-formule-add data-category="' . (int) $category['id'] . '">'
+                    . '<button type="button" class="btn btn-sm btn-ghost-secondary" data-formule-add data-category="' . (int) $category['id'] . '"'
+                    . ' title="' . htmlescape($options['add_hint']) . '" data-bs-toggle="tooltip">'
                     . '<i class="ti ti-plus me-1"></i>' . htmlescape(__('Ajouter un critère', 'formule')) . '</button>'
                     . '</div>';
             }
@@ -122,7 +123,6 @@ final class CriteriaBoard
                 . '</div>'
                 . '<input type="text" class="form-control form-control-sm mt-1" name="new_criteria[__K__][comment]"'
                 . ' placeholder="' . htmlescape(__('Description (facultatif)', 'formule')) . '">'
-                . '<div class="form-text mt-1">' . htmlescape($options['add_hint']) . '</div>'
                 . '</div>'
                 . '</template>';
         }
@@ -149,7 +149,7 @@ final class CriteriaBoard
 
         $html .= '<span class="formule-item-name">' . htmlescape($criterion['name']);
         if ($criterion['comment'] !== '') {
-            $html .= ' <i class="ti ti-info-circle text-muted" title="' . htmlescape($criterion['comment']) . '"></i>';
+            $html .= ' <i class="ti ti-info-circle text-muted" title="' . htmlescape($criterion['comment']) . '" data-bs-toggle="tooltip"></i>';
         }
         $html .= '</span>';
 

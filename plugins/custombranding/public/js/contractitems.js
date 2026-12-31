@@ -198,7 +198,7 @@
             note.hidden = !too_many && !other;
             note.textContent = too_many ? format(t.max, max) : (other ? t.other : '');
 
-            count.textContent = selected.size > 0 ? format(t.selected, selected.size) : (items.length > 0 ? t.hint : '');
+            count.textContent = selected.size > 0 ? format(t.selected, selected.size) : '';
             confirm.textContent = selected.size > 0 ? format(t.confirm, selected.size) : t.add;
             confirm.disabled = busy || too_many || selected.size === 0;
         }
@@ -384,9 +384,12 @@
         }
 
         var head = el('div', 'cb-ci-head');
-        head.appendChild(el('span', '', format(t.count, items.length)));
+        var count = el('span', '', format(t.count, items.length));
+        count.insertAdjacentHTML('beforeend', t.later);
+        head.appendChild(count);
         head.appendChild(add);
         body.appendChild(head);
+        window.initTooltips(head);
 
         var table = el('table', 'table card-table');
         var titles = table.createTHead().insertRow();
@@ -416,7 +419,6 @@
         var wrapper = el('div', 'cb-ci-table table-responsive');
         wrapper.appendChild(table);
         body.appendChild(wrapper);
-        body.appendChild(el('p', 'cb-ci-later', t.later));
     }
 
     function addToForm(root) {

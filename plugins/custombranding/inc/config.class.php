@@ -222,7 +222,7 @@ class PluginCustombrandingConfig
             ],
             'color_link' => [
                 __('Link colour', 'custombranding'),
-                __('Links in pages.', 'custombranding'),
+                '',
             ],
             'color_menu_bg' => [
                 __('Menu background', 'custombranding'),
@@ -230,7 +230,7 @@ class PluginCustombrandingConfig
             ],
             'color_menu_fg' => [
                 __('Menu text', 'custombranding'),
-                __('Including icons.', 'custombranding'),
+                '',
             ],
             'color_login_bg' => [
                 __('Login page background colour', 'custombranding'),
@@ -608,11 +608,9 @@ class PluginCustombrandingConfig
 
         echo '<div class="card mb-3">';
         echo '<div class="card-header"><h3 class="card-title"><i class="ti ti-palette me-2"></i>'
-            . PluginCustombrandingToolbox::e(__('Colours', 'custombranding')) . '</h3></div>';
+            . PluginCustombrandingToolbox::e(__('Colours', 'custombranding'))
+            . PluginCustombrandingToolbox::hint(__('Disabled colours follow the user palette.', 'custombranding')) . '</h3></div>';
         echo '<div class="card-body">';
-        echo '<p class="text-muted mb-0">' . PluginCustombrandingToolbox::e(
-            __('Disabled colours follow the user palette.', 'custombranding')
-        ) . '</p>';
         foreach (self::getColorFields() as $key => $field) {
             self::showColorField($key, $field);
         }
@@ -873,9 +871,9 @@ class PluginCustombrandingConfig
         echo '<div class="row g-3 align-items-center py-3 border-bottom">';
 
         echo '<div class="col-12 col-lg-4">';
-        echo '<label class="form-label fw-bold mb-1" for="' . PluginCustombrandingToolbox::e($id) . '">'
-            . PluginCustombrandingToolbox::e($meta['label']) . '</label>';
-        echo '<div class="small text-muted">' . PluginCustombrandingToolbox::e($meta['help']) . '</div>';
+        echo '<label class="form-label fw-bold mb-0" for="' . PluginCustombrandingToolbox::e($id) . '">'
+            . PluginCustombrandingToolbox::e($meta['label'])
+            . PluginCustombrandingToolbox::hint(PluginCustombrandingImage::getHint($meta)) . '</label>';
         echo '</div>';
 
         echo '<div class="col-12 col-md-5 col-lg-3">';
@@ -899,11 +897,6 @@ class PluginCustombrandingConfig
         echo '<input type="file" class="form-control" id="' . PluginCustombrandingToolbox::e($id) . '" name="'
             . PluginCustombrandingToolbox::e($slot) . '" accept="'
             . PluginCustombrandingToolbox::e('.' . implode(',.', $meta['extensions'])) . '">';
-        echo '<div class="small text-muted mt-1">' . PluginCustombrandingToolbox::e(sprintf(
-            __('%1$s – max. %2$s', 'custombranding'),
-            strtoupper(implode(', ', $meta['extensions'])),
-            Toolbox::getSize($meta['max_size'])
-        )) . '</div>';
         if ($info !== null) {
             echo '<label class="form-check mt-2 mb-0">'
                 . '<input type="checkbox" class="form-check-input" name="delete_' . PluginCustombrandingToolbox::e($slot) . '" value="1">'
@@ -932,9 +925,8 @@ class PluginCustombrandingConfig
         echo '<div class="row g-3 align-items-center py-2 border-bottom">';
 
         echo '<div class="col-12 col-lg-4">';
-        echo '<label class="form-label fw-bold mb-1" for="' . PluginCustombrandingToolbox::e($id) . '">'
-            . PluginCustombrandingToolbox::e($field['label']) . '</label>';
-        echo '<div class="small text-muted">' . PluginCustombrandingToolbox::e($field['help']) . '</div>';
+        echo '<label class="form-label fw-bold mb-0" for="' . PluginCustombrandingToolbox::e($id) . '">'
+            . PluginCustombrandingToolbox::e($field['label']) . PluginCustombrandingToolbox::hint($field['help']) . '</label>';
         echo '</div>';
 
         echo '<div class="col-12 col-lg-8 d-flex align-items-center gap-3">';

@@ -64,7 +64,7 @@ $panel = '<div class="rp-ackpanel" id="reception">';
 if ((string) ($_GET['done'] ?? '') === 'receipt' && $report->isReceived()) {
     $panel .= '<p class="rp-msg" role="status">' . $e(__('Merci : la réception du rapport est enregistrée.', 'rapport')) . '</p>';
 }
-$panel .= '<h2>' . $e(__('Accusé de réception', 'rapport')) . '</h2>';
+$panel .= '<h2>' . $e($report->isReceived() ? __('Accusé de réception', 'rapport') : __('Accusé de réception (facultatif)', 'rapport')) . '</h2>';
 if ($report->isReceived()) {
     $panel .= '<p class="rp-ok">' . $e(sprintf(
         __('Réception confirmée le %1$s par %2$s.', 'rapport'),
@@ -72,8 +72,7 @@ if ($report->isReceived()) {
         (string) $report->fields['received_by']
     )) . '</p>';
 } else {
-    $panel .= '<p class="text-muted">' . $e(__('Facultatif : vous pouvez nous indiquer que vous avez bien reçu ce rapport.', 'rapport')) . '</p>'
-        . '<form method="post" action="' . $e($self) . '">'
+    $panel .= '<form method="post" action="' . $e($self) . '">'
         . '<input type="hidden" name="token" value="' . $e($token) . '">'
         . '<div class="mb-2"><label class="form-label" for="rapport_ack_name">' . $e(__('Votre nom', 'rapport')) . '</label>'
         . '<input class="form-control" id="rapport_ack_name" name="name" maxlength="150" autocomplete="name" value="' . $e($default_name) . '"></div>'
@@ -90,7 +89,6 @@ $head = <<<'CSS'
 .rp-ackpanel h2{font-family:"Space Grotesk",Inter,sans-serif;font-size:22px;margin:0 0 4px}
 .rp-ackpanel p{margin:0 0 10px}
 .rp-ackpanel .mb-2{margin-bottom:12px}
-.rp-ackpanel .text-muted{color:#5B6474}
 .rp-ackpanel .form-label{display:block;font-weight:600;font-size:13px;margin-bottom:4px}
 .rp-ackpanel .form-control{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #C5CBD3;border-radius:6px;font:inherit;color:inherit}
 .rp-ackpanel .rp-btn-alt{font:inherit;font-weight:600;border-radius:6px;padding:10px 18px;cursor:pointer;background:#fff;color:#1B2333;border:1px solid #1B2333}

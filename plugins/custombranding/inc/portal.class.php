@@ -939,15 +939,14 @@ class PluginCustombrandingPortal
             . '<option value="10" selected>10</option><option value="25">25</option><option value="50">50</option>'
             . '</select> ' . self::e(__('per page', 'custombranding')) . '</label>';
         $html .= '<span class="cb-pager-info" data-pager-info aria-live="polite"></span>';
-        $html .= '<nav class="cb-pages" data-pages aria-label="' . self::e(__('Pagination', 'custombranding')) . '"></nav>';
-        $html .= '</div>';
-
         if ($total >= self::MAX_TICKETS) {
-            $html .= '<p class="cb-note">' . self::e(sprintf(
+            $html .= PluginCustombrandingToolbox::hint(sprintf(
                 __('Only the %d most recently updated tickets are shown here. Use the advanced search to find older ones.', 'custombranding'),
                 self::MAX_TICKETS
-            )) . '</p>';
+            ));
         }
+        $html .= '<nav class="cb-pages" data-pages aria-label="' . self::e(__('Pagination', 'custombranding')) . '"></nav>';
+        $html .= '</div>';
 
         $html .= '</div>';
         return $html;

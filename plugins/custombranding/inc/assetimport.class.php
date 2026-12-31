@@ -408,25 +408,26 @@ class PluginCustombrandingAssetimport extends CommonGLPI
             . self::renderStep(
                 1,
                 __('Fill in the template', 'custombranding'),
-                '<p>' . self::e(__('One tab per kind of equipment, one piece of equipment per line. You or the client can fill it in.', 'custombranding')) . '</p>'
-                . '<a class="btn btn-outline-secondary" href="' . self::e(PluginCustombrandingToolbox::getFrontUrl('assetimport.php', ['template' => 1])) . '">'
+                __('One tab per kind of equipment, one piece of equipment per line. You or the client can fill it in.', 'custombranding'),
+                '<a class="btn btn-outline-secondary" href="' . self::e(PluginCustombrandingToolbox::getFrontUrl('assetimport.php', ['template' => 1])) . '">'
                 . '<i class="ti ti-download me-1" aria-hidden="true"></i>' . self::e(__('Download the Excel template', 'custombranding')) . '</a>'
             )
             . self::renderStep(
                 2,
                 __('Choose the client', 'custombranding'),
+                '',
                 '<div class="cb-import__fields">'
                 . '<div><label class="form-label" for="cb-import-entity">' . self::e(__('Client', 'custombranding')) . '</label>'
                 . '<select class="form-select" id="cb-import-entity" name="entities_id" required>' . $options . '</select></div>'
-                . '<div><label class="form-label" for="cb-import-contract">' . self::e(Contract::getTypeName(1)) . '</label>'
-                . '<select class="form-select" id="cb-import-contract" name="contracts_id">' . $contracts . '</select>'
-                . '<small class="form-hint">' . self::e(__('The imported equipment will be attached to it.', 'custombranding')) . '</small></div></div>'
+                . '<div><label class="form-label" for="cb-import-contract">' . self::e(Contract::getTypeName(1))
+                . PluginCustombrandingToolbox::hint(__('The imported equipment will be attached to it.', 'custombranding')) . '</label>'
+                . '<select class="form-select" id="cb-import-contract" name="contracts_id">' . $contracts . '</select></div></div>'
             )
             . self::renderStep(
                 3,
                 __('Send the file', 'custombranding'),
+                __('Nothing is created yet: the next page shows what will be imported.', 'custombranding'),
                 '<input type="file" class="form-control" name="file" required accept=".xlsx" aria-label="' . self::e(__('Excel file (.xlsx)', 'custombranding')) . '">'
-                . '<small class="form-hint">' . self::e(__('Nothing is created yet: the next page shows what will be imported.', 'custombranding')) . '</small>'
             )
             . '</div><div class="card-footer text-end">'
             . '<button type="submit" class="btn btn-primary" name="check" value="1" data-cb-wait="' . self::e(__('Checking…', 'custombranding')) . '">'
@@ -434,10 +435,10 @@ class PluginCustombrandingAssetimport extends CommonGLPI
             . '</div>' . Html::closeForm(false);
     }
 
-    private static function renderStep(int $number, string $title, string $content): string
+    private static function renderStep(int $number, string $title, string $hint, string $content): string
     {
         return '<section class="cb-import__step"><span class="cb-import__number" aria-hidden="true">' . $number . '</span>'
-            . '<div><h3>' . self::e($title) . '</h3>' . $content . '</div></section>';
+            . '<div><h3>' . self::e($title) . PluginCustombrandingToolbox::hint($hint) . '</h3>' . $content . '</div></section>';
     }
 
     private static function renderPreview(array $pending): string
@@ -524,8 +525,8 @@ class PluginCustombrandingAssetimport extends CommonGLPI
             }
         }
         if ($report['rows'] !== []) {
-            $html .= '<h3>' . self::e(__('Lines to check', 'custombranding')) . '</h3>'
-                . '<p>' . self::e(__('Correct them in the file, then import it again: what is already there is not created twice.', 'custombranding')) . '</p>'
+            $html .= '<h3>' . self::e(__('Lines to check', 'custombranding'))
+                . PluginCustombrandingToolbox::hint(__('Correct them in the file, then import it again: what is already there is not created twice.', 'custombranding')) . '</h3>'
                 . self::renderRows($report['rows']);
         }
 

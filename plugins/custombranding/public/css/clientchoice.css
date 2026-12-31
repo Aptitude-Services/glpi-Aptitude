@@ -100,13 +100,6 @@ body:has(> #page > .cb-doors) {
     text-wrap: balance;
 }
 
-.cb-doors__intro p {
-    margin: 8px 0 0;
-    font-size: 16px;
-    line-height: 24px;
-    opacity: 0.85;
-}
-
 .cb-doors__find {
     display: flex;
     flex: 0 1 300px;

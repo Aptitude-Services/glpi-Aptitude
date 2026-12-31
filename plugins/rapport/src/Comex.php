@@ -172,8 +172,6 @@ class Comex extends CommonGLPI
         }
         echo '</select></div>'
             . '<button type="submit" class="btn btn-primary"><i class="ti ti-refresh me-1"></i>' . htmlescape(__('Afficher', 'rapport')) . '</button>'
-            . '<div class="ms-auto text-muted small"><i class="ti ti-lock me-1"></i>'
-            . htmlescape(__('Périmètre : toutes les entités (accès réservé à l\'entité racine)', 'rapport')) . '</div>'
             . '</div></form>';
 
         // Chiffres de base. Un trimestriel sans client final compte pour son ESN.
@@ -199,7 +197,8 @@ class Comex extends CommonGLPI
 
         // Sources.
         echo '<div class="card"><div class="card-header"><h3 class="card-title">'
-            . htmlescape(sprintf(__('Trimestriels validés – %s', 'rapport'), $selected['label'])) . '</h3></div>';
+            . htmlescape(sprintf(__('Trimestriels validés – %s', 'rapport'), $selected['label']))
+            . Hint::icon(__('Trimestriels validés ou envoyés de toutes les entités. PowerPoint : présentation au comité de direction du client, à partir du contenu figé du trimestriel.', 'rapport')) . '</h3></div>';
         if ($sources === []) {
             echo '<div class="card-body text-muted">' . htmlescape(__('Aucun trimestriel validé sur cette période.', 'rapport')) . '</div>';
         } else {
@@ -231,9 +230,7 @@ class Comex extends CommonGLPI
             }
             echo '</tbody></table></div>';
         }
-        echo '<div class="card-footer text-muted small">'
-            . htmlescape(__('Seuls les trimestriels validés ou envoyés sont pris en compte. PowerPoint : présentation au comité de direction du client, construite sur le modèle COMEX à partir du contenu figé du trimestriel.', 'rapport'))
-            . '</div></div>';
+        echo '</div>';
 
         echo '</div>';
     }

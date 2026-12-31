@@ -235,7 +235,7 @@ class EntityScope extends CommonDBTM
     <div class="card">
         <div class="card-header">
             <h3 class="card-title">
-                <i class="ti ti-forms me-2" aria-hidden="true"></i>{{ title }}
+                <i class="ti ti-forms me-2" aria-hidden="true"></i>{{ title }}{{ call('GlpiPlugin\\Perimetre\\Hint::icon', [help])|raw }}
             </h3>
         </div>
         <div class="card-body">
@@ -259,7 +259,7 @@ class EntityScope extends CommonDBTM
                             {{ family.label }}
                             <span class="badge bg-secondary-lt ms-2" title="{{ count_title }}">{{ family.count }}</span>
                             {% if family.hint is not empty %}
-                                <span class="form-hint">{{ family.hint }}</span>
+                                {{ call('GlpiPlugin\\Perimetre\\Hint::icon', [family.hint])|raw }}
                             {% endif %}
                         </span>
                         <span class="form-check form-switch mb-0">
@@ -271,7 +271,6 @@ class EntityScope extends CommonDBTM
                     </label>
                 {% endfor %}
             </div>
-            <div class="form-hint mt-2">{{ help }}</div>
         </div>
         {% if canedit %}
             <div class="card-footer text-end">

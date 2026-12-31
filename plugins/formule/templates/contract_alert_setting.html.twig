@@ -10,6 +10,7 @@
       <div class="card-header">
          <h3 class="card-title">
             <i class="ti ti-calendar-time me-2" aria-hidden="true"></i>{{ __('Quand prévenir avant la fin des contrats', 'formule') }}
+            {{ call('GlpiPlugin\\Formule\\Hint::icon', [__('Appliqué aussitôt aux contrats de cette entité et des sous-entités qui la suivent. Une alerte déjà envoyée ne repart pas. Un contrat déjà entré dans une nouvelle échéance est signalé au prochain passage de la tâche s\'il n\'a encore eu aucune alerte.', 'formule')])|raw }}
          </h3>
       </div>
       <div class="card-body">
@@ -26,7 +27,7 @@
          {% endif %}
 
          <fieldset {{ inherits ? 'disabled' : '' }}>
-            <legend class="form-label">{{ __('Mois avant la fin du contrat', 'formule') }}</legend>
+            <legend class="form-label">{{ __('Mois avant la fin du contrat', 'formule') }}{{ call('GlpiPlugin\\Formule\\Hint::icon', [__('Une case vide n\'est pas utilisée.', 'formule')])|raw }}</legend>
             {# Largeur fixe, et non une colonne de la grille : la case garde la place de deux chiffres et des flèches. #}
             <div class="d-flex flex-wrap gap-2">
                {% for value in months %}
@@ -43,16 +44,11 @@
                   <i class="ti ti-plus" aria-hidden="true"></i>
                </button>
             </div>
-            <div class="form-hint mt-1">{{ __('Une case vide n\'est pas utilisée.', 'formule') }}</div>
             <label class="form-check form-switch mt-3 mb-0">
                <input class="form-check-input" type="checkbox" name="last_day" value="1" {{ last_day ? 'checked' : '' }}>
                <span class="form-check-label">{{ __('Prévenir aussi le dernier jour du contrat', 'formule') }}</span>
             </label>
          </fieldset>
-
-         <div class="form-hint mt-3">
-            {{ __('Appliqué aussitôt aux contrats de cette entité et des sous-entités qui la suivent. Une alerte déjà envoyée ne repart pas. Un contrat déjà entré dans une nouvelle échéance est signalé au prochain passage de la tâche s\'il n\'a encore eu aucune alerte.', 'formule') }}
-         </div>
       </div>
       <div class="card-footer text-end">
          <button type="submit" name="save" value="1" class="btn btn-primary">

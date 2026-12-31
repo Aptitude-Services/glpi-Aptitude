@@ -35,8 +35,7 @@ class PluginCustombrandingClientchoice
 
         $html = '<div class="cb-doors__band">' . self::renderTopbar()
             . '<div class="cb-doors__head"><div class="cb-doors__intro">'
-            . '<h1>' . self::e(__('Which client are you going to?', 'custombranding')) . '</h1>'
-            . '<p>' . self::e(__('Once you are in, your whole screen is about this client only.', 'custombranding')) . '</p></div>';
+            . '<h1>' . self::e(__('Which client are you going to?', 'custombranding')) . '</h1></div>';
         if ($clients !== []) {
             $find  = self::e(__('Find a client', 'custombranding'));
             $html .= '<label class="cb-doors__find"><i class="ti ti-search" aria-hidden="true"></i>'

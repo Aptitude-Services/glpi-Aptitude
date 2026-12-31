@@ -152,12 +152,10 @@ final class Config
         $action  = htmlescape(self::getFormUrl());
 
         echo '<div class="card mx-auto" style="max-width: 760px">';
-        echo '<div class="card-header"><h3 class="card-title">' . __s('Objectifs des indicateurs', 'advanceddashboard') . '</h3></div>';
+        echo '<div class="card-header"><h3 class="card-title">' . __s('Objectifs des indicateurs', 'advanceddashboard')
+            . self::hint(__('Ces objectifs colorent les indicateurs en vert, orange ou rouge. Un minimum : vert à partir de l\'objectif, orange jusqu\'à 10 points en dessous. Un maximum : vert jusqu\'à l\'objectif, orange jusqu\'à 1,5 fois l\'objectif.', 'advanceddashboard'))
+            . '</h3></div>';
         echo '<div class="card-body">';
-        echo '<p class="text-secondary">' . __s(
-            'Ces objectifs colorent les indicateurs en vert, orange ou rouge. Un minimum : vert à partir de l\'objectif, orange jusqu\'à 10 points en dessous. Un maximum : vert jusqu\'à l\'objectif, orange jusqu\'à 1,5 fois l\'objectif.',
-            'advanceddashboard'
-        ) . '</p>';
         echo '<form method="post" action="' . $action . '">';
         foreach (self::getDefinitions() as $key => $definition) {
             $id = 'advdash_' . $key;
@@ -172,6 +170,14 @@ final class Config
         echo '<div class="text-end"><button type="submit" name="update" value="1" class="btn btn-primary">'
             . '<i class="ti ti-device-floppy me-1" aria-hidden="true"></i>' . _sx('button', 'Save') . '</button></div>';
         echo '</form></div></div>';
+    }
+
+    /** Explication d'un libellé : petite icône, texte au survol, au clavier ou au toucher. */
+    private static function hint(string $text): string
+    {
+        return ' <span class="text-muted ms-1" tabindex="0" role="img" aria-label="' . htmlescape($text) . '" title="' . htmlescape($text) . '"'
+            . ' data-bs-toggle="tooltip" data-bs-trigger="hover focus" data-bs-placement="top">'
+            . '<i class="ti ti-info-circle" aria-hidden="true"></i></span>';
     }
 
     public static function getFormUrl(): string

@@ -14,6 +14,7 @@ use CommonGLPI;
 use Html;
 use Profile;
 use Session;
+use Twig\Markup;
 
 /**
  * Onglet « Rapports » dans Administration > Profils :
@@ -72,15 +73,14 @@ class ProfileTab extends CommonGLPI
             ]],
             [
                 'canedit' => $canedit,
-                'title'   => __('Rapports d\'intervention', 'rapport'),
+                'title'   => self::matrixTitle(
+                    __('Rapports d\'intervention', 'rapport'),
+                    $helpdesk
+                        ? __('Le client voit les rapports une fois envoyés : dans l\'onglet « Rapport curatif » de son ticket et dans son menu « Rapports ». Les droits modifiés s\'appliquent à la reconnexion.', 'rapport')
+                        : ''
+                ),
             ]
         );
-
-        if ($helpdesk) {
-            echo '<div class="alert alert-info mt-2 mb-0"><i class="ti ti-info-circle me-1"></i>'
-                . htmlescape(__('Le client voit les rapports une fois envoyés : dans l\'onglet « Rapport curatif » de son ticket et dans son menu « Rapports ». Les droits modifiés s\'appliquent à la reconnexion.', 'rapport'))
-                . '</div>';
-        }
 
         // Le droit COMEX n'a d'effet que si ce profil est attribué sur l'entité racine, en récursif.
         if (!$helpdesk) {
@@ -93,12 +93,12 @@ class ProfileTab extends CommonGLPI
                 ]],
                 [
                     'canedit' => $canedit,
-                    'title'   => __('Synthèse de direction', 'rapport'),
+                    'title'   => self::matrixTitle(
+                        __('Synthèse de direction', 'rapport'),
+                        __('Le COMEX n\'est accessible qu\'aux utilisateurs à qui ce profil est attribué sur l\'entité racine, en récursif, et seulement lorsque l\'entité active est la racine. Ailleurs, il est entièrement masqué.', 'rapport')
+                    ),
                 ]
             );
-            echo '<div class="alert alert-info mt-2 mb-0"><i class="ti ti-info-circle me-1"></i>'
-                . htmlescape(__('Le COMEX n\'est accessible qu\'aux utilisateurs à qui ce profil est attribué sur l\'entité racine, en récursif, et seulement lorsque l\'entité active est la racine. Ailleurs, il est entièrement masqué.', 'rapport'))
-                . '</div>';
         }
 
         if ($canedit) {
@@ -110,5 +110,11 @@ class ProfileTab extends CommonGLPI
         echo '</div>';
 
         return true;
+    }
+
+    /** Titre d'un tableau de droits, avec son icône d'aide (HTML déjà échappé). */
+    private static function matrixTitle(string $title, string $help): Markup
+    {
+        return new Markup(htmlescape($title) . ($help === '' ? '' : Hint::icon($help)), 'UTF-8');
     }
 }

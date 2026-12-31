@@ -113,10 +113,6 @@ msgstr ""
 msgid "All dates"
 msgstr ""
 
-#: inc/config.class.php:354
-msgid "All pages, including login."
-msgstr ""
-
 #: inc/portal.class.php:664
 msgid "All statuses"
 msgstr ""
@@ -291,10 +287,6 @@ msgstr ""
 msgid "Friday"
 msgstr ""
 
-#: inc/image.class.php:147
-msgid "Full screen."
-msgstr ""
-
 #: inc/config.class.php:359 inc/config.class.php:451
 msgid "GLPI default"
 msgstr ""
@@ -352,10 +344,6 @@ msgstr ""
 msgid "Image dimensions must not exceed %1$d × %2$d pixels."
 msgstr ""
 
-#: inc/config.class.php:98
-msgid "Including icons."
-msgstr ""
-
 #: inc/entitylogo.class.php:321
 #, php-format
 msgid "Inherited from %s"
@@ -409,10 +397,6 @@ msgstr ""
 
 #: inc/config.class.php:89
 msgid "Link colour"
-msgstr ""
-
-#: inc/config.class.php:90
-msgid "Links in pages."
 msgstr ""
 
 #: inc/login.class.php:91
@@ -933,7 +917,11 @@ msgid "Team profiles"
 msgstr ""
 
 #: inc/teamprofiles.class.php
-msgid "Hiding a menu does not change the rights of the profile. \"Own tickets only\": tickets assigned to the user or their groups, and tickets they opened or follow. A ticket assigned to nobody is only seen by the profiles that see all tickets."
+msgid "Hiding a menu does not change the rights of the profile."
+msgstr ""
+
+#: inc/teamprofiles.class.php
+msgid "Tickets assigned to the user or their groups, and tickets they opened or follow. A ticket assigned to nobody is only seen by the profiles that see all tickets."
 msgstr ""
 
 #: inc/teamprofiles.class.php
@@ -946,7 +934,7 @@ msgid "Own tickets only"
 msgstr ""
 
 #: inc/teamprofiles.class.php
-msgid "\"Own contracts only\": the contracts whose \"Person in charge\" field names the user. The profile still needs the right to read contracts."
+msgid "Contracts whose \"Person in charge\" field names the user. The profile still needs the right to read contracts."
 msgstr ""
 
 #: inc/teamprofiles.class.php
@@ -1027,10 +1015,6 @@ msgstr ""
 
 #: inc/clientchoice.class.php
 msgid "Which client are you going to?"
-msgstr ""
-
-#: inc/clientchoice.class.php
-msgid "Once you are in, your whole screen is about this client only."
 msgstr ""
 
 #: inc/clientchoice.class.php
@@ -1154,7 +1138,7 @@ msgid "One client at a time"
 msgstr ""
 
 #: inc/teamprofiles.class.php
-msgid "\"One client at a time\": the user first chooses one of their clients, then their whole screen is about this client only. Their clients: those with a contract they are in charge of, or with an open ticket assigned to them."
+msgid "The user first chooses one of their clients, then their whole screen is about this client only. Their clients: those with a contract they are in charge of, or with an open ticket assigned to them."
 msgstr ""
 
 #: inc/clientchoice.class.php
@@ -1775,10 +1759,6 @@ msgstr ""
 
 #: inc/contractitems.class.php
 msgid "Deselect all"
-msgstr ""
-
-#: inc/contractitems.class.php
-msgid "Click the equipment to add."
 msgstr ""
 
 #: inc/contractitems.class.php

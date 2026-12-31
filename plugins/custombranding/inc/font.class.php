@@ -253,10 +253,8 @@ class PluginCustombrandingFont
 
         echo '<div class="row g-3 align-items-center py-2 border-bottom">';
         echo '<div class="col-12 col-lg-4">';
-        echo '<label class="form-label fw-bold mb-1" for="custombranding_font_family">'
+        echo '<label class="form-label fw-bold mb-0" for="custombranding_font_family">'
             . PluginCustombrandingToolbox::e(__('Interface font', 'custombranding')) . '</label>';
-        echo '<div class="small text-muted">'
-            . PluginCustombrandingToolbox::e(__('All pages, including login.', 'custombranding')) . '</div>';
         echo '</div>';
         echo '<div class="col-12 col-lg-8 d-flex flex-wrap align-items-center gap-3">';
         echo '<select class="form-select" id="custombranding_font_family" name="' . self::CONFIG_KEY . '" style="max-width: 20rem;">';

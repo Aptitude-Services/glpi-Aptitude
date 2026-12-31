@@ -40,7 +40,7 @@ $template = <<<'TWIG'
 <form method="post" action="{{ url }}">
     <div class="card">
         <div class="card-header">
-            <h3 class="card-title"><i class="ti ti-server me-2" aria-hidden="true"></i>{{ title }}</h3>
+            <h3 class="card-title"><i class="ti ti-server me-2" aria-hidden="true"></i>{{ title }}{{ call('GlpiPlugin\\Perimetre\\Hint::icon', [help])|raw }}</h3>
         </div>
         <div class="card-body">
             <input type="hidden" name="server_computertypes[]" value="0">
@@ -50,7 +50,6 @@ $template = <<<'TWIG'
                 'is_horizontal': false,
                 'full_width': true,
             }) }}
-            <div class="form-hint">{{ help }}</div>
         </div>
         <div class="card-footer text-end">
             <button type="submit" name="save" value="1" class="btn btn-primary">
