@@ -120,15 +120,16 @@ class PluginCustombrandingClientassets
     /**
      * Fiches des entités actives, hors corbeille et gabarits.
      *
-     * @param string $type
+     * @param string     $type
+     * @param int[]|null $entities entités à la place des entités actives
      *
      * @return array critères SQL
      */
-    public static function getListCriteria(string $type): array
+    public static function getListCriteria(string $type, ?array $entities = null): array
     {
         $item  = new $type();
         $table = $type::getTable();
-        $where = getEntitiesRestrictCriteria($table, '', '', $item->maybeRecursive());
+        $where = getEntitiesRestrictCriteria($table, '', $entities ?? '', $item->maybeRecursive());
         if ($item->maybeDeleted()) {
             $where[$table . '.is_deleted'] = 0;
         }

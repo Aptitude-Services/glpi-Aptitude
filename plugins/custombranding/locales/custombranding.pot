@@ -1685,3 +1685,133 @@ msgstr ""
 #: inc/assetmenu.class.php
 msgid "Network without type"
 msgstr ""
+
+#: inc/contractitems.class.php
+msgid "No equipment in this contract yet."
+msgstr ""
+
+#: inc/contractitems.class.php
+#, php-format
+msgid "%d device in this contract"
+msgid_plural "%d devices in this contract"
+msgstr[0] ""
+msgstr[1] ""
+
+#: inc/contractitems.class.php
+#, php-format
+msgid "%d item in this contract"
+msgid_plural "%d items in this contract"
+msgstr[0] ""
+msgstr[1] ""
+
+#: inc/contractitems.class.php
+msgid "Remove from the contract"
+msgstr ""
+
+#: inc/contractitems.class.php
+msgid "Remove from the contract?"
+msgstr ""
+
+#: inc/contractitems.class.php
+msgid "Equipment of the contract"
+msgstr ""
+
+#: inc/contractitems.class.php
+#, php-format
+msgid "already in “%s”"
+msgstr ""
+
+#: inc/contractitems.class.php
+msgid "already in another contract"
+msgstr ""
+
+#: inc/contractitems.class.php
+#, php-format
+msgid "%d device attached to the contract."
+msgid_plural "%d devices attached to the contract."
+msgstr[0] ""
+msgstr[1] ""
+
+#: inc/contractitems.class.php
+#, php-format
+msgid "%d device could not be attached to the contract."
+msgid_plural "%d devices could not be attached to the contract."
+msgstr[0] ""
+msgstr[1] ""
+
+#: inc/contractitems.class.php
+msgid "All the equipment is already in this contract."
+msgstr ""
+
+#: inc/contractitems.class.php
+#, php-format
+msgid "No equipment registered in “%s”. If it is not the right client, choose the entity at the top of the page first."
+msgstr ""
+
+#: inc/contractitems.class.php
+msgid "This item could not be removed from the contract."
+msgstr ""
+
+#: inc/contractitems.class.php
+#, php-format
+msgid "This contract accepts at most %d items: change “Max number of items” in the contract to add more."
+msgstr ""
+
+#: inc/contractitems.class.php
+msgid "Add equipment"
+msgstr ""
+
+#: inc/contractitems.class.php
+msgid "Add equipment to the contract"
+msgstr ""
+
+#: inc/contractitems.class.php
+msgid "Search a name, a serial number…"
+msgstr ""
+
+#: inc/contractitems.class.php
+msgid "Select all"
+msgstr ""
+
+#: inc/contractitems.class.php
+msgid "Deselect all"
+msgstr ""
+
+#: inc/contractitems.class.php
+msgid "Click the equipment to add."
+msgstr ""
+
+#: inc/contractitems.class.php
+#, php-format
+msgid "%d selected"
+msgid_plural "%d selected"
+msgstr[0] ""
+msgstr[1] ""
+
+#: inc/contractitems.class.php
+#, php-format
+msgid "Add %d device"
+msgid_plural "Add %d devices"
+msgstr[0] ""
+msgstr[1] ""
+
+#: inc/contractitems.class.php
+#, php-format
+msgid "%d more: refine the search to see them."
+msgstr ""
+
+#: inc/contractitems.class.php
+msgid "No equipment matches."
+msgstr ""
+
+#: inc/contractitems.class.php
+msgid "They will be attached when you save the contract."
+msgstr ""
+
+#: inc/contractitems.class.php
+msgid "The request failed. Reload the page, then try again."
+msgstr ""
+
+#: inc/contractitems.class.php
+msgid "Equipment already in another contract: its tickets count for a single contract, the most recent one."
+msgstr ""

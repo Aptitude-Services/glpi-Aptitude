@@ -375,6 +375,8 @@ function plugin_custombranding_pre_show_tab($params)
         PluginCustombrandingContractlinks::preShowTab($params);
         // Profil limité à ses tickets : onglet « Tickets » d'un contrat sans ceux des autres.
         PluginCustombrandingTeamprofiles::preShowTab($params);
+        // Équipements d'un contrat : liste et fenêtre d'ajout à la place de l'onglet de GLPI.
+        PluginCustombrandingContractitems::preShowTab($params);
     }
 }
 
@@ -389,6 +391,7 @@ function plugin_custombranding_pre_show_tab($params)
 function plugin_custombranding_post_show_tab($params)
 {
     if (PluginCustombrandingToolbox::isGlpi12OrLater()) {
+        PluginCustombrandingContractitems::postShowTab($params);
         PluginCustombrandingTeamprofiles::postShowTab($params);
         PluginCustombrandingContractlinks::postShowTab($params);
         PluginCustombrandingContractprivacy::postShowTab($params);

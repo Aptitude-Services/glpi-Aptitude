@@ -1685,3 +1685,133 @@ msgstr "Filtrer la liste"
 #: inc/assetmenu.class.php
 msgid "Network without type"
 msgstr "Réseau sans type"
+
+#: inc/contractitems.class.php
+msgid "No equipment in this contract yet."
+msgstr "Aucun équipement dans ce contrat pour le moment."
+
+#: inc/contractitems.class.php
+#, php-format
+msgid "%d device in this contract"
+msgid_plural "%d devices in this contract"
+msgstr[0] "%d équipement dans ce contrat"
+msgstr[1] "%d équipements dans ce contrat"
+
+#: inc/contractitems.class.php
+#, php-format
+msgid "%d item in this contract"
+msgid_plural "%d items in this contract"
+msgstr[0] "%d élément dans ce contrat"
+msgstr[1] "%d éléments dans ce contrat"
+
+#: inc/contractitems.class.php
+msgid "Remove from the contract"
+msgstr "Retirer du contrat"
+
+#: inc/contractitems.class.php
+msgid "Remove from the contract?"
+msgstr "Retirer du contrat ?"
+
+#: inc/contractitems.class.php
+msgid "Equipment of the contract"
+msgstr "Équipements du contrat"
+
+#: inc/contractitems.class.php
+#, php-format
+msgid "already in “%s”"
+msgstr "déjà dans « %s »"
+
+#: inc/contractitems.class.php
+msgid "already in another contract"
+msgstr "déjà dans un autre contrat"
+
+#: inc/contractitems.class.php
+#, php-format
+msgid "%d device attached to the contract."
+msgid_plural "%d devices attached to the contract."
+msgstr[0] "%d équipement rattaché au contrat."
+msgstr[1] "%d équipements rattachés au contrat."
+
+#: inc/contractitems.class.php
+#, php-format
+msgid "%d device could not be attached to the contract."
+msgid_plural "%d devices could not be attached to the contract."
+msgstr[0] "%d équipement n'a pas pu être rattaché au contrat."
+msgstr[1] "%d équipements n'ont pas pu être rattachés au contrat."
+
+#: inc/contractitems.class.php
+msgid "All the equipment is already in this contract."
+msgstr "Tous les équipements sont déjà dans ce contrat."
+
+#: inc/contractitems.class.php
+#, php-format
+msgid "No equipment registered in “%s”. If it is not the right client, choose the entity at the top of the page first."
+msgstr "Aucun équipement enregistré dans « %s ». Si ce n'est pas le bon client, choisissez d'abord son entité en haut de la page."
+
+#: inc/contractitems.class.php
+msgid "This item could not be removed from the contract."
+msgstr "Cet élément n'a pas pu être retiré du contrat."
+
+#: inc/contractitems.class.php
+#, php-format
+msgid "This contract accepts at most %d items: change “Max number of items” in the contract to add more."
+msgstr "Nombre maximum d'éléments de ce contrat : %d. Pour en ajouter, modifiez « Nombre max d'éléments » dans l'onglet Contrat."
+
+#: inc/contractitems.class.php
+msgid "Add equipment"
+msgstr "Ajouter des équipements"
+
+#: inc/contractitems.class.php
+msgid "Add equipment to the contract"
+msgstr "Ajouter des équipements au contrat"
+
+#: inc/contractitems.class.php
+msgid "Search a name, a serial number…"
+msgstr "Rechercher un nom, un numéro de série…"
+
+#: inc/contractitems.class.php
+msgid "Select all"
+msgstr "Tout sélectionner"
+
+#: inc/contractitems.class.php
+msgid "Deselect all"
+msgstr "Tout désélectionner"
+
+#: inc/contractitems.class.php
+msgid "Click the equipment to add."
+msgstr "Cliquez sur les équipements à ajouter."
+
+#: inc/contractitems.class.php
+#, php-format
+msgid "%d selected"
+msgid_plural "%d selected"
+msgstr[0] "%d sélectionné"
+msgstr[1] "%d sélectionnés"
+
+#: inc/contractitems.class.php
+#, php-format
+msgid "Add %d device"
+msgid_plural "Add %d devices"
+msgstr[0] "Ajouter %d équipement"
+msgstr[1] "Ajouter %d équipements"
+
+#: inc/contractitems.class.php
+#, php-format
+msgid "%d more: refine the search to see them."
+msgstr "Et %d autres : précisez la recherche pour les voir."
+
+#: inc/contractitems.class.php
+msgid "No equipment matches."
+msgstr "Aucun équipement ne correspond."
+
+#: inc/contractitems.class.php
+msgid "They will be attached when you save the contract."
+msgstr "Ils seront rattachés quand vous enregistrerez le contrat."
+
+#: inc/contractitems.class.php
+msgid "The request failed. Reload the page, then try again."
+msgstr "La demande n'a pas abouti. Rechargez la page, puis réessayez."
+
+#: inc/contractitems.class.php
+msgid "Equipment already in another contract: its tickets count for a single contract, the most recent one."
+msgstr "Équipement déjà dans un autre contrat : ses tickets sont décomptés d'un seul contrat, le plus récent."

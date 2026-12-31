@@ -18,7 +18,7 @@
  */
 
 /** Version du plugin (à incrémenter à chaque publication : sert aussi au cache navigateur). */
-define('PLUGIN_CUSTOMBRANDING_VERSION', '1.7.0');
+define('PLUGIN_CUSTOMBRANDING_VERSION', '1.8.0');
 
 /**
  * Version minimale de GLPI.
@@ -265,9 +265,10 @@ function plugin_init_custombranding()
  *  - sa formule (« Assistance 24x7 » ou « 8x5 », plugin formule) dans l'en-tête.
  *
  * Et, pour tous les profils : cloche et recherche unique de l'en-tête, titres de la liste des
- * tickets, ordre des onglets d'un contrat, profils de l'équipe limités à leurs tickets et à
- * leurs contrats, un client à la fois (PluginCustombrandingClientspace), import d'un parc depuis un
- * fichier Excel (PluginCustombrandingAssetimport).
+ * tickets, ordre des onglets et équipements d'un contrat (PluginCustombrandingContractitems),
+ * profils de l'équipe limités à leurs tickets et à leurs contrats, un client à la fois
+ * (PluginCustombrandingClientspace), import d'un parc depuis un fichier Excel
+ * (PluginCustombrandingAssetimport).
  *
  * Le « Titre » d'un utilisateur renommé « Fonction » est une traduction locale écrite à
  * l'installation (PluginCustombrandingUserlabels). Les onglets Habilitations passent par le
@@ -354,6 +355,11 @@ function plugin_custombranding_init_client_space(array &$hooks, callable $js)
     $hooks['item_add']['custombranding']['Profile']       = ['PluginCustombrandingEntityprofiles', 'onAdd'];
     $hooks['pre_item_purge']['custombranding']['Profile'] = ['PluginCustombrandingEntityprofiles', 'prePurge'];
     $hooks['item_purge']['custombranding']['Profile']     = ['PluginCustombrandingEntityprofiles', 'onPurge'];
+
+    // Équipements d'un contrat : choisis dès sa création, sans nombre maximum d'origine.
+    $hooks['item_empty']['custombranding']     = ['Contract' => ['PluginCustombrandingContractitems', 'onEmpty']];
+    $hooks['post_item_form']['custombranding'] = ['PluginCustombrandingContractitems', 'showInForm'];
+    $hooks['item_add']['custombranding']['Contract'] = ['PluginCustombrandingContractitems', 'onAddContract'];
 
     // Fonctions créées par l'admin d'une entité : rattachées à cette entité.
     $hooks['item_add']['custombranding']['UserTitle']   = ['PluginCustombrandingEntitytitles', 'onAdd'];
@@ -447,9 +453,11 @@ function plugin_custombranding_init_client_space(array &$hooks, callable $js)
         $hooks['add_css']['custombranding'][] = $css('progress.css');
     }
 
-    // Fiche contrat : ordre des onglets.
+    // Fiche contrat : ordre des onglets, équipements.
     if (preg_match('#/front/contract\.form\.php$#', $path) === 1) {
         $hooks['add_javascript']['custombranding'][] = $js('contracttabsorder.js');
+        $hooks['add_javascript']['custombranding'][] = $js('contractitems.js');
+        $hooks['add_css']['custombranding'][]        = $css('contractitems.css');
     }
 
     // Compte client : champs de la fiche contrat grisés (contrat en lecture seule, voir plus haut).

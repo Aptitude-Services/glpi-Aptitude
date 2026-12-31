@@ -422,6 +422,37 @@ que pour la fiche utilisateur (mêmes classes de base `formfields.class.php` et
   `contract_tabs_hidden` (ex. `["ContractCost$1","Notepad$1"]`) ; script
   `front/contracttabs.js.php` sur la seule fiche contrat.
 
+### Équipements d'un contrat
+
+GLPI 12, interface standard (`inc/contractitems.class.php`). L'onglet *Éléments affectés* d'un contrat
+est la liste de ses équipements : nom, type, numéro de série, statut. Il remplace celui de GLPI, où il
+fallait choisir un type, puis un équipement, un par un.
+
+- **Ajouter des équipements** ouvre une fenêtre avec les équipements du client qui ne sont pas encore
+  dans le contrat : recherche, filtre par type, *Tout sélectionner*. Un clic sur une ligne la
+  sélectionne, un autre l'enlève ; *Ajouter N équipements* les rattache en une fois.
+- **Croix** en bout de ligne : retire l'équipement du contrat, après confirmation. Sa fiche ne change pas.
+- **Nouveau contrat** : le même choix est en bas du formulaire. Les équipements sont rattachés à
+  l'enregistrement ; si GLPI refuse le contrat (formule manquante…), le choix est gardé.
+- **Compte client**, ou profil sans droit de modifier le contrat : la liste seule.
+
+Règles :
+
+- sont proposés le matériel et les applications du menu *Parc* : entité du contrat (et sous-entités s'il
+  les couvre), hors corbeille et gabarits, sans les types masqués du menu ni ceux que le profil ne peut
+  pas lire. Le nom de l'entité est affiché quand il y en a plusieurs ;
+- un équipement déjà dans un autre contrat en cours est signalé, pas refusé. Le plugin `formule` ne
+  décompte ses tickets que d'un contrat, le plus récent. L'autre contrat n'est nommé que si le profil
+  peut le lire ;
+- *Nombre max d'éléments* est respecté. GLPI propose 1 sur un nouveau contrat ; le plugin propose
+  *Illimité*. Les contrats existants gardent leur valeur ;
+- le serveur revérifie chaque équipement (droits, entité, type, nombre) : la fenêtre n'est qu'un confort ;
+- licences, utilisateurs et autres éléments déjà rattachés restent dans la liste, avec leur croix. Pour
+  en ajouter : leur fiche, onglet *Contrats*, ou *Actions > Ajouter un élément* dans la liste des
+  contrats ;
+- un gabarit de contrat garde l'onglet de GLPI ; ses éléments sont recopiés dans le contrat créé, en plus
+  de ceux choisis.
+
 ### Fiches de matériel : onglets retirés
 
 Carte *Onglets des fiches de matériel* : même fonctionnement que pour les fiches utilisateur et
@@ -1109,6 +1140,7 @@ custombranding/
 │   ├── clientspace.class.php  Un client à la fois : client choisi, contrôle de chaque requête
 │   ├── clienttypes.class.php  Espace client : types de matériel visibles par l'admin, onglet « Types » des entités
 │   ├── config.class.php       Configuration (API Config de GLPI) + formulaire
+│   ├── contractitems.class.php  Équipements d'un contrat : liste, fenêtre d'ajout, choix à la création
 │   ├── contractlabels.class.php  Colonnes des contrats dans les listes : référence, statut calculé
 │   ├── contractlinks.class.php  Espace client : ni matériel ni document rattaché à un contrat
 │   ├── contractprivacy.class.php  Espace client : coûts et fournisseurs des contrats réservés à notre équipe
@@ -1161,6 +1193,7 @@ custombranding/
 │   ├── clienttypes.form.php   Onglet « Types » d'une entité : enregistrement, ajout, suppression (session requise)
 │   ├── config.form.php        Page d'administration (clé à molette)
 │   ├── assettabs.js.php       Script des onglets retirés des fiches de matériel (session requise)
+│   ├── contractitems.php      Équipements d'un contrat : équipements à proposer, ajout, retrait (session requise)
 │   ├── contracttabs.js.php    Script des onglets retirés de la fiche contrat (session requise)
 │   ├── entitylogo.form.php    Enregistrement de l'onglet « Logo » d'une entité (session requise)
 │   ├── asset.php              Diffusion sécurisée des images (public ; logos d'entité : session requise)
@@ -1191,6 +1224,8 @@ custombranding/
 ├── public/js/clientchoice.js  Page de choix : champ « Trouver un client »
 ├── public/css/clientspace.css Un client à la fois : menu, ticket, blocages
 ├── public/css/clientchoice.css  Page de choix du client
+├── public/js/contractitems.js   Équipements d'un contrat : fenêtre d'ajout, retrait, nouveau contrat
+├── public/css/contractitems.css Équipements d'un contrat : style de la liste et de la fenêtre
 ├── public/js/contracttabsorder.js  Ordre des onglets de la fiche contrat
 ├── public/css/progress.css    Espace client : style de la frise d'étapes
 ├── public/css/formula.css     Espace client : style du badge de la formule
@@ -1406,9 +1441,17 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
     conservée. Rendre *Catégorie* obligatoire dans le gabarit de ticket : elle réapparaît. Un
     problème et un changement gardent leur catégorie.
 20 quater. **Types d'un contrat** : masquer *Baies* et *Composants* dans la carte *Menu*, puis
-    ouvrir l'onglet *Éléments affectés* d'un contrat : *Baie* et les composants ne sont plus
-    proposés, une baie déjà rattachée reste dans la liste. Même résultat dans *Actions >
-    Ajouter un élément* depuis la liste des contrats. Réafficher *Baies* : le type revient.
+    choisir *Actions > Ajouter un élément* dans la liste des contrats : *Baie* et les composants ne
+    sont plus proposés. Une baie déjà rattachée reste dans l'onglet *Éléments affectés*. Réafficher
+    *Baies* : le type revient.
+20 quater bis. **Équipements d'un contrat** (GLPI 12) : dans l'onglet *Éléments affectés*, *Ajouter des
+    équipements* ne propose que ceux du client, sans ceux déjà dans la liste. En choisir de deux
+    types, valider : ils sont en vert, et le nombre de l'onglet suit. Croix, *Non*, puis croix, *Oui* :
+    un seul est retiré. Mettre *Nombre max d'éléments* à 2 : au-delà, le bouton est grisé et la raison
+    affichée. Créer un contrat avec trois équipements sans choisir de formule : refusé, les trois sont
+    toujours là ; choisir la formule, enregistrer : ils sont rattachés. Rattacher à ce contrat un
+    équipement du premier : la fenêtre le signale. En admin client : la liste, sans bouton ni croix.
+    Recommencer sur téléphone et dans l'onglet *Tous*.
 20 quinquies. **Profils de l'équipe** (GLPI 12) : avec un profil « Ingénieur » qui a *Voir tous les
     tickets*, simuler un de ses utilisateurs : ni *Administration* ni *Configuration* dans le menu ;
     la liste des tickets montre les siens, pas ceux d'un collègue ni un nouveau ticket assigné à
@@ -1466,6 +1509,9 @@ l'onglet *Réseau* des outils de développement (aucune erreur 404 attendue).
 - Espace client, contrats : « Ajouter / Retirer un document » reste dans les actions groupées
   de la liste des contrats, et un contrat reste proposé dans l'onglet *Éléments* d'un
   document ; GLPI n'offre pas de point d'accroche pour les retirer, l'enregistrement est refusé.
+- Équipements d'un contrat : la fenêtre affiche 200 lignes au plus, la recherche porte sur tous. Un
+  équipement se retire un par un dans l'onglet. Pour un contrat créé d'après un gabarit et refusé par
+  GLPI, le choix des équipements est à refaire.
 - Types par client : un tableau de bord de GLPI (*Parc > Tableau de bord*) compte tous les types ; il
   n'apparaît que si le profil a le droit de lire les tableaux de bord.
 - Hardware et Software : une fiche garde le nom de GLPI (« Ordinateur », « Applicatif »), dans son titre

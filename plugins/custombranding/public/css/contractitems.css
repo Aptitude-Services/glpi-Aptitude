@@ -1,0 +1,239 @@
+/* Équipements d'un contrat : onglet « Éléments affectés », nouveau contrat, fenêtre d'ajout. */
+
+.cb-ci-new {
+    margin: 0 .5rem 1rem;
+    padding-top: 1rem;
+}
+
+.cb-ci-new h3 {
+    font-size: 1rem;
+    margin-bottom: .75rem;
+}
+
+.cb-ci-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: .75rem;
+    color: var(--tblr-secondary);
+}
+
+.cb-ci-table {
+    border: 1px solid var(--tblr-border-color);
+    border-radius: var(--tblr-border-radius);
+}
+
+.cb-ci-table .table {
+    margin: 0;
+}
+
+.cb-ci-table tr.cb-ci-added > td {
+    background: var(--tblr-success-lt);
+}
+
+.cb-ci-action {
+    width: 1%;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.cb-ci-remove {
+    border: 0;
+    border-radius: var(--tblr-border-radius);
+    background: none;
+    padding: .25rem .5rem;
+    color: var(--tblr-secondary);
+}
+
+.cb-ci-remove:hover,
+.cb-ci-remove:focus-visible {
+    background: var(--tblr-danger-lt);
+    color: var(--tblr-danger);
+}
+
+.cb-ci-ask .btn {
+    margin-left: .375rem;
+}
+
+.cb-ci-empty {
+    border: 1px dashed var(--tblr-border-color);
+    border-radius: var(--tblr-border-radius);
+    padding: 1.75rem 1rem;
+    text-align: center;
+    color: var(--tblr-secondary);
+}
+
+.cb-ci-empty p:last-child {
+    margin: 0;
+}
+
+.cb-ci-later {
+    margin: .625rem 0 0;
+    color: var(--tblr-secondary);
+}
+
+.cb-ci-note {
+    margin: .625rem 0;
+    color: var(--tblr-warning-text-emphasis, #8a5a00);
+}
+
+/* Fenêtre d'ajout */
+
+.cb-ci-tools {
+    display: flex;
+    flex-direction: column;
+    gap: .625rem;
+    padding: .875rem 1.25rem;
+    border-bottom: 1px solid var(--tblr-border-color);
+}
+
+.cb-ci-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    align-items: center;
+}
+
+.cb-ci-filters:empty {
+    display: none;
+}
+
+.cb-ci-filter {
+    border: 1px solid var(--tblr-border-color);
+    border-radius: 999px;
+    background: var(--tblr-bg-surface);
+    padding: .25rem .75rem;
+    color: var(--tblr-body-color);
+}
+
+.cb-ci-filter span {
+    opacity: .7;
+}
+
+.cb-ci-filter[aria-pressed="true"] {
+    border-color: #2f3f64;
+    background: #2f3f64;
+    color: #fff;
+}
+
+.cb-ci-all {
+    margin-left: auto;
+    border: 0;
+    background: none;
+    padding: .25rem;
+    color: var(--tblr-link-color);
+    text-decoration: underline;
+}
+
+.cb-ci-rows {
+    min-height: 12rem;
+    padding: 0;
+}
+
+.cb-ci-message {
+    margin: 0;
+    padding: 1.25rem;
+    color: var(--tblr-secondary);
+}
+
+.cb-ci-row {
+    display: flex;
+    gap: .75rem;
+    align-items: center;
+    width: 100%;
+    border: 0;
+    border-bottom: 1px solid var(--tblr-border-color);
+    background: none;
+    padding: .625rem 1.25rem;
+    text-align: left;
+    color: var(--tblr-body-color);
+}
+
+.cb-ci-row:hover {
+    background: var(--tblr-bg-surface-secondary);
+}
+
+.cb-ci-row:focus-visible {
+    outline: 2px solid var(--tblr-link-color);
+    outline-offset: -2px;
+}
+
+.cb-ci-row[aria-pressed="true"] {
+    background: var(--tblr-warning-lt);
+}
+
+.cb-ci-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-weight: 600;
+}
+
+.cb-ci-name small {
+    display: block;
+    font-weight: 400;
+    color: var(--tblr-secondary);
+}
+
+.cb-ci-name small.cb-ci-other {
+    color: var(--tblr-warning-text-emphasis, #8a5a00);
+}
+
+.cb-ci-kind {
+    flex: 0 0 9rem;
+    color: var(--tblr-secondary);
+}
+
+.cb-ci-serial {
+    flex: 0 0 9rem;
+    overflow-wrap: anywhere;
+    color: var(--tblr-secondary);
+}
+
+.cb-ci-row > .ti {
+    flex: 0 0 1.5rem;
+    font-size: 1.25rem;
+    color: var(--tblr-secondary);
+}
+
+.cb-ci-row[aria-pressed="true"] > .ti {
+    color: #2e7d32;
+}
+
+.cb-ci-modal .cb-ci-note {
+    margin: 0;
+    padding: .625rem 1.25rem 0;
+}
+
+.cb-ci-count {
+    margin-right: auto;
+    color: var(--tblr-secondary);
+}
+
+@media (max-width: 575.98px) {
+    .cb-ci-serial {
+        display: none;
+    }
+
+    .cb-ci-kind {
+        flex-basis: 6rem;
+    }
+
+    /* Le nom de l'équipement reste visible pendant la question. */
+    .cb-ci-table .table > :not(caption) > * > * {
+        padding: .5rem;
+    }
+
+    .cb-ci-ask {
+        display: flex;
+        flex-direction: column;
+        gap: .25rem;
+        white-space: normal;
+    }
+
+    .cb-ci-ask .btn {
+        margin: 0;
+    }
+}

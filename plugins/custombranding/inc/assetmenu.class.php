@@ -581,7 +581,7 @@ class PluginCustombrandingAssetmenu
      *
      * @return int[]
      */
-    private static function getServerTypes(): array
+    public static function getServerTypes(): array
     {
         /** @var \DBmysql $DB */
         global $DB;
@@ -717,14 +717,15 @@ class PluginCustombrandingAssetmenu
     /**
      * Fiches que la liste de GLPI montre au compte connecté.
      *
-     * @param string $type
+     * @param string     $type
+     * @param int[]|null $entities entités à la place des entités actives
      *
      * @return array critères SQL
      */
-    private static function getVisibleCriteria(string $type): array
+    public static function getVisibleCriteria(string $type, ?array $entities = null): array
     {
         return array_merge(
-            PluginCustombrandingClientassets::getListCriteria($type),
+            PluginCustombrandingClientassets::getListCriteria($type, $entities),
             method_exists($type, 'getAssignableVisiblityCriteria') ? $type::getAssignableVisiblityCriteria() : []
         );
     }

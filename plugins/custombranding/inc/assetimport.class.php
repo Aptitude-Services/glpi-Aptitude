@@ -292,6 +292,30 @@ class PluginCustombrandingAssetimport extends CommonGLPI
     }
 
     /**
+     * Contrat en cours : même règle que le plugin formule.
+     *
+     * @return array critères SQL sur glpi_contracts
+     */
+    public static function getRunningCriteria(): array
+    {
+        /** @var \DBmysql $DB */
+        global $DB;
+
+        return [
+            'glpi_contracts.is_deleted'  => 0,
+            'glpi_contracts.is_template' => 0,
+            ['OR' => [
+                'glpi_contracts.renewal'    => 1,
+                'glpi_contracts.begin_date' => null,
+                'glpi_contracts.duration'   => 0,
+                new \Glpi\DBAL\QueryExpression(
+                    'DATE_ADD(' . $DB->quoteName('glpi_contracts.begin_date') . ', INTERVAL ' . $DB->quoteName('glpi_contracts.duration') . ' MONTH) >= CURDATE()'
+                ),
+            ]],
+        ];
+    }
+
+    /**
      * Contrats en cours que l'utilisateur peut lire, et les entités actives qu'ils couvrent.
      *
      * @return array<int, array{name: string, entities: int[]}>
@@ -316,19 +340,7 @@ class PluginCustombrandingAssetimport extends CommonGLPI
         $request   = [
             'SELECT' => ['id', 'name', 'num', 'entities_id', 'is_recursive'],
             'FROM'   => 'glpi_contracts',
-            'WHERE'  => [
-                'is_deleted'  => 0,
-                'is_template' => 0,
-                // Contrat en cours : même règle que le plugin formule.
-                ['OR' => [
-                    'renewal'    => 1,
-                    'begin_date' => null,
-                    'duration'   => 0,
-                    new \Glpi\DBAL\QueryExpression(
-                        'DATE_ADD(' . $DB->quoteName('begin_date') . ', INTERVAL ' . $DB->quoteName('duration') . ' MONTH) >= CURDATE()'
-                    ),
-                ]],
-            ] + getEntitiesRestrictCriteria('glpi_contracts', 'entities_id', $active, true),
+            'WHERE'  => self::getRunningCriteria() + getEntitiesRestrictCriteria('glpi_contracts', 'entities_id', $active, true),
             'ORDER'  => 'name',
         ];
         foreach ($DB->request($request) as $row) {
