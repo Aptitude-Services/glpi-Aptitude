@@ -59,6 +59,8 @@ if (!defined('GLPI_ROOT')) {
  *    (voir PluginCustombrandingComputerfields), chaîne vide = réglage d'origine ;
  *  - network_fields_hidden : même chose pour la fiche matériel réseau
  *    (voir PluginCustombrandingNetworkfields) ;
+ *  - software_fields_hidden, software_tabs_hidden : même chose pour la fiche d'une application
+ *    (voir PluginCustombrandingSoftwarefields et PluginCustombrandingSoftwaretabs) ;
  *  - ticket_fields_hidden : même chose pour le ticket (voir PluginCustombrandingTicketfields).
  */
 class PluginCustombrandingConfig
@@ -100,7 +102,7 @@ class PluginCustombrandingConfig
             array_keys(self::COLORS),
             [PluginCustombrandingFont::CONFIG_KEY, PluginCustombrandingFont::SIZE_KEY],
             array_keys(PluginCustombrandingFont::USES),
-            ['login_hide_help', 'login_tagline', 'login_footer_text', 'login_hide_copyright', 'login_layout', 'menu_hidden', 'portal_layout', 'app_name', 'languages', 'dropdowns_hidden', PluginCustombrandingPortalmenu::CONFIG_KEY, PluginCustombrandingHometabs::CONFIG_KEY, PluginCustombrandingUserfields::CONFIG_KEY, PluginCustombrandingUsertabs::CONFIG_KEY, PluginCustombrandingContractfields::CONFIG_KEY, PluginCustombrandingContracttabs::CONFIG_KEY, PluginCustombrandingAssettabs::CONFIG_KEY, PluginCustombrandingComputerfields::CONFIG_KEY, PluginCustombrandingNetworkfields::CONFIG_KEY,PluginCustombrandingTicketfields::CONFIG_KEY, PluginCustombrandingTeamprofiles::CONFIG_KEY, PluginCustombrandingClienttypes::CONFIG_KEY, PluginCustombrandingAssetmenu::STATES_KEY]
+            ['login_hide_help', 'login_tagline', 'login_footer_text', 'login_hide_copyright', 'login_layout', 'menu_hidden', 'portal_layout', 'app_name', 'languages', 'dropdowns_hidden', PluginCustombrandingPortalmenu::CONFIG_KEY, PluginCustombrandingHometabs::CONFIG_KEY, PluginCustombrandingUserfields::CONFIG_KEY, PluginCustombrandingUsertabs::CONFIG_KEY, PluginCustombrandingContractfields::CONFIG_KEY, PluginCustombrandingContracttabs::CONFIG_KEY, PluginCustombrandingAssettabs::CONFIG_KEY, PluginCustombrandingComputerfields::CONFIG_KEY, PluginCustombrandingNetworkfields::CONFIG_KEY, PluginCustombrandingSoftwarefields::CONFIG_KEY, PluginCustombrandingSoftwaretabs::CONFIG_KEY, PluginCustombrandingTicketfields::CONFIG_KEY, PluginCustombrandingTeamprofiles::CONFIG_KEY, PluginCustombrandingClienttypes::CONFIG_KEY, PluginCustombrandingAssetmenu::STATES_KEY]
         );
         return array_fill_keys($keys, '');
     }
@@ -476,7 +478,7 @@ class PluginCustombrandingConfig
             $values[PluginCustombrandingHometabs::CONFIG_KEY] = $home_tabs;
         }
 
-        // 4 quater. Fiches utilisateur, contrat, matériel et ticket : champs masqués et onglets
+        // 4 quater. Fiches utilisateur, contrat, matériel, application et ticket : champs masqués et onglets
         //           retirés, même principe (repères « user_fields_form », « contract_tabs_form »…).
         foreach (
             [
@@ -487,6 +489,8 @@ class PluginCustombrandingConfig
                 PluginCustombrandingAssettabs::class,
                 PluginCustombrandingComputerfields::class,
                 PluginCustombrandingNetworkfields::class,
+                PluginCustombrandingSoftwarefields::class,
+                PluginCustombrandingSoftwaretabs::class,
                 PluginCustombrandingTicketfields::class,
             ] as $class
         ) {
@@ -735,6 +739,10 @@ class PluginCustombrandingConfig
         PluginCustombrandingAssettabs::showFormCard();
         PluginCustombrandingComputerfields::showFormCard();
         PluginCustombrandingNetworkfields::showFormCard();
+
+        // --- Fiche d'une application (Software) : champs masqués, onglets retirés ---------
+        PluginCustombrandingSoftwarefields::showFormCard();
+        PluginCustombrandingSoftwaretabs::showFormCard();
 
         // --- Ticket : champs masqués ----------------------------------------------------
         PluginCustombrandingTicketfields::showFormCard();

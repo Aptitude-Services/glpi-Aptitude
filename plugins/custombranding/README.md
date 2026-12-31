@@ -508,6 +508,26 @@ lecture seule.
   l'inventaire réseau, qui continue de le faire quand ils sont masqués.
 - Stockage : clé `network_fields_hidden` (ex. `["uuid","ram"]`), `[]` ou vide = aucun champ masqué.
 
+### Fiche Software : champs masqués, onglets retirés
+
+Une application du menu *Software* est un applicatif de GLPI, dont la fiche a les champs et les onglets d'un
+matériel. Deux cartes l'allègent, pour tous les profils, avec le même fonctionnement que les précédentes.
+
+- *Champs de la fiche Software* (`softwarefields.class.php`). Réglage d'origine (choix du 2026-12-31) :
+  *Lieu*, *Numéro d'inventaire*, *Utilisateur*, *Groupe*, *Usager*, *Usager numéro*, *Technicien
+  responsable*, *Groupe responsable*, *Images* et *QR code* masqués. Restent *Statut*, *Type*,
+  *Fabricant*, *Numéro de série*, *Environnement d'applicatif* et *Commentaires*. Jamais proposés : le nom
+  et *Associable à un ticket*, sans lequel le client ne peut pas ouvrir de ticket sur l'application :
+  GLPI 12 le propose décoché, le plugin le coche sur une nouvelle fiche. Les fiches existantes ne changent
+  pas.
+  Sans QR code ni image enregistrée, la colonne de droite disparaît et les champs prennent toute la largeur.
+- *Onglets de la fiche Software* (`softwaretabs.class.php`). Réglage d'origine : *Certificats*, *Domaines*,
+  *Base de connaissances*, *Problèmes*, *Changements*, *Projets*, *Liens* et *Notes* retirés, comme pour le
+  matériel. Le réglage est à part : *Éléments* (les serveurs de l'application) a la même clé que l'onglet
+  *Applicatifs* d'un matériel, retiré d'origine.
+- Stockage : clés `software_fields_hidden` et `software_tabs_hidden`, même format que les autres fiches,
+  vide = réglage d'origine ; script `front/softwaretabs.js.php` sur la seule fiche d'une application.
+
 ### Ticket : champs masqués
 
 Carte *Champs du ticket* : même fonctionnement (classe `ticketfields.class.php`), pour tous les
@@ -1175,11 +1195,13 @@ custombranding/
 │   ├── formtabs.class.php     Onglets retirés d'une fiche : base commune (configuration, style, script, hooks)
 │   ├── computerfields.class.php Champs masqués de la fiche ordinateur
 │   ├── networkfields.class.php Champs masqués de la fiche matériel réseau
+│   ├── softwarefields.class.php Champs masqués de la fiche d'une application (Software)
 │   ├── contractfields.class.php Champs masqués de la fiche contrat
 │   ├── ticketfields.class.php Champs masqués du ticket
 │   ├── contracttabs.class.php Onglets retirés de la fiche contrat
 │   ├── assetmenu.class.php    Menu Parc en deux entrées, Hardware et Software : filtres, statuts
 │   ├── assettabs.class.php    Onglets retirés des fiches de matériel
+│   ├── softwaretabs.class.php Onglets retirés de la fiche d'une application
 │   ├── assettypes.class.php   Types de matériel ajoutés par l'équipe : création, suppression (onglet « Types »)
 │   ├── contracttypes.class.php Contrat : types masqués du menu absents du choix d'un élément
 │   ├── userfields.class.php   Champs masqués de la fiche utilisateur
@@ -1194,6 +1216,7 @@ custombranding/
 │   ├── clienttypes.form.php   Onglet « Types » d'une entité : enregistrement, ajout, suppression (session requise)
 │   ├── config.form.php        Page d'administration (clé à molette)
 │   ├── assettabs.js.php       Script des onglets retirés des fiches de matériel (session requise)
+│   ├── softwaretabs.js.php    Script des onglets retirés de la fiche d'une application (session requise)
 │   ├── contractitems.php      Équipements d'un contrat : équipements à proposer, ajout, retrait (session requise)
 │   ├── contracttabs.js.php    Script des onglets retirés de la fiche contrat (session requise)
 │   ├── entitylogo.form.php    Enregistrement de l'onglet « Logo » d'une entité (session requise)

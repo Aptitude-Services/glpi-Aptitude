@@ -15,8 +15,8 @@ if (!defined('GLPI_ROOT')) {
 
 /**
  * Onglets retirés d'une fiche de GLPI, pour tous les profils (GLPI 11 et 12). Base commune
- * des fiches utilisateur (PluginCustombrandingUsertabs), contrat (PluginCustombrandingContracttabs)
- * et matériel (PluginCustombrandingAssettabs).
+ * des fiches utilisateur (PluginCustombrandingUsertabs), contrat (PluginCustombrandingContracttabs),
+ * matériel (PluginCustombrandingAssettabs) et application (PluginCustombrandingSoftwaretabs).
  *
  * GLPI ne laisse pas un plugin retirer un onglet du cœur. Pour chaque onglet coché :
  *  - son contenu n'est plus envoyé, même par l'adresse directe de l'onglet ou par la vue

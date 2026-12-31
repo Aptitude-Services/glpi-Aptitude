@@ -89,6 +89,8 @@ class PluginCustombrandingStylesheet
                 PluginCustombrandingAssettabs::getCssRules(),
                 PluginCustombrandingComputerfields::getCssRules(),
                 PluginCustombrandingNetworkfields::getCssRules(),
+                PluginCustombrandingSoftwarefields::getCssRules(),
+                PluginCustombrandingSoftwaretabs::getCssRules(),
                 PluginCustombrandingTicketfields::getCssRules(),
             ],
             static function ($block) {

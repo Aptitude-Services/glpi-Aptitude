@@ -3,7 +3,7 @@
  * Custom Branding – plugin GLPI
  * -------------------------------------------------------------------------
  *
- * Onglets retirés d'une fiche (utilisateur, contrat, matériel ; voir inc/formtabs.class.php). La feuille
+ * Onglets retirés d'une fiche (utilisateur, contrat, matériel, application ; voir inc/formtabs.class.php). La feuille
  * de style cache déjà leur titre dans la barre d'onglets, et GLPI n'envoie plus leur contenu.
  * Ce script :
  *  - cache les mêmes onglets dans la liste qui remplace la barre sur petit écran (même
@@ -11,7 +11,7 @@
  *  - ouvre le premier onglet restant si l'onglet ouvert, gardé par GLPI depuis la dernière
  *    visite, est un onglet retiré.
  *
- * Servi par front/usertabs.js.php, front/contracttabs.js.php ou front/assettabs.js.php, précédé de
+ * Servi par front/usertabs.js.php, contracttabs.js.php, assettabs.js.php ou softwaretabs.js.php, précédé de
  * « window.customBrandingHiddenTabs » :
  * { tabs: clés GLPI des onglets retirés (ex. ["Reservation$1", "ManualLink$1"]) }.
  *

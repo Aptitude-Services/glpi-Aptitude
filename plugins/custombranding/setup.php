@@ -181,7 +181,7 @@ function plugin_init_custombranding()
         $PLUGIN_HOOKS['add_javascript']['custombranding'][] = 'front/hometabs.js.php';
     }
 
-    // Fiches utilisateur, contrat et matériel, onglets retirés : contenu jeté côté serveur (toujours
+    // Fiches utilisateur, contrat, matériel et application, onglets retirés : contenu jeté côté serveur (toujours
     // déclaré : le hook vérifie l'option), et script servi par PHP qui les cache dans la liste
     // des petits écrans, sur la seule page de la fiche. Leurs titres et les champs masqués
     // passent par branding.css.php.
@@ -192,6 +192,7 @@ function plugin_init_custombranding()
             PluginCustombrandingUsertabs::class     => 'front/usertabs.js.php',
             PluginCustombrandingContracttabs::class => 'front/contracttabs.js.php',
             PluginCustombrandingAssettabs::class    => 'front/assettabs.js.php',
+            PluginCustombrandingSoftwaretabs::class => 'front/softwaretabs.js.php',
         ] as $tabs_class => $tabs_script
     ) {
         try {
@@ -357,7 +358,11 @@ function plugin_custombranding_init_client_space(array &$hooks, callable $js)
     $hooks['item_purge']['custombranding']['Profile']     = ['PluginCustombrandingEntityprofiles', 'onPurge'];
 
     // Équipements d'un contrat : choisis dès sa création, sans nombre maximum d'origine.
-    $hooks['item_empty']['custombranding']     = ['Contract' => ['PluginCustombrandingContractitems', 'onEmpty']];
+    // Nouvelle application (Software) : associable à un ticket d'origine.
+    $hooks['item_empty']['custombranding']     = [
+        'Contract'  => ['PluginCustombrandingContractitems', 'onEmpty'],
+        'Appliance' => ['PluginCustombrandingAssetmenu', 'onEmptySoftware'],
+    ];
     $hooks['post_item_form']['custombranding'] = ['PluginCustombrandingContractitems', 'showInForm'];
     $hooks['item_add']['custombranding']['Contract'] = ['PluginCustombrandingContractitems', 'onAddContract'];
 

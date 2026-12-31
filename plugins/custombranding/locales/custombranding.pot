@@ -117,6 +117,10 @@ msgstr ""
 msgid "All statuses"
 msgstr ""
 
+#: inc/softwarefields.class.php
+msgid "Application"
+msgstr ""
+
 #: inc/config.class.php:479
 msgid "Application name"
 msgstr ""
@@ -184,6 +188,18 @@ msgstr ""
 
 #: inc/computerfields.class.php
 msgid "Computer form fields"
+msgstr ""
+
+#: inc/softwarefields.class.php
+msgid "QR code"
+msgstr ""
+
+#: inc/softwarefields.class.php
+msgid "Software form fields"
+msgstr ""
+
+#: inc/softwaretabs.class.php
+msgid "Software form tabs"
 msgstr ""
 
 #: inc/ticketfields.class.php

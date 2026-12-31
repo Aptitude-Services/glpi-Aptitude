@@ -60,6 +60,22 @@ class PluginCustombrandingAssetmenu
     }
 
     /**
+     * Hook « item_empty » sur Appliance : « Associable à un ticket » cochée sur une nouvelle
+     * application. GLPI l'affiche décochée, alors que la base la veut cochée et qu'un matériel l'est
+     * toujours : sans elle, le client ne peut pas ouvrir de ticket sur l'application.
+     *
+     * @param mixed $item
+     *
+     * @return void
+     */
+    public static function onEmptySoftware($item): void
+    {
+        if ($item instanceof Appliance && ($item->fields['is_helpdesk_visible'] ?? null) === '') {
+            $item->fields['is_helpdesk_visible'] = 1;
+        }
+    }
+
+    /**
      * @return string
      */
     private static function getHardwareLabel(): string

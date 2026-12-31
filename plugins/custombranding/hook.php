@@ -21,7 +21,7 @@
  */
 function plugin_custombranding_load_classes()
 {
-    foreach (['toolbox', 'image', 'config', 'hometabs', 'formfields', 'formtabs', 'userfields', 'usertabs', 'contractfields', 'contracttabs', 'assettabs', 'computerfields', 'networkfields', 'ticketfields', 'userlabels', 'idprivacy', 'ticketref', 'entityprofiles', 'entitytitles', 'teamprofiles', 'clienttypes', 'assettypes', 'assetmenu', 'teamcontracts', 'clientlist', 'bellread'] as $name) {
+    foreach (['toolbox', 'image', 'config', 'hometabs', 'formfields', 'formtabs', 'userfields', 'usertabs', 'contractfields', 'contracttabs', 'assettabs', 'computerfields', 'networkfields', 'softwarefields', 'softwaretabs', 'ticketfields', 'userlabels', 'idprivacy', 'ticketref', 'entityprofiles', 'entitytitles', 'teamprofiles', 'clienttypes', 'assettypes', 'assetmenu', 'teamcontracts', 'clientlist', 'bellread'] as $name) {
         $class = 'PluginCustombranding' . ucfirst($name);
         if (!class_exists($class)) {
             require_once __DIR__ . '/inc/' . $name . '.class.php';
@@ -366,6 +366,7 @@ function plugin_custombranding_pre_show_tab($params)
     PluginCustombrandingUsertabs::preShowTab($params);
     PluginCustombrandingContracttabs::preShowTab($params);
     PluginCustombrandingAssettabs::preShowTab($params);
+    PluginCustombrandingSoftwaretabs::preShowTab($params);
     PluginCustombrandingContracttypes::preShowTab($params);
     // Espace client : onglets « Contrats » d'un matériel et « Documents » d'un contrat en lecture
     // seule. Capture ouverte en dernier, refermée en premier (post_show_tab) : un onglet retiré
@@ -400,6 +401,7 @@ function plugin_custombranding_post_show_tab($params)
     PluginCustombrandingUsertabs::postShowTab($params);
     PluginCustombrandingContracttabs::postShowTab($params);
     PluginCustombrandingAssettabs::postShowTab($params);
+    PluginCustombrandingSoftwaretabs::postShowTab($params);
     if (PluginCustombrandingToolbox::isGlpi12OrLater()) {
         PluginCustombrandingEntityprofiles::postShowTab($params);
         PluginCustombrandingEntityprivacy::postShowTab($params);
